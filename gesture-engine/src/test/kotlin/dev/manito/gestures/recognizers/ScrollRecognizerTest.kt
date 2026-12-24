@@ -115,6 +115,24 @@ class ScrollRecognizerTest {
 
     @ParameterizedTest
     @EnumSource(Handedness::class)
+    fun `la mano que se queda arriba más que el enfriamiento y luego vuelve tampoco hace un scroll contrario`(
+        handedness: Handedness,
+    ) {
+        val script =
+            hand(Pose.OPEN_PALM, handedness)
+                .at(y = 0.6f)
+                .moveUp(0.7f, overMs = 250)
+                .hold(800)
+                .moveUp(-0.7f, overMs = 250)
+                .hold(300)
+
+        val events = engine.processAll(script)
+
+        assertThat(events.map { (it as Scroll).direction }).containsExactly(Direction.UP)
+    }
+
+    @ParameterizedTest
+    @EnumSource(Handedness::class)
     fun `la mano que se va a mitad del gesto no hace nada y el reconocedor vuelve a inactivo`(handedness: Handedness) {
         val script =
             hand(Pose.OPEN_PALM, handedness)
