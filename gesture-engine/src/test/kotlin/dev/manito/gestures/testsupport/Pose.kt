@@ -1,0 +1,97 @@
+package dev.manito.gestures.testsupport
+
+/**
+ * Posturas sintéticas de una mano derecha canónica, de frente a la cámara y con los dedos hacia arriba.
+ * Cada punto es un desplazamiento desde la muñeca en tamaños de mano (la base del dedo medio está a 1).
+ * `y` negativa = hacia arriba en la imagen. El pulgar queda hacia `x` negativa.
+ */
+enum class Pose(
+    val offsets: List<Pair<Float, Float>>,
+) {
+    OPEN_PALM(
+        listOf(
+            0f to 0f,
+            -0.35f to -0.15f,
+            -0.6f to -0.35f,
+            -0.8f to -0.55f,
+            -0.95f to -0.75f,
+            -0.3f to -0.95f,
+            -0.35f to -1.35f,
+            -0.38f to -1.6f,
+            -0.4f to -1.85f,
+            0f to -1f,
+            0f to -1.45f,
+            0f to -1.75f,
+            0f to -2f,
+            0.25f to -0.95f,
+            0.28f to -1.35f,
+            0.3f to -1.6f,
+            0.32f to -1.82f,
+            0.48f to -0.85f,
+            0.55f to -1.15f,
+            0.6f to -1.35f,
+            0.63f to -1.55f,
+        ),
+    ),
+    FIST(
+        listOf(
+            0f to 0f,
+            -0.35f to -0.15f,
+            -0.5f to -0.4f,
+            -0.55f to -0.6f,
+            -0.2f to -0.7f,
+            -0.3f to -0.95f,
+            -0.32f to -1.2f,
+            -0.3f to -0.95f,
+            -0.28f to -0.8f,
+            0f to -1f,
+            0f to -1.25f,
+            0f to -1f,
+            0f to -0.85f,
+            0.25f to -0.95f,
+            0.26f to -1.2f,
+            0.26f to -0.95f,
+            0.25f to -0.8f,
+            0.48f to -0.85f,
+            0.5f to -1.05f,
+            0.5f to -0.85f,
+            0.48f to -0.72f,
+        ),
+    ),
+
+    /** Solo el índice extendido; el resto como en el puño. */
+    POINTING(
+        listOf(
+            0f to 0f,
+            -0.35f to -0.15f,
+            -0.5f to -0.4f,
+            -0.55f to -0.6f,
+            -0.2f to -0.7f,
+            -0.3f to -0.95f,
+            -0.35f to -1.35f,
+            -0.38f to -1.6f,
+            -0.4f to -1.85f,
+            0f to -1f,
+            0f to -1.25f,
+            0f to -1f,
+            0f to -0.85f,
+            0.25f to -0.95f,
+            0.26f to -1.2f,
+            0.26f to -0.95f,
+            0.25f to -0.8f,
+            0.48f to -0.85f,
+            0.5f to -1.05f,
+            0.5f to -0.85f,
+            0.48f to -0.72f,
+        ),
+    ),
+    ;
+
+    /** Centro de la palma (promedio de 0, 5, 9, 13 y 17) en las mismas unidades. */
+    val palmOffset: Pair<Float, Float>
+        get() {
+            val ids = listOf(0, 5, 9, 13, 17)
+            return ids.map { offsets[it].first }.average().toFloat() to
+                ids.map { offsets[it].second }.average().toFloat()
+        }
+}

@@ -1,0 +1,51 @@
+package dev.manito.gestures.features
+
+/** Punto en coordenadas normalizadas de la imagen. */
+data class Point(
+    val x: Float,
+    val y: Float,
+)
+
+/** Velocidad en tamaños de mano por segundo; `vy` negativa = la mano sube. */
+data class Velocity(
+    val vx: Float,
+    val vy: Float,
+) {
+    companion object {
+        val ZERO = Velocity(0f, 0f)
+    }
+}
+
+enum class Finger {
+    THUMB,
+    INDEX,
+    MIDDLE,
+    RING,
+    PINKY,
+}
+
+/** Postura de la mano: la de MediaPipe si su puntaje alcanza, o la deducida de los dedos extendidos. */
+enum class Posture {
+    OPEN_PALM,
+    CLOSED_FIST,
+    POINTING_UP,
+    THUMB_UP,
+    THUMB_DOWN,
+    VICTORY,
+    I_LOVE_YOU,
+    UNKNOWN,
+}
+
+/** Características de una mano en un fotograma (design.md §5.1). */
+data class HandFeatures(
+    /** Distancia muñeca → base del dedo medio (puntos 0 y 9), en coordenadas normalizadas. */
+    val handSize: Float,
+    /** Promedio de los puntos 0, 5, 9, 13 y 17. */
+    val palmCenter: Point,
+    val extendedFingers: Set<Finger>,
+    /** Distancia punta del pulgar ↔ punta del índice, en tamaños de mano. */
+    val pinchAperture: Float,
+    val posture: Posture,
+    /** Velocidad suavizada del centro de la palma. */
+    val velocity: Velocity,
+)
