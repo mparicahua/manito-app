@@ -19,21 +19,21 @@
 
 Objetivo: un proyecto que compila, con un módulo de lógica pura y el CI corriendo desde el primer commit de código.
 
-- [ ] **T0.1** Crear el proyecto Android en Kotlin: módulo `:app` (Compose, `minSdk 26`, `targetSdk` y `compileSdk` = API estable más reciente), paquete `dev.manito`, catálogo de versiones `gradle/libs.versions.toml`, `.gitignore` de Android. — Verificación: `./gradlew assembleDebug` pasa. **[Claude + CI]**, **[Mharco]** abre el proyecto en Android Studio y lo instala por USB.
-- [ ] **T0.2** Crear el módulo `:gesture-engine` (Kotlin/JVM puro, sin Android) con JUnit 5 y una prueba trivial. `:app` depende de él. — Verificación: `./gradlew :gesture-engine:test` pasa. **[Claude]** (RNF-11)
-- [ ] **T0.3** Añadir Kover a `:gesture-engine` con regla `minBound(80)` y ktlint o detekt. — Verificación: `./gradlew koverVerify` corre; una prueba borrada a propósito hace fallar el umbral. **[Claude]** (RNF-12, RNF-13)
-- [ ] **T0.4** Crear `.github/workflows/ci.yml`: checkout → JDK 17 → setup-gradle con caché → `test` → `lint` → `koverVerify` + `koverXmlReport` → `assembleDebug` → subir APK debug y reporte de cobertura como artefactos. En cada push y pull request. — Verificación: el workflow pasa en GitHub y el APK se puede descargar del run. **[Claude + CI]** (RNF-12)
+- [x] **T0.1** Crear el proyecto Android en Kotlin: módulo `:app` (Compose, `minSdk 26`, `targetSdk` y `compileSdk` = API estable más reciente), paquete `dev.manito`, catálogo de versiones `gradle/libs.versions.toml`, `.gitignore` de Android. — Verificación: `./gradlew assembleDebug` pasa. **[Claude + CI]**, **[Mharco]** abre el proyecto en Android Studio y lo instala por USB.
+- [x] **T0.2** Crear el módulo `:gesture-engine` (Kotlin/JVM puro, sin Android) con JUnit 5 y una prueba trivial. `:app` depende de él. — Verificación: `./gradlew :gesture-engine:test` pasa. **[Claude]** (RNF-11)
+- [x] **T0.3** Añadir Kover a `:gesture-engine` con regla `minBound(80)` y ktlint o detekt. — Verificación: `./gradlew koverVerify` corre; una prueba borrada a propósito hace fallar el umbral. **[Claude]** (RNF-12, RNF-13)
+- [x] **T0.4** Crear `.github/workflows/ci.yml`: checkout → JDK 17 → setup-gradle con caché → `test` → `lint` → `koverVerify` + `koverXmlReport` → `assembleDebug` → subir APK debug y reporte de cobertura como artefactos. En cada push y pull request. — Verificación: el workflow pasa en GitHub y el APK se puede descargar del run. **[Claude + CI]** (RNF-12)
 - [ ] **T0.5** Proteger la rama `main`: exigir que el CI pase antes de fusionar. — Verificación: un PR con una prueba rota no se puede fusionar. **[Mharco]** (ajuste del repositorio en GitHub)
-- [ ] **T0.6** Tema Compose oscuro con acento `#3DD9C1` y pantalla de Inicio vacía. — Verificación: se ve en el celular. **[Mharco]**
+- [ ] **T0.6** Tema Compose oscuro con acento `#3DD9C1` y pantalla de Inicio vacía. — Verificación: se ve en el celular. **[Mharco]** *(código listo en el PR de la fase 1; falta verlo en el celular)*
 
 ## Fase 1 — Motor de gestos: scroll, pausa y pose de activación (TDD)
 
 Objetivo: el motor reconoce scroll y pausa, y solo los deja pasar cuando está armado, a partir de puntos de la mano, probado en la JVM. No necesita cámara.
 
 Pruebas primero:
-- [ ] **T1.1** Modelo de datos `HandFrame`, `Hand`, `Landmark`, `Handedness`, `CannedGesture` y constructores de prueba legibles (`hand(OPEN_PALM).at(y=…).moveTo(y=…, overMs=…)`). — **[Claude]**
-- [ ] **T1.2** Pruebas de `FeatureExtractor`: tamaño de la mano, centro de la palma, dedos extendidos, velocidad suavizada. Rojo → verde. — **[Claude]**
-- [ ] **T1.3** Pruebas de `ScrollRecognizer` (RF-4):
+- [x] **T1.1** Modelo de datos `HandFrame`, `Hand`, `Landmark`, `Handedness`, `CannedGesture` y constructores de prueba legibles (`hand(OPEN_PALM).at(y=…).moveTo(y=…, overMs=…)`). — **[Claude]**
+- [x] **T1.2** Pruebas de `FeatureExtractor`: tamaño de la mano, centro de la palma, dedos extendidos, velocidad suavizada. Rojo → verde. — **[Claude]**
+- [x] **T1.3** Pruebas de `ScrollRecognizer` (RF-4):
   - mano abierta que sube 0,7 tamaños de mano en 250 ms → un `Scroll(UP)`;
   - que baja → un `Scroll(DOWN)`;
   - movimiento de 0,3 tamaños de mano → nada;
@@ -44,7 +44,7 @@ Pruebas primero:
   - la mano desaparece a mitad del gesto → nada y vuelve a `Inactivo`.
   — **[Claude]**
 - [ ] **T1.4** Pruebas de `FistHoldRecognizer` (RF-5): puño 1 s → `TogglePause`; puño 0,5 s → nada; puño 3 s → un solo evento. — **[Claude]**
-- [ ] **T1.5** Pruebas de `HandCanonicalizer` y del filtro por mano (RF-17):
+- [x] **T1.5** Pruebas de `HandCanonicalizer` y del filtro por mano (RF-17):
   - un fotograma de mano izquierda se espeja (`x' = 1 − x`) y uno de mano derecha queda igual;
   - cada prueba de scroll, puño y pose de activación se corre **parametrizada con las dos manos** y da el mismo resultado;
   - con el ajuste Derecha, una mano izquierda no arma ni hace scroll; con Izquierda, al revés; con Ambas, las dos funcionan;
@@ -63,7 +63,7 @@ Pruebas primero:
 - [ ] **T1.7** Pruebas del árbitro de `GestureEngine`: en pausa solo pasa `TogglePause`; prioridades; gestos desactivados no emiten nada; cambio de `EngineConfig` en caliente. — **[Claude]**
 
 Código:
-- [ ] **T1.8** Implementar `FeatureExtractor`, `ScrollRecognizer`, `FistHoldRecognizer`, `ActivationGate`, `GestureEngine` y `EngineConfig` hasta poner todo en verde y refactorizar. — Verificación: pruebas en verde y cobertura ≥ 80 % en CI. **[Claude]** (RNF-11, RNF-13)
+- [ ] **T1.8** Implementar `FeatureExtractor`, `ScrollRecognizer`, `FistHoldRecognizer`, `ActivationGate`, `GestureEngine` y `EngineConfig` hasta poner todo en verde y refactorizar. *(Hechos: `FeatureExtractor`, `ScrollRecognizer`, `HandCanonicalizer`, `EngineConfig` y un `GestureEngine` que por ahora solo emite el scroll. Faltan `FistHoldRecognizer`, `ActivationGate` y el árbitro.)* — Verificación: pruebas en verde y cobertura ≥ 80 % en CI. **[Claude]** (RNF-11, RNF-13)
 - [ ] **T1.9** Lector de grabaciones JSON (formato de RF-12) y prueba parametrizada que recorre `test/resources/fixtures/`. Al inicio, con fixtures sintéticos. — **[Claude]** (RF-12)
 
 ## Fase 2 — Prototipo del scroll en el celular

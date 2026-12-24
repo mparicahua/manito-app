@@ -210,6 +210,8 @@ stateDiagram-v2
 - Se guarda la posición de inicio. Se activa cuando el desplazamiento vertical acumulado supera `scrollThreshold` (por defecto 0,6 tamaños de mano) **y** la velocidad vertical supera un mínimo **y** el ángulo está dentro de ±30° de la vertical.
 - Emite `Scroll(dirección, magnitud)`; la magnitud crece con la velocidad (más rápido = más distancia).
 - Enfriamiento de 400 ms. Para volver a disparar hay que regresar cerca de la posición de inicio (histéresis), así la mano que vuelve a su lugar no genera un scroll en sentido contrario.
+- Mientras la mano va lenta (velocidad vertical bajo el mínimo), el punto de inicio la acompaña: un desplazamiento lento que se acumula no termina en scroll. Al salir del enfriamiento con la mano todavía abierta, se vuelve a seguir desde ese punto sin reconfirmar la postura.
+- La velocidad y la magnitud se miden en tamaños de mano por segundo. La dirección es la de la mano (`UP` = la mano sube); el sentido del contenido (scroll natural o invertido, RF-4.2) lo aplica la app.
 
 **Navegación (RF-15):** el reconocedor de deslizamiento clasifica la dirección dominante del movimiento de la mano abierta: vertical → `Scroll`; horizontal hacia la izquierda → `NavBack`; horizontal hacia la derecha → `NavRecents` (izquierda y derecha desde el punto de vista del usuario, ya corregido el espejo de la cámara frontal). Mismos umbrales que el scroll pero con ±30° de la horizontal y enfriamiento de 800 ms. La pose 🤟 (`ILoveYou` de MediaPipe) sostenida 1 s → `NavHome`.
 
