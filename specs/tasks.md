@@ -1,0 +1,163 @@
+# Manito — Plan de tareas
+
+> Documento 3 de 3. Cómo se construye lo que piden [requirements.md](requirements.md) con el diseño de [design.md](design.md).
+> Estado: borrador v0.1 (2026-12-24).
+
+## Cómo leer este plan
+
+- Las fases van en orden; cada una termina con algo que se puede probar.
+- Cada tarea es pequeña (de una a pocas horas) y tiene una **verificación** concreta.
+- **TDD:** en cada fase, las tareas de pruebas van primero. Una tarea de código "está lista" cuando su prueba pasó de rojo a verde y el CI está en verde.
+- Quién verifica:
+  - **[Claude]**: se puede comprobar sin el celular: código, pruebas unitarias en la JVM, CI en GitHub Actions. (El entorno de Claude puede correr las pruebas del módulo Kotlin puro; la compilación de Android la comprueba el CI.)
+  - **[Mharco]**: hay que probarlo en el celular (POCO F5 Pro) o en la tablet, sobre todo todo lo que usa la cámara.
+- Cada tarea cita los requisitos que cumple (RF-x, RNF-x).
+
+---
+
+## Fase 0 — Base del proyecto y CI
+
+Objetivo: un proyecto que compila, con un módulo de lógica pura y el CI corriendo desde el primer commit de código.
+
+- [ ] **T0.1** Crear el proyecto Android en Kotlin: módulo `:app` (Compose, `minSdk 26`, `targetSdk` y `compileSdk` = API estable más reciente), paquete `dev.manito`, catálogo de versiones `gradle/libs.versions.toml`, `.gitignore` de Android. — Verificación: `./gradlew assembleDebug` pasa. **[Claude + CI]**, **[Mharco]** abre el proyecto en Android Studio y lo instala por USB.
+- [ ] **T0.2** Crear el módulo `:gesture-engine` (Kotlin/JVM puro, sin Android) con JUnit 5 y una prueba trivial. `:app` depende de él. — Verificación: `./gradlew :gesture-engine:test` pasa. **[Claude]** (RNF-11)
+- [ ] **T0.3** Añadir Kover a `:gesture-engine` con regla `minBound(80)` y ktlint o detekt. — Verificación: `./gradlew koverVerify` corre; una prueba borrada a propósito hace fallar el umbral. **[Claude]** (RNF-12, RNF-13)
+- [ ] **T0.4** Crear `.github/workflows/ci.yml`: checkout → JDK 17 → setup-gradle con caché → `test` → `lint` → `koverVerify` + `koverXmlReport` → `assembleDebug` → subir APK debug y reporte de cobertura como artefactos. En cada push y pull request. — Verificación: el workflow pasa en GitHub y el APK se puede descargar del run. **[Claude + CI]** (RNF-12)
+- [ ] **T0.5** Proteger la rama `main`: exigir que el CI pase antes de fusionar. — Verificación: un PR con una prueba rota no se puede fusionar. **[Mharco]** (ajuste del repositorio en GitHub)
+- [ ] **T0.6** Tema Compose oscuro con acento `#3DD9C1` y pantalla de Inicio vacía. — Verificación: se ve en el celular. **[Mharco]**
+
+## Fase 1 — Motor de gestos: scroll, pausa y pose de activación (TDD)
+
+Objetivo: el motor reconoce scroll y pausa, y solo los deja pasar cuando está armado, a partir de puntos de la mano, probado en la JVM. No necesita cámara.
+
+Pruebas primero:
+- [ ] **T1.1** Modelo de datos `HandFrame`, `Hand`, `Landmark`, `Handedness`, `CannedGesture` y constructores de prueba legibles (`hand(OPEN_PALM).at(y=…).moveTo(y=…, overMs=…)`). — **[Claude]**
+- [ ] **T1.2** Pruebas de `FeatureExtractor`: tamaño de la mano, centro de la palma, dedos extendidos, velocidad suavizada. Rojo → verde. — **[Claude]**
+- [ ] **T1.3** Pruebas de `ScrollRecognizer` (RF-4):
+  - mano abierta que sube 0,7 tamaños de mano en 250 ms → un `Scroll(UP)`;
+  - que baja → un `Scroll(DOWN)`;
+  - movimiento de 0,3 tamaños de mano → nada;
+  - diagonal a 45° → nada;
+  - mano cerrada que sube → nada;
+  - dos movimientos seguidos dentro del enfriamiento → un solo scroll;
+  - mano que vuelve a su posición después del scroll → no hay scroll contrario;
+  - la mano desaparece a mitad del gesto → nada y vuelve a `Inactivo`.
+  — **[Claude]**
+- [ ] **T1.4** Pruebas de `FistHoldRecognizer` (RF-5): puño 1 s → `TogglePause`; puño 0,5 s → nada; puño 3 s → un solo evento. — **[Claude]**
+- [ ] **T1.5** Pruebas de la compuerta de activación (RF-16):
+  - al empezar está desarmada y un scroll perfecto no emite nada;
+  - mano abierta quieta 1 s → `Armed`; mano abierta que se mueve durante ese segundo → no arma;
+  - mano de canto quieta → no arma;
+  - armada, un scroll pasa y reinicia la ventana;
+  - 10 s sin gestos → `Disarmed`; con ventana configurada en 5 s → `Disarmed` a los 5 s;
+  - la mano sale del cuadro 3 s y vuelve → sigue armada;
+  - puño 1 s estando armada → pausa; puño otra vez → armada con ventana completa;
+  - opción desactivada → siempre armada.
+  — **[Claude]**
+- [ ] **T1.6** Pruebas del árbitro de `GestureEngine`: en pausa solo pasa `TogglePause`; prioridades; gestos desactivados no emiten nada; cambio de `EngineConfig` en caliente. — **[Claude]**
+
+Código:
+- [ ] **T1.7** Implementar `FeatureExtractor`, `ScrollRecognizer`, `FistHoldRecognizer`, `ActivationGate`, `GestureEngine` y `EngineConfig` hasta poner todo en verde y refactorizar. — Verificación: pruebas en verde y cobertura ≥ 80 % en CI. **[Claude]** (RNF-11, RNF-13)
+- [ ] **T1.8** Lector de grabaciones JSON (formato de RF-12) y prueba parametrizada que recorre `test/resources/fixtures/`. Al inicio, con fixtures sintéticos. — **[Claude]** (RF-12)
+
+## Fase 2 — Prototipo del scroll en el celular
+
+Objetivo: probar las piezas más arriesgadas juntas, lo antes posible: cámara en segundo plano + MediaPipe + gestos inyectados. Sin esfera todavía: la visión se enciende con un botón en la app.
+
+Pruebas primero:
+- [ ] **T2.1** Pruebas unitarias de `CoordinateMapper` (espejo de cámara frontal, rotaciones 0/90/180/270, zona activa). — **[Claude]**
+- [ ] **T2.2** Pruebas de la máquina de estados de la visión en `ManitoController` (Apagada → Encendiendo → Activa → Pausada → Apagada, errores, apagado automático) con `kotlinx-coroutines-test` y reloj virtual. — **[Claude]** (RF-3)
+
+Código:
+- [ ] **T2.3** `VisionService` (`LifecycleService`, `foregroundServiceType="camera"`, permisos `FOREGROUND_SERVICE_CAMERA`, `CAMERA`), notificación con acción "Apagar visión". Se inicia desde un botón de `MainActivity` (pantalla visible). — Verificación: con la app en segundo plano, la cámara sigue activa (indicador verde de Android) y la notificación aparece. **[Mharco]** (RF-3)
+- [ ] **T2.4** `CameraSource` con CameraX `ImageAnalysis` (640×480, `RGBA_8888`, `KEEP_ONLY_LATEST`) y limitador de 15 fps. — **[Claude]** el código, **[Mharco]** verifica en el celular.
+- [ ] **T2.5** `HandTracker` con MediaPipe `GestureRecognizer` en `LIVE_STREAM`, modelo `gesture_recognizer.task` en `assets/`, delegado GPU con respaldo a CPU; traduce a `HandFrame`. Registro en Logcat de fps y latencia. — **[Mharco]** confirma que detecta la mano y anota los fps.
+- [ ] **T2.6** `ManitoAccessibilityService` + `GestureDispatcher.scroll()`; se registra en `ManitoController`. — Verificación: con Chrome abierto en una página larga, el scroll funciona con la mano. **[Mharco]** (RF-4)
+- [ ] **T2.7** `LandmarkRecorder` (solo debug): botón "Grabar 5 s" con etiqueta que guarda JSON en la carpeta de la app. — **[Mharco]** graba al menos: 5 `armar` (mano abierta quieta), 10 `scroll_arriba`, 10 `scroll_abajo`, 5 `puño`, 5 `mano_libre` (mover la mano sin intención) y los sube al repo en `gesture-engine/src/test/resources/fixtures/`. **[Claude]** ajusta umbrales con pruebas que usen esas grabaciones. (RF-12)
+- [ ] **T2.8** Medición base: latencia gesto→acción, fps y batería consumida en 10 minutos de visión encendida. — **[Mharco]** anota los números; **[Claude]** los escribe en RNF-2 y RNF-3. (RNF-2, RNF-3)
+- [ ] **T2.9** Comprobar en HyperOS si hay que quitar la optimización de batería o activar inicio automático para que la visión no se corte. — **[Mharco]**
+
+**Hito: primer demo.** Scroll con la mano en Chrome, con la app en segundo plano.
+
+## Fase 3 — Esfera, notificación y botón del menú rápido
+
+Pruebas primero:
+- [ ] **T3.1** Pruebas de la lógica de la esfera sin vistas: cálculo de pegado al borde, posición guardada relativa (0..1) que sobrevive a la rotación. — **[Claude]** (RF-2)
+- [ ] **T3.2** Pruebas de la lógica del tile: estado del botón según `VisionState` y permisos (activo, inactivo, no disponible). — **[Claude]** (RF-13)
+
+Código:
+- [ ] **T3.3** `VisionStarterActivity` transparente que inicia `VisionService` y se cierra. — Verificación crítica: desde Chrome, encender la visión con la esfera **no** lanza `SecurityException` en Android 14+. **[Mharco]** (design §6)
+- [ ] **T3.4** `SphereOverlay`: ventana `TYPE_APPLICATION_OVERLAY`, arrastrar, pegar al borde, menú (Encender/Apagar visión, Gestos, Ajustes, Ocultar esfera), colores por estado. — **[Mharco]** prueba en celular y tablet, vertical y horizontal. (RF-2)
+- [ ] **T3.5** Apagado automático sin mano, al apagar la pantalla y si otra app toma la cámara. — **[Claude]** pruebas de estados ya cubren la lógica; **[Mharco]** prueba los casos reales. (RF-3.4–3.6)
+- [ ] **T3.6** `ManitoTileService` en modo activo; `onClick` abre `VisionStarterActivity` con `startActivityAndCollapse()` (versión `PendingIntent` en Android 14+) o detiene el servicio; `unlockAndRun` si está bloqueado; `requestListeningState()` al cambiar el estado. — Verificación: encender y apagar desde el menú rápido con otra app abierta y con el teléfono bloqueado; el botón refleja cambios hechos desde la esfera. **[Mharco]** (RF-13)
+- [ ] **T3.7** Ofrecer añadir el botón al menú rápido con `requestAddTileService()` (Android 13+) tras el primer encendido exitoso. — **[Mharco]** (RF-13.7)
+
+## Fase 4 — Permisos, consentimiento e Inicio
+
+Pruebas primero:
+- [ ] **T4.1** Pruebas del modelo de estado de permisos y de la decisión de consentimiento guardada (aceptó / "Ahora no" / volver a mostrar). — **[Claude]** (RF-1, RF-14)
+
+Código:
+- [ ] **T4.2** Pantalla de Inicio con estado de visión, botón "Mostrar esfera" y lista de permisos que se actualiza al volver de Ajustes. — **[Mharco]** (RF-1)
+- [ ] **T4.3** Pantalla previa a la cámara (las imágenes no salen del teléfono) y diálogo de cámara; luego notificaciones (Android 13+). — **[Mharco]** (RF-14.5)
+- [ ] **T4.4** Pantalla de consentimiento de Accesibilidad dedicada, con "Acepto, ir a Ajustes" y "Ahora no"; sin aceptar no se abre Ajustes. — **[Mharco]** prueba ambos caminos. (RF-14, RNF-14)
+- [ ] **T4.5** Detección de "ajustes restringidos" y pantalla con los pasos para permitirlos. — **[Mharco]** prueba instalando el APK del CI desde un archivo. (RF-1.6)
+
+**Hito: MVP.** Instalar, dar permisos con explicación, encender con esfera o menú rápido, armar con la mano abierta, scroll y pausa.
+
+## Fase 5 — Cursor y clic, navegación, volumen (TDD)
+
+Orden de prioridad acordado: primero la pinza (clic), luego la navegación, luego el volumen.
+
+Pruebas primero:
+- [ ] **T5.1** Pruebas de `PointerRecognizer` y del filtro One Euro: el cursor sigue al índice; temblor pequeño se filtra; la zona activa llega a los bordes. — **[Claude]** (RF-7)
+- [ ] **T5.2** Pruebas de `PinchRecognizer`: cerrar y abrir en < 600 ms → `Tap` en la posición congelada; histéresis 0,25/0,40; pinza larga → nada; toque sobre la esfera → descartado. — **[Claude]** (RF-7)
+
+Código:
+- [ ] **T5.3** Implementar `PointerRecognizer` y `PinchRecognizer`. — **[Claude]**
+- [ ] **T5.4** `CursorOverlay` (no recibe toques) y `GestureDispatcher.tap()`. — **[Mharco]** pulsa botones en una app real. (RF-7)
+- [ ] **T5.5** Pruebas de navegación (RF-15): deslizar a la izquierda → `NavBack`; a la derecha → `NavRecents` (con la imagen espejada, la dirección es la del usuario); deslizamiento vertical → solo `Scroll`; 🤟 1 s → `NavHome`; enfriamiento de 800 ms tras una navegación; sin Accesibilidad no se emiten. — **[Claude]**
+- [ ] **T5.6** Ampliar el reconocedor de deslizamiento a horizontal, `HomePoseRecognizer`, y `GestureDispatcher` con `performGlobalAction`. — **[Claude]** código, **[Mharco]** prueba Volver, Inicio y Recientes. (RF-15)
+- [ ] **T5.7** Pruebas de `ThumbRecognizer`: pulgar arriba 500 ms → un paso; sostenido 2 s → 4 pasos; pulgar abajo igual. Luego implementarlo y `VolumeController` con `AudioManager`. — **[Claude]** pruebas, **[Mharco]** en el celular. (RF-6)
+- [ ] **T5.8** Grabar fixtures de índice, pinza, deslizamientos laterales, 🤟 y pulgar, y añadirlos a las pruebas. — **[Mharco]** graba, **[Claude]** integra.
+- [ ] **T5.9** Esfera: anillo de tiempo armado y vibración al armar (RF-16.2, RF-16.5). — **[Mharco]**
+
+## Fase 6 — Pantallas Gestos y Ajustes, zoom
+
+- [ ] **T6.1** Pruebas de `SettingsRepository` (valores por defecto, guardar, leer, migración) y del cambio de `EngineConfig` sin reiniciar la cámara. — **[Claude]** (RF-10)
+- [ ] **T6.2** Pantalla Ajustes con DataStore, incluidos "Pedir pose de activación" y la duración de la ventana (5–30 s). — **[Mharco]** (RF-10, RF-16)
+- [ ] **T6.3** Pantalla Gestos con interruptores y modo "Probar" (muestra el gesto reconocido y los puntos de la mano, sin ejecutar acciones). — **[Mharco]** (RF-9)
+- [ ] **T6.4** Pruebas y luego `ZoomRecognizer` con dos manos; `GestureDispatcher.zoom()`; `numHands = 2` solo si el zoom está activo. — **[Claude]** pruebas, **[Mharco]** en Google Maps o la galería. (RF-8)
+- [ ] **T6.5** (Opcional) Gesto victoria para apagar la visión, desactivado por defecto. — (RF-11)
+
+## Fase 7 — Preparación para Google Play
+
+Publicar queda fuera de este plan; esta fase deja todo listo para hacerlo.
+
+- [ ] **T7.1** Revisar de nuevo la política vigente de Google Play sobre la API de Accesibilidad y servicios en primer plano, y actualizar design §14 si cambió. — **[Claude]**
+- [ ] **T7.2** Escribir la política de privacidad (español e inglés) en `docs/privacidad.md` y publicarla en GitHub Pages. — **[Claude]** redacta, **[Mharco]** la revisa y activa Pages. (RNF-14)
+- [ ] **T7.3** Verificar el manifiesto: sin `INTERNET`, `foregroundServiceType="camera"` con `FOREGROUND_SERVICE_CAMERA`, `isAccessibilityTool="false"`, descripción del servicio de accesibilidad en español. Añadir una prueba que falle si aparece `INTERNET` en el manifiesto final. — **[Claude + CI]** (RNF-1, RNF-14)
+- [ ] **T7.4** Borradores de las declaraciones de Play Console: Accesibilidad (motivo: funcionalidad; datos: ninguno), servicio en primer plano de cámara (función, impacto si se pausa o reinicia, caso de uso) y Seguridad de los datos. — **[Claude]** en `docs/play/`. (RNF-14)
+- [ ] **T7.5** Grabar los videos de demostración: (a) abrir la app, llegar al consentimiento, aceptar y no aceptar, volver a verlo, y usar el scroll; (b) el usuario encendiendo la cámara. — **[Mharco]**
+- [ ] **T7.6** Firma de release, `assembleRelease` con minificación (R8) y reglas para MediaPipe; tamaño del APK medido en CI. — **[Claude + CI]**, **[Mharco]** prueba el APK de release.
+
+## Fase 8 — Pulido para el portafolio
+
+- [ ] **T8.1** Protocolo de precisión (RNF-4): 5 minutos moviendo la mano sin intención (contar acciones accidentales) y 20 intentos de cada gesto (contar aciertos). Repetir con poca luz y a 1 m. — **[Mharco]** mide, **[Claude]** ajusta umbrales con nuevas grabaciones.
+- [ ] **T8.2** README con GIF de demostración, arquitectura resumida, insignias de CI y cobertura. — **[Claude]** redacta, **[Mharco]** graba el GIF.
+- [ ] **T8.3** Versión 1.0: etiqueta en git y APK en GitHub Releases. — **[Mharco]**
+
+---
+
+## Orden sugerido para empezar
+
+1. Fase 0 completa (proyecto + CI).
+2. Fase 1 (motor de scroll con TDD): se puede avanzar sin el celular.
+3. Fase 2 lo antes posible: es la que confirma que la idea funciona en el POCO.
+
+## Definición de "terminado" para cualquier tarea de código
+
+- Existe una prueba que fallaba antes del cambio y ahora pasa (si la tarea tiene lógica).
+- CI en verde: pruebas, Lint, Kover y compilación.
+- Si la tarea dice **[Mharco]**, él confirmó el resultado en el dispositivo.
+- Si el comportamiento cambió, la especificación (requirements o design) se actualizó en el mismo pull request.

@@ -1,0 +1,463 @@
+# Manito — Diseño técnico
+
+> Documento 2 de 3. Responde *cómo* se cumplen los requisitos de [requirements.md](requirements.md).
+> Las tareas para construirlo están en [tasks.md](tasks.md).
+> Estado: borrador v0.1 (2026-12-24).
+
+## 1. Decisiones principales
+
+| Decisión | Elección | Por qué |
+|----------|----------|---------|
+| Lenguaje y plataforma | **Kotlin nativo**, Android | MediaPipe Tasks y `AccessibilityService` son APIs de Android/Java; en Kotlin se usan directo, sin capas intermedias (se descartó .NET MAUI). |
+| Detección de la mano | **MediaPipe Tasks Vision** (`com.google.mediapipe:tasks-vision`), modelo `gesture_recognizer.task` incluido en `assets/` | Da en una sola pasada los 21 puntos de la mano y gestos ya entrenados (`Closed_Fist`, `Open_Palm`, `Pointing_Up`, `Thumb_Up`, `Thumb_Down`, `Victory`…). Funciona sin internet. |
+| Cámara | **CameraX** (`ImageAnalysis`) dentro de un servicio en primer plano de tipo `camera` | Es la forma soportada de usar la cámara cuando la app no está en pantalla. |
+| Ejecutar acciones en otras apps | **`AccessibilityService`** con `dispatchGesture` | Es la única API pública que permite tocar y desplazar en otras apps sin root. |
+| Esfera flotante | Ventana `TYPE_APPLICATION_OVERLAY` con permiso "Mostrar sobre otras apps" (`SYSTEM_ALERT_WINDOW`) | Además de dibujar la esfera, este permiso es el que permite abrir una pantalla de la app desde segundo plano (ver §6). |
+| Menú rápido | `TileService` (botón "Manito" en Quick Settings) | Segunda forma de encender y apagar la visión, sin depender de la esfera (RF-13). |
+| Interfaz de la app | Jetpack Compose + Material 3, tema oscuro con acento `#3DD9C1` | Moderno y rápido de iterar. |
+| Ajustes | Jetpack **DataStore** (Preferences) | Persistencia simple y reactiva (Flow). |
+| Lógica de gestos | **Módulo Kotlin puro** `:gesture-engine`, desarrollado con **TDD** | Se prueba en la JVM en milisegundos, sin emulador ni celular (RNF-11). |
+| Inyección de dependencias | Manual (un `AppContainer`) | El proyecto es pequeño; Hilt se puede añadir si crece. |
+| Concurrencia | Corrutinas y `StateFlow` | Un único estado observable compartido por servicios y UI. |
+
+Versiones: se fijan en `gradle/libs.versions.toml` al crear el proyecto (Fase 0), tomando la versión estable más reciente de cada librería. `minSdk = 26` (Android 8.0), `targetSdk` y `compileSdk` = API estable más reciente.
+
+## 2. Vista general
+
+```mermaid
+flowchart LR
+    subgraph UI["Interfaz"]
+        A[MainActivity<br/>Inicio · Gestos · Ajustes]
+        S[Esfera flotante<br/>SphereOverlay]
+        C[Cursor<br/>CursorOverlay]
+        Q[Botón del menú rápido<br/>ManitoTileService]
+    end
+
+    subgraph Vision["Visión (servicio en primer plano)"]
+        V[VisionService]
+        CAM[CameraSource<br/>CameraX ImageAnalysis]
+        HT[HandTracker<br/>MediaPipe GestureRecognizer]
+    end
+
+    subgraph Engine[":gesture-engine (Kotlin puro)"]
+        FE[FeatureExtractor]
+        GE[GestureEngine<br/>reconocedores + antirrebote]
+    end
+
+    subgraph Actions["Acciones"]
+        AS[ManitoAccessibilityService]
+        GD[GestureDispatcher<br/>dispatchGesture]
+        VOL[VolumeController<br/>AudioManager]
+    end
+
+    CTRL[(ManitoController<br/>StateFlow del estado)]
+    DS[(SettingsRepository<br/>DataStore)]
+
+    S -- "Encender / apagar" --> CTRL
+    Q -- "Encender / apagar" --> CTRL
+    CTRL -- "estado" --> Q
+    A --> CTRL
+    CTRL --> V
+    V --> CAM --> HT -- "HandFrame (puntos)" --> FE --> GE
+    GE -- "GestureEvent" --> CTRL
+    CTRL -- "Acción" --> GD
+    CTRL -- "Acción" --> VOL
+    GD --> AS
+    CTRL -- "estado" --> S
+    CTRL -- "posición" --> C
+    DS --> CTRL
+    DS --> GE
+```
+
+Todo corre en **un solo proceso**. Los componentes se comunican por `ManitoController`, un objeto de la aplicación que expone el estado (`StateFlow<ManitoState>`) y recibe órdenes. El `AccessibilityService` se registra en el controlador al conectarse (`onServiceConnected`) y se da de baja al destruirse, así el resto de la app sabe si está disponible.
+
+## 3. Módulos y paquetes
+
+```
+manito-app/
+├── app/                                  # Aplicación Android
+│   └── src/main/java/dev/manito/
+│       ├── ManitoApp.kt                  # Application + AppContainer
+│       ├── core/
+│       │   ├── ManitoController.kt       # estado global y órdenes
+│       │   ├── ManitoState.kt            # VisionState, permisos, etc.
+│       │   └── CoordinateMapper.kt       # imagen → pantalla (espejo, rotación)
+│       ├── ui/                           # Compose
+│       │   ├── MainActivity.kt
+│       │   ├── home/  gestures/  settings/
+│       │   ├── onboarding/               # incluye la pantalla de consentimiento (RF-14)
+│       │   └── theme/
+│       ├── overlay/
+│       │   ├── SphereOverlay.kt          # esfera + menú
+│       │   ├── CursorOverlay.kt
+│       │   └── VisionStarterActivity.kt  # pantalla transparente (ver §6)
+│       ├── tile/
+│       │   └── ManitoTileService.kt      # botón del menú rápido (ver §6.1)
+│       ├── vision/
+│       │   ├── VisionService.kt          # LifecycleService, tipo camera
+│       │   ├── CameraSource.kt
+│       │   ├── HandTracker.kt            # envoltura de MediaPipe
+│       │   └── LandmarkRecorder.kt       # solo debug (RF-12)
+│       ├── actions/
+│       │   ├── ManitoAccessibilityService.kt
+│       │   ├── GestureDispatcher.kt      # scroll, toque, zoom
+│       │   └── VolumeController.kt
+│       └── settings/
+│           └── SettingsRepository.kt
+├── gesture-engine/                       # Módulo Kotlin/JVM, sin Android
+│   └── src/
+│       ├── main/kotlin/dev/manito/gestures/
+│       │   ├── model/       # HandFrame, Landmark, Handedness, CannedGesture
+│       │   ├── features/    # FeatureExtractor, Smoother (EMA), HandFeatures
+│       │   ├── recognizers/ # ScrollRecognizer (deslizamiento vertical y horizontal),
+│       │   │                # FistHoldRecognizer, PinchRecognizer, PointerRecognizer,
+│       │   │                # HomePoseRecognizer, ThumbRecognizer, ZoomRecognizer
+│       │   ├── ActivationGate.kt   # pose de activación (armado/desarmado)
+│       │   ├── EngineConfig.kt
+│       │   └── GestureEngine.kt
+│       └── test/
+│           ├── kotlin/...   # pruebas unitarias
+│           └── resources/fixtures/   # grabaciones JSON reales (RF-12)
+├── specs/
+└── .github/workflows/ci.yml
+```
+
+La regla de dependencias: `:app` depende de `:gesture-engine`; `:gesture-engine` no depende de nada de Android (ni de MediaPipe). La traducción de los resultados de MediaPipe a `HandFrame` se hace en `HandTracker`, dentro de `:app`.
+
+## 4. Flujo de datos de un fotograma
+
+1. **CameraX** entrega imágenes de la cámara frontal a `ImageAnalysis` con resolución objetivo 640×480, formato `RGBA_8888` y estrategia `STRATEGY_KEEP_ONLY_LATEST` (si el análisis va lento se descartan fotogramas viejos en vez de acumular retraso).
+2. **Limitador:** `CameraSource` deja pasar como máximo un fotograma cada ~50–66 ms (15–20 por segundo, configurable) para ahorrar batería (RNF-2).
+3. **HandTracker** convierte la imagen en `MPImage` y llama a `recognizeAsync(imagen, timestamp)` del `GestureRecognizer` en modo `LIVE_STREAM`, con una marca de tiempo creciente (`SystemClock.uptimeMillis()`). En este modo MediaPipe devuelve el resultado por un *listener* y descarta un fotograma nuevo si aún está procesando el anterior.
+4. El resultado se traduce a un `HandFrame` puro:
+   ```kotlin
+   data class HandFrame(
+       val timestampMs: Long,
+       val hands: List<Hand>,          // vacía si no hay mano
+   )
+   data class Hand(
+       val landmarks: List<Landmark>,  // 21 puntos, x/y normalizados 0..1, z relativo a la muñeca
+       val handedness: Handedness,     // LEFT / RIGHT (de la persona, no del observador)
+       val cannedGesture: CannedGesture?, // gesto de MediaPipe con su puntaje
+   )
+   ```
+5. **GestureEngine.process(frame)** devuelve cero o más `GestureEvent` (`Armed`, `Disarmed`, `Scroll(dir, magnitud)`, `NavBack`, `NavHome`, `NavRecents`, `TogglePause`, `PointerMoved(x, y)`, `Tap`, `VolumeStep(dir)`, `Zoom(factor)`, `HandPresence(bool)`).
+6. **ManitoController** decide qué hacer con cada evento según el estado (pausa, gestos activados) y llama a `GestureDispatcher` o `VolumeController`.
+
+Configuración inicial de MediaPipe: `numHands = 1` (2 solo cuando el zoom esté activado), confianzas de detección, presencia y seguimiento en 0,5 (valores por defecto de la librería, ajustables por la sensibilidad). Delegado: GPU con respaldo a CPU si falla la inicialización. Como referencia, Google publica ~17 ms por fotograma en CPU para este reconocedor en un Pixel 6.
+
+## 5. Motor de gestos (`:gesture-engine`)
+
+### 5.1 Características por fotograma (`FeatureExtractor`)
+
+Todo se normaliza por el **tamaño de la mano** (distancia muñeca → base del dedo medio, puntos 0 y 9), para que los umbrales no dependan de la distancia a la cámara.
+
+| Característica | Cálculo |
+|----------------|---------|
+| Centro de la palma | promedio de los puntos 0, 5, 9, 13, 17 |
+| Velocidad | derivada del centro de la palma, suavizada con media móvil exponencial (EMA, α≈0,5) |
+| Dedos extendidos | por dedo: punta más lejos de la muñeca que la articulación media |
+| Apertura de pinza | distancia punta pulgar (4) ↔ punta índice (8) / tamaño de la mano |
+| Postura | `CannedGesture` de MediaPipe si su puntaje ≥ umbral; si no, se deduce de los dedos extendidos |
+
+### 5.2 Reconocedores
+
+Cada gesto es una pequeña **máquina de estados** independiente. Encima de ellos, `GestureEngine` tiene una **compuerta de activación** (RF-16) y un árbitro que resuelve conflictos con prioridades: Pausa > Pinza/Clic > Puntero > Deslizamiento (scroll y navegación) > Inicio (🤟) > Volumen.
+
+**Compuerta de activación (RF-16).** Es una máquina de estados del motor, por encima de los reconocedores. Mientras está desarmada, los reconocedores siguen calculando (para que la esfera muestre "mano detectada") pero sus eventos se descartan, salvo `Armed`. El tiempo sale de `timestampMs`, así que se prueba sin esperas reales.
+
+```mermaid
+stateDiagram-v2
+    [*] --> Desarmado: empieza la visión (opción activada)
+    [*] --> Armado: opción desactivada (siempre armado)
+    Desarmado --> Armado: mano abierta quieta 1 s → evento Armed
+    Armado --> Armado: gesto ejecutado → reinicia la ventana
+    Armado --> Desarmado: pasa la ventana sin gestos (10 s por defecto) → evento Disarmed
+    Armado --> Pausa: puño 1 s
+    Pausa --> Armado: puño 1 s (ventana completa)
+```
+
+"Mano abierta quieta" significa: postura `Open_Palm`, velocidad del centro de la palma por debajo de `armStillnessMax` durante `armHoldMs`, y la palma de frente (los puntos de las bases de los dedos 5 y 17 separados al menos un mínimo, para descartar la mano de canto). Como el scroll también empieza con la mano abierta, el reconocedor de deslizamiento no arranca hasta que la compuerta está armada; armar pide quietud y deslizar pide movimiento, así no se confunden.
+
+Reconocedores:
+
+```mermaid
+stateDiagram-v2
+    [*] --> Inactivo
+    Inactivo --> Candidato: postura correcta N fotogramas seguidos
+    Candidato --> Inactivo: se pierde la postura
+    Candidato --> Activo: se cumple la condición (desplazamiento, tiempo, distancia)
+    Activo --> Enfriamiento: se emite el evento
+    Enfriamiento --> Inactivo: pasa el enfriamiento y la mano vuelve a la zona neutra
+```
+
+**Scroll (RF-4):**
+- Postura: mano abierta (`Open_Palm` o ≥ 4 dedos extendidos) durante 3 fotogramas.
+- Se guarda la posición de inicio. Se activa cuando el desplazamiento vertical acumulado supera `scrollThreshold` (por defecto 0,6 tamaños de mano) **y** la velocidad vertical supera un mínimo **y** el ángulo está dentro de ±30° de la vertical.
+- Emite `Scroll(dirección, magnitud)`; la magnitud crece con la velocidad (más rápido = más distancia).
+- Enfriamiento de 400 ms. Para volver a disparar hay que regresar cerca de la posición de inicio (histéresis), así la mano que vuelve a su lugar no genera un scroll en sentido contrario.
+
+**Navegación (RF-15):** el reconocedor de deslizamiento clasifica la dirección dominante del movimiento de la mano abierta: vertical → `Scroll`; horizontal hacia la izquierda → `NavBack`; horizontal hacia la derecha → `NavRecents` (izquierda y derecha desde el punto de vista del usuario, ya corregido el espejo de la cámara frontal). Mismos umbrales que el scroll pero con ±30° de la horizontal y enfriamiento de 800 ms. La pose 🤟 (`ILoveYou` de MediaPipe) sostenida 1 s → `NavHome`.
+
+**Pausa (RF-5):** puño (`Closed_Fist`) sostenido 1 s → `TogglePause`. Enfriamiento de 1,5 s para que no se active y desactive seguido.
+
+**Puntero (RF-7):** índice extendido (`Pointing_Up` o solo el índice extendido) → `PointerMoved` con la punta del índice (punto 8), filtrada con un filtro *One Euro* (suaviza el temblor sin agregar mucho retraso). Se usa una zona activa central de la imagen (por ejemplo, del 15 % al 85 %) mapeada a toda la pantalla, para llegar a los bordes sin sacar la mano del cuadro.
+
+**Pinza / clic (RF-7):** con el puntero activo, la apertura de pinza baja de 0,25 → cerrada; sube de 0,40 → abierta (histéresis). Cerrar y abrir en menos de 600 ms → `Tap` en la última posición del puntero, congelada al cerrar la pinza (al juntar dedos la punta del índice se mueve).
+
+**Volumen (RF-6):** `Thumb_Up` / `Thumb_Down` sostenido 500 ms → un paso, y luego uno cada 500 ms mientras se mantenga.
+
+**Zoom (RF-8, después):** dos manos abiertas; se emite `Zoom(factor)` con la razón entre la distancia actual y la inicial de los centros de las palmas.
+
+### 5.3 Valores por defecto (`EngineConfig`)
+
+| Parámetro | Baja | Media (defecto) | Alta |
+|-----------|------|------|------|
+| Fotogramas para confirmar postura | 5 | 3 | 2 |
+| Umbral de scroll (tamaños de mano) | 0,8 | 0,6 | 0,45 |
+| Puntaje mínimo de gesto de MediaPipe | 0,7 | 0,6 | 0,5 |
+| Enfriamiento de scroll | 500 ms | 400 ms | 300 ms |
+| Tiempo de mano quieta para armar (`armHoldMs`) | 1 200 ms | 1 000 ms | 700 ms |
+| Ventana de activación | configurable por el usuario: 10 s por defecto (5–30 s) | | |
+| Enfriamiento de navegación | 1 000 ms | 800 ms | 600 ms |
+
+Estos números son el punto de partida; se ajustan con las grabaciones reales (RF-12) y el protocolo de RNF-4.
+
+### 5.4 Reglas de diseño del motor
+
+- Es **determinista**: con la misma secuencia de `HandFrame` siempre produce los mismos eventos. El tiempo viene en cada fotograma (`timestampMs`), nunca del reloj del sistema, así las pruebas no dependen de esperas reales.
+- No guarda imágenes, solo puntos.
+- Si se pierde la mano, todos los reconocedores vuelven a `Inactivo` (la compuerta de activación sigue armada hasta que se acabe su ventana).
+
+## 6. Encender la visión: el punto delicado
+
+Android pone tres reglas que afectan directamente a Manito:
+
+1. Desde Android 11, una app solo puede usar la cámara en segundo plano dentro de un servicio en primer plano declarado con `foregroundServiceType="camera"`.
+2. Desde Android 14, ese servicio además exige declarar `FOREGROUND_SERVICE_CAMERA`, y **no se puede crear mientras la app está en segundo plano**: la documentación pide llamar a `startForegroundService()` mientras la app tiene una pantalla (activity) visible, salvo excepciones (por ejemplo, tocar una notificación de la app). La esfera flotante **no** está en esa lista de excepciones, así que encender la cámara directamente desde la esfera fallaría con `SecurityException`.
+3. Sí está permitido que una app con el permiso "Mostrar sobre otras apps" **abra una activity desde segundo plano**.
+
+Solución: al tocar "Encender visión", la esfera abre `VisionStarterActivity`, una pantalla transparente y sin animación. Como esa pantalla está visible, inicia `VisionService` y se cierra enseguida. El usuario no la nota y sigue en la app que estaba usando.
+
+```mermaid
+sequenceDiagram
+    actor U as Usuario
+    participant E as Esfera (overlay)
+    participant T as VisionStarterActivity (transparente)
+    participant V as VisionService (FGS camera)
+    participant C as CameraX + MediaPipe
+
+    U->>E: toca "Encender visión"
+    E->>T: startActivity (permitido por SYSTEM_ALERT_WINDOW)
+    T->>V: startForegroundService() con la pantalla visible
+    T-->>T: finish() sin animación
+    V->>V: startForeground(notificación, TYPE_CAMERA)
+    V->>C: abrir cámara frontal y empezar análisis
+    C-->>E: estado "visión encendida" (esfera turquesa)
+```
+
+Respaldo: la notificación de Manito tiene la acción "Encender visión"; iniciar el servicio desde una notificación está entre las excepciones documentadas. Esto se valida en el celular en la Fase 3 (ver riesgos).
+
+### 6.1 Botón del menú rápido (Quick Settings tile)
+
+`ManitoTileService` extiende `TileService` y se declara en el manifiesto con el permiso `BIND_QUICK_SETTINGS_TILE` y la acción `android.service.quicksettings.action.QS_TILE`, con etiqueta "Manito" (máximo 18 caracteres) y un icono monocromo de mano. Se usa el **modo activo** (`<meta-data android:name="android.service.quicksettings.ACTIVE_TILE" android:value="true"/>`): el botón solo se actualiza cuando la app lo pide con `TileService.requestListeningState()`, que `ManitoController` llama cada vez que cambia el estado de la visión. Así no consume nada mientras el menú no está abierto.
+
+Al tocarlo (`onClick`):
+- **Visión apagada:** el tile **no** inicia el servicio de cámara directamente, porque tocar un tile no figura entre las excepciones documentadas para crear un servicio de cámara desde segundo plano. En su lugar abre la misma `VisionStarterActivity` con `startActivityAndCollapse()`, que además cierra el menú rápido. En Android 14+ se usa la versión que recibe un `PendingIntent` (la que recibe un `Intent` está obsoleta desde esa versión); el `Intent` lleva `FLAG_ACTIVITY_NEW_TASK`. Si el teléfono está bloqueado (`isLocked()`), se usa `unlockAndRun { … }` para pedir el desbloqueo primero (RF-13.6).
+- **Visión encendida:** detiene `VisionService` directamente; apagar no tiene restricciones.
+
+Estados del botón: `STATE_ACTIVE` (visión encendida), `STATE_INACTIVE` (apagada), `STATE_UNAVAILABLE` (faltan permisos de cámara o de mostrar sobre otras apps).
+
+Para que el usuario lo encuentre, en Android 13+ la pantalla de Inicio llama a `StatusBarManager.requestAddTileService(…)`, que muestra el diálogo del sistema para añadirlo; Google recomienda pedirlo en contexto (por ejemplo, la primera vez que el usuario enciende la visión con éxito) y el sistema deja de mostrarlo si el usuario lo rechaza varias veces. En versiones anteriores se muestran los pasos para añadirlo a mano.
+
+### 6.2 Apagar
+
+Apagar es más simple: la esfera o la notificación envían `stopService`, el servicio libera la cámara y llama a `stopForeground`.
+
+### 6.3 Estados de la visión
+
+```mermaid
+stateDiagram-v2
+    [*] --> Apagada
+    Apagada --> Encendiendo: Encender visión
+    Encendiendo --> Activa: cámara lista
+    Encendiendo --> Apagada: error de cámara o permiso
+    Activa --> Pausada: puño 1 s
+    Pausada --> Activa: puño 1 s
+    Activa --> Apagada: Apagar · sin mano N min · pantalla apagada · error
+    Pausada --> Apagada: Apagar · sin mano N min · pantalla apagada · error
+```
+
+## 7. Ejecutar acciones (`ManitoAccessibilityService`)
+
+Configuración en `res/xml/accessibility_service_config.xml`: `android:canPerformGestures="true"`, `android:isAccessibilityTool="false"` (ver §14), una `android:description` clara en español, sin pedir eventos de contenido (`accessibilityEventTypes` mínimo), porque Manito no necesita leer la pantalla. Esto reduce consumo y es más respetuoso con la privacidad.
+
+`GestureDispatcher` construye gestos con `GestureDescription` (API 24+) y los envía con `dispatchGesture`:
+
+| Acción | Gesto inyectado |
+|--------|-----------------|
+| Scroll | un trazo vertical de ~35 % del alto de pantalla, centrado en la zona de contenido y lejos de la esfera, duración 150–250 ms (más corto = más inercia) |
+| Toque | trazo de un punto, 50 ms, en la posición del cursor |
+| Zoom | dos trazos simultáneos que se separan o juntan desde el centro |
+| Volver / Inicio / Apps recientes | sin trazos: `performGlobalAction(GLOBAL_ACTION_BACK)`, `GLOBAL_ACTION_HOME`, `GLOBAL_ACTION_RECENTS` |
+
+Volumen no necesita accesibilidad: `AudioManager.adjustStreamVolume(STREAM_MUSIC, ADJUST_RAISE/LOWER, FLAG_SHOW_UI)`.
+
+Detalles:
+- Antes de inyectar, se verifica que el punto no caiga sobre la esfera.
+- Si llega un gesto mientras otro aún se está ejecutando, se descarta (el `GestureResultCallback` indica cuándo terminó).
+- La pantalla de la app se adapta a la orientación: `CoordinateMapper` aplica el espejo de la cámara frontal y la rotación actual.
+
+## 8. Permisos y orden en que se piden
+
+| # | Permiso | Cómo se pide | Para qué |
+|---|---------|--------------|----------|
+| 1 | `CAMERA` | Diálogo normal de permisos | Ver la mano |
+| 2 | `POST_NOTIFICATIONS` (Android 13+) | Diálogo normal | Notificación de visión encendida con botón "Apagar" |
+| 3 | Mostrar sobre otras apps (`SYSTEM_ALERT_WINDOW`) | Abrir `Settings.ACTION_MANAGE_OVERLAY_PERMISSION` con el paquete de la app; comprobar con `Settings.canDrawOverlays()` | Esfera, cursor y encender la visión desde la esfera |
+| 4 | Servicio de accesibilidad | Abrir `Settings.ACTION_ACCESSIBILITY_SETTINGS`; comprobar con `AccessibilityManager` | Scroll, clic y zoom en otras apps |
+
+Permisos declarados en el manifiesto sin diálogo: `FOREGROUND_SERVICE`, `FOREGROUND_SERVICE_CAMERA`, `VIBRATE`. **No se declara `INTERNET`** (RNF-1).
+
+Antes del permiso 1 se muestra una pantalla corta que explica que las imágenes se analizan en el teléfono y no se guardan ni se envían. Antes del permiso 4 se muestra la **pantalla de consentimiento de Accesibilidad** (RF-14): dedicada solo a ese permiso, dice qué permite, qué no hace y para qué se usa, y tiene dos botones, "Acepto, ir a Ajustes" y "Ahora no". Solo el primero abre Ajustes. La decisión se guarda; si el usuario dijo "Ahora no", la pantalla vuelve a aparecer cuando intente activar un gesto que necesita Accesibilidad. Este flujo es el que pide Google Play (§14).
+
+El orden va del más común al más delicado: así la persona ya entendió la app antes de llegar a Accesibilidad, que es el permiso que más desconfianza genera. Cada paso muestra antes una frase con el motivo.
+
+Nota sobre Android 13+: si la app se instala desde un archivo APK (no desde una tienda), Android bloquea activar su servicio de accesibilidad hasta que el usuario entre a *Ajustes → Apps → Manito → ⋮ → Permitir ajustes restringidos*. La pantalla de Inicio debe detectar este caso y explicar los pasos (RF-1.6). Instalar desde Android Studio por USB normalmente no lo dispara, pero compartir el APK con otra persona sí.
+
+## 9. Ajustes (DataStore)
+
+```kotlin
+data class ManitoSettings(
+    val sensitivity: Sensitivity = Sensitivity.MEDIUM,
+    val naturalScroll: Boolean = true,
+    val autoOffMinutes: Int? = 2,          // null = nunca
+    val enabledGestures: Set<GestureId> = setOf(SCROLL, PAUSE),
+    val requireActivationPose: Boolean = true,
+    val activationWindowSeconds: Int = 10, // 5..30
+    val sphereSizeDp: Int = 56,
+    val sphereEdge: Edge = Edge.RIGHT, val sphereY: Float = 0.5f,
+    val hapticFeedback: Boolean = true,
+    val maxAnalysisFps: Int = 15,
+)
+```
+
+`SettingsRepository` expone `Flow<ManitoSettings>`; `GestureEngine` recibe un `EngineConfig` nuevo cuando cambia la sensibilidad, sin reiniciar la cámara (RF-10.2).
+
+## 10. Interfaz
+
+Pantallas (según el diseño de noviembre): **Inicio** (estado de la visión, botón mostrar esfera, lista de permisos), **Esfera en reposo**, **Menú de la esfera**, **Visión encendida** (esfera turquesa y, opcionalmente, una miniatura de la mano detectada dibujada con puntos, nunca la imagen), **Gestos** (lista con interruptores y modo Probar), **Ajustes**.
+
+Estilo: fondo oscuro, acento turquesa `#3DD9C1`, ámbar para pausa, tipografía Material 3. La esfera y el cursor se dibujan con `View` simples (más livianos que Compose dentro de una ventana flotante); el resto con Compose.
+
+## 11. Estrategia de pruebas (TDD)
+
+Se sigue el ciclo **rojo → verde → refactorizar**: primero una prueba que falla describiendo el comportamiento, después el código mínimo que la pasa, y luego se limpia.
+
+```mermaid
+flowchart TB
+    subgraph JVM["Pruebas en la JVM (rápidas, corren en CI)"]
+        U1[":gesture-engine<br/>reconocedores, árbitro, características"]
+        U2[":app (test/)<br/>CoordinateMapper, máquina de estados de visión,<br/>SettingsRepository, ManitoController"]
+    end
+    subgraph DEV["En el dispositivo"]
+        I1["Pruebas instrumentadas (androidTest)<br/>DataStore, permisos (opcional)"]
+        M1["Pruebas manuales con protocolo<br/>precisión, latencia, batería"]
+    end
+    JVM --> DEV
+```
+
+| Nivel | Qué | Herramientas | Quién lo corre |
+|-------|-----|--------------|----------------|
+| Unitarias del motor | Cada reconocedor y el árbitro, con secuencias de `HandFrame` | JUnit 5, aserciones de Kotest o AssertJ | Claude, el autor y CI |
+| Pruebas con grabaciones reales | Archivos JSON grabados en el celular (RF-12): `scroll_arriba_*.json` debe producir exactamente un `Scroll(UP)`; `mano_libre_*.json` no debe producir nada | JUnit 5 parametrizado | Claude, el autor y CI |
+| Unitarias de `:app` | Lógica sin pantalla: mapeo de coordenadas, estados de la visión, controlador | JUnit + corrutinas de prueba (`kotlinx-coroutines-test`) | CI |
+| Instrumentadas | Lo que necesita Android real | AndroidX Test | El autor (opcional) |
+| Manuales | Gestos con la cámara, latencia, batería, falsos positivos | Protocolo en [tasks.md](tasks.md) | El autor en su celular |
+
+Constructores de datos de prueba para que las pruebas se lean como frases:
+
+```kotlin
+@Test
+fun `mano abierta que sube 0,7 tamaños de mano produce un scroll hacia arriba`() {
+    val frames = hand(OPEN_PALM).at(y = 0.6f).moveTo(y = 0.35f, overMs = 250)
+    val events = engine.processAll(frames)
+    assertThat(events).containsExactly(Scroll(Direction.UP, any()))
+}
+```
+
+## 12. Integración continua (GitHub Actions)
+
+Archivo `.github/workflows/ci.yml`, se ejecuta en cada `push` y en cada `pull_request`:
+
+```mermaid
+flowchart LR
+    P[push / PR] --> CO[checkout] --> J[JDK 17 Temurin] --> G[setup-gradle<br/>con caché]
+    G --> T["./gradlew test"]
+    T --> L["./gradlew lint"]
+    L --> K["./gradlew koverVerify<br/>koverXmlReport"]
+    K --> A["./gradlew assembleDebug"]
+    A --> U[subir APK debug<br/>y reporte de cobertura<br/>como artefactos]
+```
+
+- Acciones: `actions/checkout`, `actions/setup-java`, `gradle/actions/setup-gradle`, `actions/upload-artifact` (versión mayor más reciente al crear el workflow).
+- **Cobertura con Kover** (`org.jetbrains.kotlinx.kover`): regla de verificación en `:gesture-engine` con mínimo 80 % de líneas.
+  ```kotlin
+  // gesture-engine/build.gradle.kts
+  kover {
+      reports {
+          verify {
+              rule { minBound(80) }
+          }
+      }
+  }
+  ```
+  `koverVerify` hace fallar el build si la cobertura baja del umbral; `koverHtmlReport` genera el reporte para revisarlo en el navegador.
+- El APK de depuración queda como artefacto descargable del run (útil para instalarlo en el celular sin compilar).
+- Protección sugerida para la rama `main`: exigir que el CI pase antes de fusionar un pull request.
+- Sin CD: no se publica en ninguna tienda.
+
+## 13. Riesgos técnicos y mitigación
+
+| Riesgo | Impacto | Mitigación |
+|--------|---------|------------|
+| Android 14+ no deja crear el servicio de cámara desde la esfera | No se puede encender la visión desde otras apps | Pantalla transparente `VisionStarterActivity` (§6) y respaldo desde la notificación. Se valida en el celular en la Fase 3. |
+| Capas de personalización (HyperOS/MIUI en Xiaomi y POCO) matan servicios en segundo plano o restringen ventanas flotantes | La visión se apaga sola o la esfera desaparece | Servicio en primer plano con notificación; guiar al usuario a quitar la optimización de batería para Manito y activar el inicio automático si hace falta. Probar en el celular real desde la Fase 2. |
+| Falsos positivos (la mano se mueve sin intención) | Scroll o clics no deseados | Visión solo bajo demanda, confirmación por varios fotogramas, enfriamiento, histéresis, pausa con el puño y medición con el protocolo de RNF-4. |
+| Consumo de batería y calor | Experiencia mala en uso largo | Resolución baja, límite de 15–20 análisis por segundo, apagado automático sin mano, medir en la Fase 2. |
+| Poca luz o mano lejos | No detecta | Mostrar en la esfera si hay mano detectada; documentar la distancia recomendada; modo Probar en la pantalla Gestos. |
+| Algunas apps ignoran gestos inyectados o tienen zonas especiales | La acción no ocurre | Probar con apps comunes (Chrome, YouTube, apps de recetas, PDF); documentar las que no funcionan. |
+| Google Play revisa con detalle las apps que usan `AccessibilityService` | Rechazo o suspensión al publicar | Diseñar desde el inicio según la política (§14): consentimiento propio, uso determinista y acotado, sin leer la pantalla, sin recopilar datos, declaraciones y videos preparados. |
+| Tocar el botón del menú rápido tampoco permite crear el servicio de cámara | No enciende desde el tile | Abrir `VisionStarterActivity` con `startActivityAndCollapse()` (§6.1). Se valida en el celular en la Fase 3. |
+| Ajustes restringidos en Android 13+ al instalar por APK | No se puede activar Accesibilidad | Detectarlo y mostrar los pasos (RF-1.6, §8). |
+| El modelo aumenta el tamaño del APK | APK más pesado | Incluir solo `gesture_recognizer.task`; medir el tamaño en CI. |
+
+## 14. Preparación para Google Play
+
+Publicar no es parte de este trabajo, pero la app se construye para que publicar no obligue a rediseñar (RNF-14). Lo que exige hoy la política de Google Play y cómo lo cumple Manito:
+
+| Exigencia de Google Play | Cómo la cumple Manito |
+|--------------------------|-----------------------|
+| **Uso de la API de Accesibilidad acotado.** La automatización solo se permite para un propósito estrecho y claro; las acciones autónomas (la app decide y actúa por su cuenta) están prohibidas, pero la automatización determinista definida por el usuario ("si pasa X, haz Y") no. | Cada acción la dispara un gesto concreto del usuario frente a la cámara, con una regla fija (mano abierta que sube → scroll). Manito no lee el contenido de la pantalla ni decide nada por su cuenta. |
+| **`isAccessibilityTool`.** Solo para apps cuyo propósito principal es ayudar a personas con discapacidad (por ejemplo, sistemas de entrada para discapacidad motora). | Manito nace para manos ocupadas o sucias, así que se declara `isAccessibilityTool="false"` y se sigue el camino de "app que no es herramienta de accesibilidad". Si en el futuro el foco pasa a ser personas que no pueden tocar la pantalla, se puede revisar esta decisión. |
+| **Divulgación destacada y consentimiento** dentro de la app, durante el uso normal (no escondida en menús), que describa qué datos se acceden y cómo se usan, que exija una acción afirmativa (tocar "Acepto"), separada de otras divulgaciones y no solo en la política de privacidad. | Pantalla de consentimiento de Accesibilidad (RF-14, §8), mostrada en el flujo de Inicio antes de abrir Ajustes. |
+| **Declaración de Accesibilidad en Play Console:** motivos de uso, si se recopilan datos por la API y un video que muestre abrir la app, llegar a la divulgación, los caminos de aceptar y de no aceptar (incluido volver a mostrarla) y una función principal. | Motivo: funcionalidad de la app. Datos recopilados: ninguno. Video grabado en la Fase 7. |
+| **Servicio en primer plano de tipo cámara:** declarar `foregroundServiceType="camera"` y `FOREGROUND_SERVICE_CAMERA`, y completar en Play Console la declaración con la función, el impacto si el sistema la pausa o reinicia, el caso de uso ("acceso a la cámara en segundo plano") y un video que muestre al usuario iniciando la cámara. | Ya está en el diseño (§6, §8). La declaración y el video se preparan en la Fase 7. |
+| **Política de privacidad** pública (obligatoria para apps que piden cámara) y formulario de **Seguridad de los datos**. | Política de privacidad en el repositorio y publicada en GitHub Pages: no se recopilan, guardan ni comparten imágenes ni datos; la app no tiene acceso a internet. Formulario: "no recopila datos". |
+| Nivel de API objetivo reciente | `targetSdk` = API estable más reciente (§1). |
+
+Fuentes: política de uso de la API de Accesibilidad (support.google.com/googleplay/android-developer/answer/10964491) y requisitos de servicios en primer plano (support.google.com/googleplay/android-developer/answer/13392821), consultadas el 2026-12-24. La política cambia; se vuelve a revisar antes de publicar.
+
+## 15. Referencias consultadas
+
+- MediaPipe Hand Landmarker para Android: https://developers.google.com/edge/mediapipe/solutions/vision/hand_landmarker/android
+- MediaPipe Gesture Recognizer: https://developers.google.com/edge/mediapipe/solutions/vision/gesture_recognizer
+- Tipos de servicio en primer plano: https://developer.android.com/develop/background-work/services/fgs/service-types
+- Restricciones para iniciar servicios en primer plano desde segundo plano: https://developer.android.com/develop/background-work/services/fgs/restrictions-bg-start
+- Restricciones para abrir activities desde segundo plano: https://developer.android.com/guide/components/activities/background-starts
+- Crear un servicio de accesibilidad: https://developer.android.com/guide/topics/ui/accessibility/service
+- Botones del menú rápido (Quick Settings tiles): https://developer.android.com/develop/ui/views/quicksettings-tiles
+- Google Play, uso de la API de Accesibilidad: https://support.google.com/googleplay/android-developer/answer/10964491
+- Google Play, servicios en primer plano: https://support.google.com/googleplay/android-developer/answer/13392821
+- Kover (cobertura de Kotlin): https://kotlin.github.io/kotlinx-kover/gradle-plugin
+- Ajustes restringidos en Android: https://support.google.com/android/answer/12623953
