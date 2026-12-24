@@ -152,3 +152,13 @@ class HandScript internal constructor(
             }
     }
 }
+
+/** Pasa todos los fotogramas del guion por el motor. */
+fun dev.manito.gestures.GestureEngine.processAll(script: HandScript): List<dev.manito.gestures.GestureEvent> =
+    processAll(script.all)
+
+/** Junta dos guiones fotograma a fotograma, como si MediaPipe viera las dos manos a la vez. */
+fun together(
+    a: HandScript,
+    b: HandScript,
+): List<HandFrame> = a.all.zip(b.all) { fa, fb -> HandFrame(fa.timestampMs, fa.hands + fb.hands) }
