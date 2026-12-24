@@ -44,7 +44,13 @@ Pruebas primero:
   - la mano desaparece a mitad del gesto → nada y vuelve a `Inactivo`.
   — **[Claude]**
 - [ ] **T1.4** Pruebas de `FistHoldRecognizer` (RF-5): puño 1 s → `TogglePause`; puño 0,5 s → nada; puño 3 s → un solo evento. — **[Claude]**
-- [ ] **T1.5** Pruebas de la compuerta de activación (RF-16):
+- [ ] **T1.5** Pruebas de `HandCanonicalizer` y del filtro por mano (RF-17):
+  - un fotograma de mano izquierda se espeja (`x' = 1 − x`) y uno de mano derecha queda igual;
+  - cada prueba de scroll, puño y pose de activación se corre **parametrizada con las dos manos** y da el mismo resultado;
+  - con el ajuste Derecha, una mano izquierda no arma ni hace scroll; con Izquierda, al revés; con Ambas, las dos funcionan;
+  - si la etiqueta de lateralidad cambia a mitad de un scroll, el gesto sigue con la mano con que empezó.
+  — **[Claude]**
+- [ ] **T1.6** Pruebas de la compuerta de activación (RF-16):
   - al empezar está desarmada y un scroll perfecto no emite nada;
   - mano abierta quieta 1 s → `Armed`; mano abierta que se mueve durante ese segundo → no arma;
   - mano de canto quieta → no arma;
@@ -54,11 +60,11 @@ Pruebas primero:
   - puño 1 s estando armada → pausa; puño otra vez → armada con ventana completa;
   - opción desactivada → siempre armada.
   — **[Claude]**
-- [ ] **T1.6** Pruebas del árbitro de `GestureEngine`: en pausa solo pasa `TogglePause`; prioridades; gestos desactivados no emiten nada; cambio de `EngineConfig` en caliente. — **[Claude]**
+- [ ] **T1.7** Pruebas del árbitro de `GestureEngine`: en pausa solo pasa `TogglePause`; prioridades; gestos desactivados no emiten nada; cambio de `EngineConfig` en caliente. — **[Claude]**
 
 Código:
-- [ ] **T1.7** Implementar `FeatureExtractor`, `ScrollRecognizer`, `FistHoldRecognizer`, `ActivationGate`, `GestureEngine` y `EngineConfig` hasta poner todo en verde y refactorizar. — Verificación: pruebas en verde y cobertura ≥ 80 % en CI. **[Claude]** (RNF-11, RNF-13)
-- [ ] **T1.8** Lector de grabaciones JSON (formato de RF-12) y prueba parametrizada que recorre `test/resources/fixtures/`. Al inicio, con fixtures sintéticos. — **[Claude]** (RF-12)
+- [ ] **T1.8** Implementar `FeatureExtractor`, `ScrollRecognizer`, `FistHoldRecognizer`, `ActivationGate`, `GestureEngine` y `EngineConfig` hasta poner todo en verde y refactorizar. — Verificación: pruebas en verde y cobertura ≥ 80 % en CI. **[Claude]** (RNF-11, RNF-13)
+- [ ] **T1.9** Lector de grabaciones JSON (formato de RF-12) y prueba parametrizada que recorre `test/resources/fixtures/`. Al inicio, con fixtures sintéticos. — **[Claude]** (RF-12)
 
 ## Fase 2 — Prototipo del scroll en el celular
 
@@ -71,9 +77,9 @@ Pruebas primero:
 Código:
 - [ ] **T2.3** `VisionService` (`LifecycleService`, `foregroundServiceType="camera"`, permisos `FOREGROUND_SERVICE_CAMERA`, `CAMERA`), notificación con acción "Apagar visión". Se inicia desde un botón de `MainActivity` (pantalla visible). — Verificación: con la app en segundo plano, la cámara sigue activa (indicador verde de Android) y la notificación aparece. **[Mharco]** (RF-3)
 - [ ] **T2.4** `CameraSource` con CameraX `ImageAnalysis` (640×480, `RGBA_8888`, `KEEP_ONLY_LATEST`) y limitador de 15 fps. — **[Claude]** el código, **[Mharco]** verifica en el celular.
-- [ ] **T2.5** `HandTracker` con MediaPipe `GestureRecognizer` en `LIVE_STREAM`, modelo `gesture_recognizer.task` en `assets/`, delegado GPU con respaldo a CPU; traduce a `HandFrame`. Registro en Logcat de fps y latencia. — **[Mharco]** confirma que detecta la mano y anota los fps.
+- [ ] **T2.5** `HandTracker` con MediaPipe `GestureRecognizer` en `LIVE_STREAM`, modelo `gesture_recognizer.task` en `assets/`, delegado GPU con respaldo a CPU; traduce a `HandFrame`. Registro en Logcat de fps, latencia y lateralidad. — **[Mharco]** confirma que detecta la mano, anota los fps y verifica que la mano derecha sale como `RIGHT` y la izquierda como `LEFT` (si salen al revés, se corrige en `HandTracker`).
 - [ ] **T2.6** `ManitoAccessibilityService` + `GestureDispatcher.scroll()`; se registra en `ManitoController`. — Verificación: con Chrome abierto en una página larga, el scroll funciona con la mano. **[Mharco]** (RF-4)
-- [ ] **T2.7** `LandmarkRecorder` (solo debug): botón "Grabar 5 s" con etiqueta que guarda JSON en la carpeta de la app. — **[Mharco]** graba al menos: 5 `armar` (mano abierta quieta), 10 `scroll_arriba`, 10 `scroll_abajo`, 5 `puño`, 5 `mano_libre` (mover la mano sin intención) y los sube al repo en `gesture-engine/src/test/resources/fixtures/`. **[Claude]** ajusta umbrales con pruebas que usen esas grabaciones. (RF-12)
+- [ ] **T2.7** `LandmarkRecorder` (solo debug): botón "Grabar 5 s" con etiqueta que guarda JSON en la carpeta de la app. — **[Mharco]** graba al menos: 5 `armar` (mano abierta quieta), 10 `scroll_arriba`, 10 `scroll_abajo`, 5 `puño`, 5 `mano_libre`, la mitad con cada mano, (mover la mano sin intención) y los sube al repo en `gesture-engine/src/test/resources/fixtures/`. **[Claude]** ajusta umbrales con pruebas que usen esas grabaciones. (RF-12)
 - [ ] **T2.8** Medición base: latencia gesto→acción, fps y batería consumida en 10 minutos de visión encendida. — **[Mharco]** anota los números; **[Claude]** los escribe en RNF-2 y RNF-3. (RNF-2, RNF-3)
 - [ ] **T2.9** Comprobar en HyperOS si hay que quitar la optimización de batería o activar inicio automático para que la visión no se corte. — **[Mharco]**
 
@@ -116,7 +122,7 @@ Pruebas primero:
 Código:
 - [ ] **T5.3** Implementar `PointerRecognizer` y `PinchRecognizer`. — **[Claude]**
 - [ ] **T5.4** `CursorOverlay` (no recibe toques) y `GestureDispatcher.tap()`. — **[Mharco]** pulsa botones en una app real. (RF-7)
-- [ ] **T5.5** Pruebas de navegación (RF-15): deslizar a la izquierda → `NavBack`; a la derecha → `NavRecents` (con la imagen espejada, la dirección es la del usuario); deslizamiento vertical → solo `Scroll`; 🤟 1 s → `NavHome`; enfriamiento de 800 ms tras una navegación; sin Accesibilidad no se emiten. — **[Claude]**
+- [ ] **T5.5** Pruebas de navegación (RF-15, RF-17): mano derecha hacia la izquierda → `NavBack`, hacia la derecha → `NavRecents`; mano izquierda espejada: hacia la derecha → `NavBack`, hacia la izquierda → `NavRecents`; con "según la pantalla", izquierda → `NavBack` con las dos manos; deslizamiento vertical → solo `Scroll`; 🤟 1 s → `NavHome`; enfriamiento de 800 ms tras una navegación; sin Accesibilidad no se emiten. — **[Claude]**
 - [ ] **T5.6** Ampliar el reconocedor de deslizamiento a horizontal, `HomePoseRecognizer`, y `GestureDispatcher` con `performGlobalAction`. — **[Claude]** código, **[Mharco]** prueba Volver, Inicio y Recientes. (RF-15)
 - [ ] **T5.7** Pruebas de `ThumbRecognizer`: pulgar arriba 500 ms → un paso; sostenido 2 s → 4 pasos; pulgar abajo igual. Luego implementarlo y `VolumeController` con `AudioManager`. — **[Claude]** pruebas, **[Mharco]** en el celular. (RF-6)
 - [ ] **T5.8** Grabar fixtures de índice, pinza, deslizamientos laterales, 🤟 y pulgar, y añadirlos a las pruebas. — **[Mharco]** graba, **[Claude]** integra.
@@ -125,7 +131,7 @@ Código:
 ## Fase 6 — Pantallas Gestos y Ajustes, zoom
 
 - [ ] **T6.1** Pruebas de `SettingsRepository` (valores por defecto, guardar, leer, migración) y del cambio de `EngineConfig` sin reiniciar la cámara. — **[Claude]** (RF-10)
-- [ ] **T6.2** Pantalla Ajustes con DataStore, incluidos "Pedir pose de activación" y la duración de la ventana (5–30 s). — **[Mharco]** (RF-10, RF-16)
+- [ ] **T6.2** Pantalla Ajustes con DataStore, incluidos "Pedir pose de activación" y la duración de la ventana (5–30 s), "Mano para los gestos" y el sentido de los gestos laterales. — **[Mharco]** prueba con las dos manos. (RF-10, RF-16, RF-17)
 - [ ] **T6.3** Pantalla Gestos con interruptores y modo "Probar" (muestra el gesto reconocido y los puntos de la mano, sin ejecutar acciones). — **[Mharco]** (RF-9)
 - [ ] **T6.4** Pruebas y luego `ZoomRecognizer` con dos manos; `GestureDispatcher.zoom()`; `numHands = 2` solo si el zoom está activo. — **[Claude]** pruebas, **[Mharco]** en Google Maps o la galería. (RF-8)
 - [ ] **T6.5** (Opcional) Gesto victoria para apagar la visión, desactivado por defecto. — (RF-11)

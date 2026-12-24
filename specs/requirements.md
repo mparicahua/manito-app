@@ -117,7 +117,7 @@ Formato: historia de usuario + criterios de aceptación en **EARS** (*Cuando… 
 
 ### RF-10 Ajustes — v1
 
-1. El sistema debe permitir configurar: sensibilidad (baja, media, alta), dirección del scroll, apagado automático (1, 2, 5 minutos o nunca), tamaño de la esfera y vibración al reconocer un gesto.
+1. El sistema debe permitir configurar: sensibilidad (baja, media, alta), mano para los gestos (RF-17), dirección del scroll, apagado automático (1, 2, 5 minutos o nunca), tamaño de la esfera y vibración al reconocer un gesto.
 2. Cuando el usuario cambie un ajuste, el sistema debe aplicarlo sin reiniciar la visión.
 3. El sistema debe guardar los ajustes entre reinicios.
 
@@ -148,6 +148,17 @@ Formato: historia de usuario + criterios de aceptación en **EARS** (*Cuando… 
 6. Cuando el usuario cierre el puño 1 s estando armado, el sistema debe pasar a pausa (RF-5); reanudar deja el sistema armado con la ventana completa.
 7. Si la mano sale del cuadro, el sistema debe seguir armado hasta que se acabe la ventana.
 8. Con la opción apagada, el sistema debe comportarse como siempre armado.
+
+### RF-17 Mano izquierda, derecha o ambas — v1, modelada en el motor desde la Fase 1
+
+*Como usuario zurdo, o con una mano ocupada, quiero que los gestos funcionen igual de bien con cualquier mano.*
+
+1. En Ajustes, el sistema debe ofrecer "Mano para los gestos": **Derecha**, **Izquierda** o **Ambas** (por defecto: Ambas).
+2. El sistema debe usar la lateralidad que informa MediaPipe para saber qué mano ve.
+3. Mientras el ajuste sea Derecha o Izquierda, el sistema debe ignorar la otra mano (no arma, no ejecuta gestos).
+4. Los gestos simétricos (scroll, pinza, puño, pose de activación, 🤟, pulgar, puntero) deben funcionar igual con las dos manos, con los mismos umbrales.
+5. Los gestos laterales (RF-15) se **espejan** con la mano izquierda: el movimiento hacia afuera de la mano hace la misma acción con las dos (mano derecha hacia la derecha o mano izquierda hacia la izquierda = Apps recientes; hacia adentro = Volver). En Ajustes se debe poder cambiar a "según la pantalla" (izquierda siempre es Volver).
+6. Si la confianza de lateralidad que da MediaPipe es baja, el sistema debe conservar la última mano reconocida durante el gesto en curso, para no cambiar de sentido a mitad de un movimiento.
 
 ### RF-12 Herramienta de grabación de gestos (solo en compilación de depuración) — MVP
 

@@ -113,6 +113,7 @@ manito-app/
 │       │   │                # FistHoldRecognizer, PinchRecognizer, PointerRecognizer,
 │       │   │                # HomePoseRecognizer, ThumbRecognizer, ZoomRecognizer
 │       │   ├── ActivationGate.kt   # pose de activación (armado/desarmado)
+│       │   ├── HandCanonicalizer.kt # espeja la mano izquierda a mano canónica derecha
 │       │   ├── EngineConfig.kt
 │       │   └── GestureEngine.kt
 │       └── test/
@@ -147,6 +148,19 @@ La regla de dependencias: `:app` depende de `:gesture-engine`; `:gesture-engine`
 Configuración inicial de MediaPipe: `numHands = 1` (2 solo cuando el zoom esté activado), confianzas de detección, presencia y seguimiento en 0,5 (valores por defecto de la librería, ajustables por la sensibilidad). Delegado: GPU con respaldo a CPU si falla la inicialización. Como referencia, Google publica ~17 ms por fotograma en CPU para este reconocedor en un Pixel 6.
 
 ## 5. Motor de gestos (`:gesture-engine`)
+
+### 5.0 Mano izquierda y derecha (RF-17)
+
+MediaPipe entrega la lateralidad (`Left` / `Right`, con un puntaje) de cada mano detectada. La documentación aclara que se refiere a la mano de la persona, no a la del observador, y que una imagen volteada en espejo invierte la etiqueta; como `ImageAnalysis` de la cámara frontal no siempre llega espejada igual en todos los teléfonos, `HandTracker` normaliza la etiqueta y esto se comprueba en el celular en la Fase 2.
+
+El motor trabaja con una **mano canónica derecha**: al entrar cada `Hand` de la mano izquierda, `HandCanonicalizer` espeja sus puntos (`x' = 1 − x`). Así cada reconocedor se escribe y se prueba una sola vez:
+
+- Los gestos simétricos (scroll vertical, puño, pinza, 🤟, pulgar, pose de activación) dan el mismo resultado con cualquier mano.
+- Las características que dependen del lado (por ejemplo, saber si el pulgar está extendido, que se mide hacia el lado del pulgar) quedan correctas sin código especial.
+- Los deslizamientos laterales quedan espejados, que es el comportamiento por defecto (RF-17.5). Con la opción "según la pantalla", el reconocedor de deslizamiento vuelve a invertir el sentido horizontal antes de emitir `NavBack` o `NavRecents`.
+- El puntero (RF-7) es la excepción: su posición en pantalla se calcula con la `x` original, porque el cursor tiene que estar donde está el dedo.
+
+Filtro por mano: con el ajuste Derecha o Izquierda, `GestureEngine` descarta la otra mano antes de los reconocedores. Con Ambas y `numHands = 1`, se usa la mano que MediaPipe entregue. La lateralidad se "fija" al inicio de cada gesto: si a mitad de un movimiento el puntaje de lateralidad baja de 0,6 o cambia de etiqueta, se conserva la mano con que empezó (RF-17.6).
 
 ### 5.1 Características por fotograma (`FeatureExtractor`)
 
@@ -334,6 +348,8 @@ data class ManitoSettings(
     val autoOffMinutes: Int? = 2,          // null = nunca
     val enabledGestures: Set<GestureId> = setOf(SCROLL, PAUSE),
     val requireActivationPose: Boolean = true,
+    val dominantHand: HandPreference = HandPreference.BOTH, // RIGHT, LEFT, BOTH
+    val mirrorLateralForLeftHand: Boolean = true,
     val activationWindowSeconds: Int = 10, // 5..30
     val sphereSizeDp: Int = 56,
     val sphereEdge: Edge = Edge.RIGHT, val sphereY: Float = 0.5f,
