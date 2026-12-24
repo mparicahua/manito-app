@@ -9,6 +9,7 @@ plugins {
 android {
     namespace = "dev.manito"
     compileSdk = libs.versions.compileSdk.get().toInt()
+    compileSdkMinor = libs.versions.compileSdkMinor.get().toInt()
 
     defaultConfig {
         applicationId = "dev.manito"
