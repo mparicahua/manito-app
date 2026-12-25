@@ -1,0 +1,41 @@
+package dev.manito.core
+
+import org.assertj.core.api.Assertions.assertThat
+import org.assertj.core.api.Assertions.within
+import org.junit.jupiter.api.Test
+
+class SwipePlannerTest {
+    @Test
+    fun `deslizar hacia arriba va de abajo hacia arriba por el centro`() {
+        val swipe = SwipePlanner.plan(swipeUp = true, magnitude = 2f, widthPx = 1000, heightPx = 2000)
+
+        assertThat(swipe.startX).isEqualTo(500f)
+        assertThat(swipe.endX).isEqualTo(500f)
+        assertThat(swipe.startY).isGreaterThan(swipe.endY)
+        assertThat(swipe.startY - swipe.endY).isCloseTo(700f, within(0.5f))
+        assertThat((swipe.startY + swipe.endY) / 2).isCloseTo(1000f, within(0.5f))
+    }
+
+    @Test
+    fun `deslizar hacia abajo va de arriba hacia abajo`() {
+        val swipe = SwipePlanner.plan(swipeUp = false, magnitude = 2f, widthPx = 1000, heightPx = 2000)
+
+        assertThat(swipe.endY - swipe.startY).isCloseTo(700f, within(0.5f))
+    }
+
+    @Test
+    fun `una mano más rápida da un deslizamiento más corto en tiempo`() {
+        val slow = SwipePlanner.plan(true, magnitude = 1.5f, widthPx = 1000, heightPx = 2000)
+        val fast = SwipePlanner.plan(true, magnitude = 6f, widthPx = 1000, heightPx = 2000)
+
+        assertThat(fast.durationMs).isLessThan(slow.durationMs)
+    }
+
+    @Test
+    fun `la duración queda entre 150 y 250 ms`() {
+        listOf(0f, 1f, 3f, 10f, 100f).forEach { magnitude ->
+            val swipe = SwipePlanner.plan(true, magnitude, 1000, 2000)
+            assertThat(swipe.durationMs).`as`("magnitud $magnitude").isBetween(150L, 250L)
+        }
+    }
+}

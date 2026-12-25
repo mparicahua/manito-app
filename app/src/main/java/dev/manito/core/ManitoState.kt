@@ -1,0 +1,41 @@
+package dev.manito.core
+
+/** Estado de la visión (design.md §6.3). */
+enum class VisionState {
+    OFF,
+    STARTING,
+    ACTIVE,
+    PAUSED,
+}
+
+/** Por qué se apagó la visión la última vez. */
+enum class OffReason {
+    USER,
+    NO_HAND,
+    SCREEN_OFF,
+    ERROR,
+}
+
+/** El estado de Manito que ven la app, el servicio de cámara y, más adelante, la esfera y el botón del menú rápido. */
+data class ManitoState(
+    val vision: VisionState = VisionState.OFF,
+    /** Los gestos están armados con la pose de activación (RF-16). */
+    val armed: Boolean = false,
+    val handDetected: Boolean = false,
+    /** El servicio de accesibilidad está conectado y puede hacer el scroll. */
+    val accessibilityReady: Boolean = false,
+    val lastOffReason: OffReason? = null,
+    val lastError: String? = null,
+)
+
+/** Acciones sobre otras apps; las hace el servicio de accesibilidad (design.md §7). */
+fun interface GestureActions {
+    /**
+     * Desliza un dedo hacia arriba ([swipeUp]) o hacia abajo. [magnitude] es la velocidad del gesto de la mano en
+     * tamaños de mano por segundo: más rápido, deslizamiento más corto y con más inercia.
+     */
+    fun scroll(
+        swipeUp: Boolean,
+        magnitude: Float,
+    )
+}
