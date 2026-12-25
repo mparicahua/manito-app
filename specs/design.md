@@ -12,7 +12,7 @@
 | Detección de la mano | **MediaPipe Tasks Vision** (`com.google.mediapipe:tasks-vision`), modelo `gesture_recognizer.task` incluido en `assets/` | Da en una sola pasada los 21 puntos de la mano y gestos ya entrenados (`Closed_Fist`, `Open_Palm`, `Pointing_Up`, `Thumb_Up`, `Thumb_Down`, `Victory`…). Funciona sin internet. |
 | Cámara | **CameraX** (`ImageAnalysis`) dentro de un servicio en primer plano de tipo `camera` | Es la forma soportada de usar la cámara cuando la app no está en pantalla. |
 | Ejecutar acciones en otras apps | **`AccessibilityService`** con `dispatchGesture` | Es la única API pública que permite tocar y desplazar en otras apps sin root. |
-| Esfera flotante | Ventana `TYPE_APPLICATION_OVERLAY` con permiso "Mostrar sobre otras apps" (`SYSTEM_ALERT_WINDOW`) | Además de dibujar la esfera, este permiso es el que permite abrir una pantalla de la app desde segundo plano (ver §6). |
+| Esfera flotante | Ventana `TYPE_ACCESSIBILITY_OVERLAY` dentro de `ManitoAccessibilityService` (cambio de la Fase 3, 2026-12-25) | No pide el permiso "Mostrar sobre otras apps" y dura lo mismo que el servicio que hace los gestos. Un servicio de accesibilidad conectado también puede abrir una pantalla de la app desde segundo plano (ver §6). Antes: `TYPE_APPLICATION_OVERLAY` con `SYSTEM_ALERT_WINDOW`; queda como respaldo si alguna versión de Android lo exige. |
 | Menú rápido | `TileService` (botón "Manito" en Quick Settings) | Segunda forma de encender y apagar la visión, sin depender de la esfera (RF-13). |
 | Interfaz de la app | Jetpack Compose + Material 3, tema oscuro con acento `#3DD9C1` | Moderno y rápido de iterar. |
 | Ajustes | Jetpack **DataStore** (Preferences) | Persistencia simple y reactiva (Flow). |
@@ -20,7 +20,7 @@
 | Inyección de dependencias | Manual (un `AppContainer`) | El proyecto es pequeño; Hilt se puede añadir si crece. |
 | Concurrencia | Corrutinas y `StateFlow` | Un único estado observable compartido por servicios y UI. |
 
-Versiones: se fijan en `gradle/libs.versions.toml` al crear el proyecto (Fase 0), tomando la versión estable más reciente de cada librería. `minSdk = 26` (Android 8.0), `targetSdk` y `compileSdk` = API estable más reciente.
+Versiones: se fijan en `gradle/libs.versions.toml` al crear el proyecto (Fase 0), tomando la versión estable más reciente de cada librería. `minSdk = 28` (Android 9; MediaPipe Tasks 1.4 no admite menos), `targetSdk` y `compileSdk` = API estable más reciente.
 
 ## 2. Vista general
 
@@ -145,7 +145,7 @@ La regla de dependencias: `:app` depende de `:gesture-engine`; `:gesture-engine`
 5. **GestureEngine.process(frame)** devuelve cero o más `GestureEvent` (`Armed`, `Disarmed`, `Scroll(dir, magnitud)`, `NavBack`, `NavHome`, `NavRecents`, `TogglePause`, `PointerMoved(x, y)`, `Tap`, `VolumeStep(dir)`, `Zoom(factor)`, `HandPresence(bool)`).
 6. **ManitoController** decide qué hacer con cada evento según el estado (pausa, gestos activados) y llama a `GestureDispatcher` o `VolumeController`.
 
-Configuración inicial de MediaPipe: `numHands = 1` (2 solo cuando el zoom esté activado), confianzas de detección, presencia y seguimiento en 0,5 (valores por defecto de la librería, ajustables por la sensibilidad). Delegado: GPU con respaldo a CPU si falla la inicialización. Como referencia, Google publica ~17 ms por fotograma en CPU para este reconocedor en un Pixel 6.
+Configuración inicial de MediaPipe: `numHands = 1` (2 solo cuando el zoom esté activado), confianzas de detección, presencia y seguimiento en 0,5 (valores por defecto de la librería, ajustables por la sensibilidad). Delegado: CPU (XNNPACK). La primera prueba en una tablet mostró el equipo lento con la visión encendida; la GPU compite con la interfaz y las demás apps, así que se usa la CPU y se reutiliza el bitmap de cada fotograma. La rotación de `ImageAnalysis` sigue a la de la pantalla (las tablets son horizontales de forma natural). Como referencia, Google publica ~17 ms por fotograma en CPU para este reconocedor en un Pixel 6.
 
 ## 5. Motor de gestos (`:gesture-engine`)
 
@@ -176,7 +176,7 @@ Todo se normaliza por el **tamaño de la mano** (distancia muñeca → base del 
 
 ### 5.2 Reconocedores
 
-Cada gesto es una pequeña **máquina de estados** independiente. Encima de ellos, `GestureEngine` tiene una **compuerta de activación** (RF-16) y un árbitro que resuelve conflictos con prioridades: Pausa > Pinza/Clic > Puntero > Deslizamiento (scroll y navegación) > Inicio (🤟) > Volumen.
+Cada gesto es una pequeña **máquina de estados** independiente. Encima de ellos, `GestureEngine` tiene una **compuerta de activación** (RF-16) y un árbitro que resuelve conflictos con prioridades: Pausa > OK > Clic y esconder el cursor > Cursor > Deslizamiento (scroll y navegación) > Inicio > Volumen.
 
 **Compuerta de activación (RF-16).** Es una máquina de estados del motor, por encima de los reconocedores. Mientras está desarmada, los reconocedores siguen calculando (para que la esfera muestre "mano detectada") pero sus eventos se descartan, salvo `Armed`. El tiempo sale de `timestampMs`, así que se prueba sin esperas reales.
 
@@ -205,21 +205,27 @@ stateDiagram-v2
     Enfriamiento --> Inactivo: pasa el enfriamiento y la mano vuelve a la zona neutra
 ```
 
-**Scroll (RF-4):**
+**Scroll con poses quietas (RF-4, por defecto desde el 2026-12-25):** `PoseScrollRecognizer`. Índice arriba (`Pointing_Up`, o solo el índice extendido) → `Scroll(UP, steady = true)`; símbolo de paz (`Victory`, o índice y medio extendidos) → `Scroll(DOWN, steady = true)`. Con `steady` la dirección es la de la página. Primer deslizamiento a los 300 ms (`poseScrollHoldMs`) y luego uno por segundo (`poseScrollRepeatMs`) mientras se sostiene; otra postura breve se tolera 300 ms. En la app, cada uno es un deslizamiento del 55 % del alto en 300 ms, centrado y con su impulso natural: así TikTok y apps parecidas pasan de video (con uno corto el video rebota) y Chrome avanza con su animación suave. La primera versión hacía pasos del 20 % cada 350 ms terminados con el dedo quieto; en la tablet se veían como saltitos y TikTok no pasaba de video. En el registro solo queda el primer deslizamiento de cada serie. La pausa de "10 segundos entre acciones" que se notó en la tablet era la ventana de activación: tras un scroll por movimiento que no contaba, los gestos se desarmaban a los 10 s; con la pose, cada paso reinicia la ventana.
+
+**Scroll por movimiento (RF-4, opción `ScrollMode.SWIPE`):** (ajustado el 2026-12-25 tras la primera prueba en la tablet, donde muchos movimientos reales no contaban)
 - Postura: mano abierta (`Open_Palm` o ≥ 4 dedos extendidos) durante 3 fotogramas.
-- Se guarda la posición de inicio. Se activa cuando el desplazamiento vertical acumulado supera `scrollThreshold` (por defecto 0,6 tamaños de mano) **y** la velocidad vertical supera un mínimo **y** el ángulo está dentro de ±30° de la vertical.
-- Emite `Scroll(dirección, magnitud)`; la magnitud crece con la velocidad (más rápido = más distancia).
-- Enfriamiento de 400 ms. Para volver a disparar hay que regresar cerca de la posición de inicio (histéresis), así la mano que vuelve a su lugar no genera un scroll en sentido contrario.
-- Mientras la mano va lenta (velocidad vertical bajo el mínimo), el punto de inicio la acompaña: un desplazamiento lento que se acumula no termina en scroll. Al salir del enfriamiento con la mano todavía abierta, se vuelve a seguir desde ese punto sin reconfirmar la postura.
+- El punto de partida acompaña a la mano mientras está **en reposo** (velocidad bajo `scrollRestVelocity`, 0,5 tamaños de mano por segundo). El desplazamiento se mide desde ahí, así cuenta el movimiento entero, también su arranque lento. Antes el punto de partida seguía a la mano mientras la velocidad suavizada no llegaba al mínimo, y se perdía el comienzo de cada movimiento.
+- Se activa cuando el desplazamiento vertical supera `scrollThreshold` (por defecto 0,6 tamaños de mano), **la velocidad vertical más alta del movimiento** llegó al mínimo (1 tamaño de mano por segundo) y el ángulo está dentro de ±35° de la vertical. Contar la velocidad más alta, y no la del último fotograma, deja pasar los movimientos que frenan al final.
+- Emite `Scroll(dirección, magnitud)`; la magnitud es esa velocidad más alta (más rápido = más distancia).
+- Enfriamiento de 400 ms. Para volver a disparar, la mano tiene que **descansar** cerca del punto de partida (histéresis): la mano que regresa, aunque se pase, no genera un scroll en sentido contrario. Si descansa 1,5 s (`scrollRestartRestMs`) en otro lugar, ese lugar pasa a ser el nuevo punto de partida, para que el scroll no quede trabado.
+- Ya confirmada la mano abierta, una postura que MediaPipe no sabe decir (desconocida, pasa con la mano en movimiento) no corta el scroll; otra postura se tolera hasta 300 ms (`postureGraceMs`) antes de empezar de nuevo.
+- Cada movimiento que no termina en scroll queda explicado en el diagnóstico del motor: muy inclinado (con el ángulo), corto (con la distancia) o lento; y un gesto que la compuerta no deja pasar, como bloqueado por estar desarmado o en pausa. La pantalla de práctica y Logcat lo muestran.
 - La velocidad y la magnitud se miden en tamaños de mano por segundo. La dirección es la de la mano (`UP` = la mano sube); el sentido del contenido (scroll natural o invertido, RF-4.2) lo aplica la app.
 
-**Navegación (RF-15):** el reconocedor de deslizamiento clasifica la dirección dominante del movimiento de la mano abierta: vertical → `Scroll`; horizontal hacia la izquierda → `NavBack`; horizontal hacia la derecha → `NavRecents` (izquierda y derecha desde el punto de vista del usuario, ya corregido el espejo de la cámara frontal). Mismos umbrales que el scroll pero con ±30° de la horizontal y enfriamiento de 800 ms. La pose 🤟 (`ILoveYou` de MediaPipe) sostenida 1 s → `NavHome`.
+**Navegación (RF-15):** el reconocedor de deslizamiento clasifica la dirección dominante del movimiento de la mano abierta: vertical → `Scroll`; horizontal hacia la izquierda → `NavBack`; horizontal hacia la derecha → `NavRecents` (izquierda y derecha desde el punto de vista del usuario, ya corregido el espejo de la cámara frontal). Mismos umbrales que el scroll pero con ±35° de la horizontal y enfriamiento de 800 ms. La pose 🤟 (`ILoveYou` de MediaPipe) sostenida 1 s → `NavHome`.
+
+**OK → captura (RF-18):** la postura OK se reconoce por los puntos (MediaPipe no tiene ese gesto entrenado): apertura de pinza ≤ 0,3 tamaños de mano y medio, anular y meñique extendidos. Sostenida 0,5 s → `OkSign`, una vez por gesto, con 1,5 s de enfriamiento. La app la ejecuta con `performGlobalAction(GLOBAL_ACTION_TAKE_SCREENSHOT)`. Prioridad: después de la pausa y antes del deslizamiento.
 
 **Pausa (RF-5):** puño (`Closed_Fist`) sostenido 1 s → `TogglePause`. Enfriamiento de 1,5 s para que no se active y desactive seguido.
 
-**Puntero (RF-7):** índice extendido (`Pointing_Up` o solo el índice extendido) → `PointerMoved` con la punta del índice (punto 8), filtrada con un filtro *One Euro* (suaviza el temblor sin agregar mucho retraso). Se usa una zona activa central de la imagen (por ejemplo, del 15 % al 85 %) mapeada a toda la pantalla, para llegar a los bordes sin sacar la mano del cuadro.
+**Cursor (RF-7, hecho el 2026-12-25):** `CursorRecognizer`. Pose "te quiero" (`ILoveYou` de MediaPipe, o índice y meñique extendidos con medio y anular doblados) durante 3 fotogramas → `CursorMoved(x, y, pressed)` en cada fotograma con la punta del índice (punto 8) en la vista del usuario, sin espejar la mano izquierda, filtrada con un filtro *One Euro* (corte mínimo 1 Hz, beta 5). La app estira la zona central de la imagen (15 %–85 %) a toda la pantalla (`CursorZone`) y dibuja el cursor en una ventana de accesibilidad que no recibe toques (`CursorOverlay`). Al dejar la pose (más de 300 ms) o perder la mano → `CursorHidden`. Mover el cursor no queda como "último gesto" en el diagnóstico, para no llenar el registro.
 
-**Pinza / clic (RF-7):** con el puntero activo, la apertura de pinza baja de 0,25 → cerrada; sube de 0,40 → abierta (histéresis). Cerrar y abrir en menos de 600 ms → `Tap` en la última posición del puntero, congelada al cerrar la pinza (al juntar dedos la punta del índice se mueve).
+**Clic con gatillo (RF-7):** con el cursor visible, el pulgar cuenta como pegado cuando su punta queda a menos de 0,4 tamaños de mano de la base del índice (punto 5) y como suelto sobre 0,55 (histéresis). Al pegarlo el cursor se congela; al soltarlo antes de 800 ms → `CursorClick` en la posición congelada. La app lo hace con un trazo de 60 ms de `dispatchGesture`. En la pantalla de práctica el toque solo se hace sobre el botón de prueba. Se descartó la pinza porque se confunde con el gesto OK.
 
 **Volumen (RF-6):** `Thumb_Up` / `Thumb_Down` sostenido 500 ms → un paso, y luego uno cada 500 ms mientras se mantenga.
 
@@ -237,6 +243,8 @@ stateDiagram-v2
 | Ventana de activación | configurable por el usuario: 10 s por defecto (5–30 s) | | |
 | Enfriamiento de navegación | 1 000 ms | 800 ms | 600 ms |
 
+Además, para todas las sensibilidades: ángulo máximo del scroll ±35°, velocidad de reposo 0,5 y velocidad mínima 1 tamaño de mano por segundo, tolerancia de postura 300 ms, nuevo punto de partida tras 1,5 s quieta.
+
 Estos números son el punto de partida; se ajustan con las grabaciones reales (RF-12) y el protocolo de RNF-4.
 
 ### 5.4 Reglas de diseño del motor
@@ -251,7 +259,7 @@ Android pone tres reglas que afectan directamente a Manito:
 
 1. Desde Android 11, una app solo puede usar la cámara en segundo plano dentro de un servicio en primer plano declarado con `foregroundServiceType="camera"`.
 2. Desde Android 14, ese servicio además exige declarar `FOREGROUND_SERVICE_CAMERA`, y **no se puede crear mientras la app está en segundo plano**: la documentación pide llamar a `startForegroundService()` mientras la app tiene una pantalla (activity) visible, salvo excepciones (por ejemplo, tocar una notificación de la app). La esfera flotante **no** está en esa lista de excepciones, así que encender la cámara directamente desde la esfera fallaría con `SecurityException`.
-3. Sí está permitido que una app con el permiso "Mostrar sobre otras apps" **abra una activity desde segundo plano**.
+3. Sí está permitido **abrir una activity desde segundo plano** a una app con el permiso "Mostrar sobre otras apps" o con un servicio que el sistema mantiene enlazado, como su servicio de accesibilidad o su botón del menú rápido. Manito usa este último caso: la esfera vive en el servicio de accesibilidad.
 
 Solución: al tocar "Encender visión", la esfera abre `VisionStarterActivity`, una pantalla transparente y sin animación. Como esa pantalla está visible, inicia `VisionService` y se cierra enseguida. El usuario no la nota y sigue en la app que estaba usando.
 
@@ -264,7 +272,7 @@ sequenceDiagram
     participant C as CameraX + MediaPipe
 
     U->>E: toca "Encender visión"
-    E->>T: startActivity (permitido por SYSTEM_ALERT_WINDOW)
+    E->>T: startActivity (permitido: servicio de accesibilidad enlazado)
     T->>V: startForegroundService() con la pantalla visible
     T-->>T: finish() sin animación
     V->>V: startForeground(notificación, TYPE_CAMERA)
@@ -368,6 +376,19 @@ Pantallas (según el diseño de noviembre): **Inicio** (estado de la visión, bo
 
 Estilo: fondo oscuro, acento turquesa `#3DD9C1`, ámbar para pausa, tipografía Material 3. La esfera y el cursor se dibujan con `View` simples (más livianos que Compose dentro de una ventana flotante); el resto con Compose.
 
+**Esfera (Fase 3).** `SphereView` dibuja un `SphereLook` que calcula `SphereLooks` (Kotlin puro, probado en `:app` sin Android) a partir del estado, el diagnóstico del motor y la hora:
+
+| Estado | Cómo se ve |
+|--------|-----------|
+| Visión apagada | Gris semitransparente con una mano |
+| Encendiendo | Contorno turquesa tenue |
+| Mirando (desarmada) | Fondo oscuro con contorno turquesa y un ojo; un anillo late mientras ve la mano |
+| Armada | Turquesa con un anillo que se vacía y los segundos que quedan (`EngineDiagnostics.armedUntilMs`) |
+| En pausa | Ámbar con el icono de pausa |
+| Gesto reconocido | Durante 1 s, la flecha del scroll o la cámara del OK sobre turquesa; si lo vio desarmada o en pausa, gris con borde ámbar |
+
+Se actualiza 10 veces por segundo con la visión encendida y 2 con ella apagada. Su posición se guarda como borde y altura relativa (`SphereGeometry`), así sobrevive a la rotación.
+
 ## 11. Estrategia de pruebas (TDD)
 
 Se sigue el ciclo **rojo → verde → refactorizar**: primero una prueba que falla describiendo el comportamiento, después el código mínimo que la pasa, y luego se limpia.
@@ -388,7 +409,7 @@ flowchart TB
 | Nivel | Qué | Herramientas | Quién lo corre |
 |-------|-----|--------------|----------------|
 | Unitarias del motor | Cada reconocedor y el árbitro, con secuencias de `HandFrame` | JUnit 5, aserciones de Kotest o AssertJ | Claude, el autor y CI |
-| Pruebas con grabaciones reales | Archivos JSON grabados en el celular (RF-12): `scroll_arriba_*.json` debe producir exactamente un `Scroll(UP)`; `mano_libre_*.json` no debe producir nada | JUnit 5 parametrizado | Claude, el autor y CI |
+| Pruebas con grabaciones reales | Archivos JSON grabados en el celular (RF-12), en `gesture-engine/src/test/resources/fixtures/`. Lo esperado sale del nombre: `armar_*` → un `Armed`; `scroll_arriba_*` → un `Scroll(UP)`; `scroll_abajo_*` → un `Scroll(DOWN)`; `puño_*` → un `TogglePause`; `mano_libre_*` → nada. El formato JSON está descrito en `recording/Recording.kt` | JUnit 5 parametrizado | Claude, el autor y CI |
 | Unitarias de `:app` | Lógica sin pantalla: mapeo de coordenadas, estados de la visión, controlador | JUnit + corrutinas de prueba (`kotlinx-coroutines-test`) | CI |
 | Instrumentadas | Lo que necesita Android real | AndroidX Test | El autor (opcional) |
 | Manuales | Gestos con la cámara, latencia, batería, falsos positivos | Protocolo en [tasks.md](tasks.md) | El autor en su celular |

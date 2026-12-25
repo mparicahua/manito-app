@@ -3,5 +3,96 @@
   <string name="app_name">Manito</string>
   <string name="home_title">Manito</string>
   <string name="home_subtitle">Controla tu Android con gestos de la mano.</string>
-  <string name="home_status_off">Visión apagada</string>
+
+  <string name="home_vision_off">Visión apagada</string>
+  <string name="home_vision_starting">Encendiendo la visión…</string>
+  <string name="home_vision_active">Visión encendida</string>
+  <string name="home_vision_paused">En pausa (cierra el puño 1 s para seguir)</string>
+  <string name="home_armed">Gestos armados</string>
+  <string name="home_disarmed">Desarmado: muestra la mano abierta quieta 1 s para armar</string>
+  <string name="home_hand_seen">Mano detectada</string>
+  <string name="home_hand_not_seen">No veo la mano</string>
+  <string name="home_last_error">Último error: %1$s</string>
+  <string name="home_turn_on">Encender visión</string>
+  <string name="home_turn_off">Apagar visión</string>
+  <string name="home_camera_denied">Manito necesita la cámara para ver tu mano. Las imágenes se analizan en el teléfono y no se guardan ni se envían.</string>
+
+  <string name="home_accessibility_ready">Accesibilidad activa: el scroll funciona en otras apps</string>
+  <string name="home_accessibility_missing">Para hacer scroll en otras apps, activa Manito en Ajustes de accesibilidad. Manito no lee tu pantalla: solo desliza cuando haces el gesto.</string>
+  <string name="home_open_accessibility">Abrir ajustes de accesibilidad</string>
+
+  <string name="recorder_title">Grabar gestos (solo depuración)</string>
+  <string name="recorder_label">Etiqueta</string>
+  <string name="recorder_record">Grabar 5 s</string>
+  <string name="recorder_recording">Grabando…</string>
+  <string name="recorder_saved">Guardado: %1$s</string>
+  <string name="recorder_needs_vision">Enciende la visión para grabar.</string>
+
+  <string name="notification_channel">Visión de Manito</string>
+  <string name="notification_title">Manito está mirando tu mano</string>
+  <string name="notification_text">La cámara analiza tu mano en el teléfono. Nada se guarda ni se envía.</string>
+  <string name="notification_turn_off">Apagar visión</string>
+  <string name="notification_armed">Gestos armados: mueve la mano abierta arriba o abajo</string>
+  <string name="notification_disarmed">Desarmado: muestra la mano abierta quieta 1 s para armar</string>
+  <string name="notification_last">Último: %1$s</string>
+  <string name="notification_paused">En pausa: cierra el puño 1 s para seguir</string>
+
+  <string name="home_practice">Probar gestos</string>
+  <string name="practice_title">Probar gestos</string>
+  <string name="practice_intro">Aquí Manito te dice si entendió tu gesto. El scroll mueve solo el texto de prueba, con el mismo deslizamiento que llega a Chrome.</string>
+  <string name="practice_how">1. Mano abierta, quieta y de frente 1 s: arma los gestos.\n2. Índice arriba: sube el texto; símbolo de paz (índice y medio): lo baja. Si sostienes la pose, desliza otra vez cada segundo.\n3. \"Te quiero\" (pulgar, índice y meñique arriba): aparece el cursor en la punta del índice. Pega el pulgar al costado de la mano y suéltalo: clic. Aquí el clic solo toca el botón de prueba.\n4. Gesto OK (pulgar con índice) medio segundo: captura de pantalla.\n5. Puño 1 s: pausa.</string>
+  <string name="practice_tap_button">Botón de prueba\nclics: %1$d</string>
+  <string name="practice_text_title">Texto de prueba</string>
+  <string name="practice_see_hand">¿Te veo?</string>
+  <string name="practice_posture">Postura</string>
+  <string name="practice_gestures">Gestos</string>
+  <string name="practice_yes">Sí</string>
+  <string name="practice_no">No</string>
+  <string name="practice_last">¿Entendí tu gesto?</string>
+  <string name="practice_waiting">Todavía no hiciste ningún movimiento.</string>
+  <string name="practice_log">Registro</string>
+  <string name="practice_back">Volver</string>
+  <string name="practice_vision_off">Enciende la visión para probar.</string>
+  <string name="posture_open">Mano abierta</string>
+  <string name="posture_fist">Puño</string>
+  <string name="posture_pointing">Índice arriba</string>
+  <string name="posture_victory">Paz</string>
+  <string name="posture_cursor">Te quiero (cursor)</string>
+  <string name="posture_ok">OK</string>
+  <string name="posture_other">Otra</string>
+  <string name="gate_armed">Armados</string>
+  <string name="gate_disarmed">Desarmados</string>
+  <string name="gate_paused">En pausa</string>
+
+  <string name="accessibility_description">Manito desliza la pantalla cuando mueves la mano abierta hacia arriba o hacia abajo frente a la cámara. No lee el contenido de la pantalla ni recopila datos.</string>
+
+  <!-- Esfera flotante (RF-2) -->
+  <string name="sphere_off">Esfera de Manito: visión apagada. Toca para abrir el menú.</string>
+  <string name="sphere_starting">Esfera de Manito: encendiendo la cámara.</string>
+  <string name="sphere_looking">Esfera de Manito: mirando, gestos desarmados.</string>
+  <string name="sphere_armed">Esfera de Manito: gestos armados.</string>
+  <string name="sphere_paused">Esfera de Manito: en pausa.</string>
+  <string name="sphere_gesture">Esfera de Manito: gesto reconocido.</string>
+  <string name="sphere_menu_turn_on">Encender visión</string>
+  <string name="sphere_menu_turn_off">Apagar visión</string>
+  <string name="sphere_menu_practice">Probar gestos</string>
+  <string name="sphere_menu_open_app">Abrir Manito</string>
+  <string name="sphere_menu_hide">Ocultar esfera</string>
+  <string name="sphere_hidden_toast">Esfera oculta. Puedes volver a mostrarla desde Manito.</string>
+  <string name="sphere_start_failed">No se pudo encender la visión desde la esfera. Prueba desde la notificación o la app.</string>
+  <string name="home_sphere_title">Esfera flotante</string>
+  <string name="home_sphere_text">Gris: visión apagada. Contorno turquesa: te mira, gestos desarmados. Turquesa con anillo: armada, con los segundos que quedan. Ámbar: en pausa. Con el índice arriba o la paz muestra la flecha mientras desplaza; con el OK, la cámara; con el clic del cursor, un círculo. Si lo vio pero no estaba armada, sale gris con borde ámbar.</string>
+  <string name="home_sphere_show">Mostrar esfera</string>
+  <string name="home_sphere_hide">Ocultar esfera</string>
+  <string name="home_sphere_needs_accessibility">La esfera aparece cuando la accesibilidad de Manito está activada.</string>
+
+  <!-- Botón del menú rápido (RF-13) -->
+  <string name="tile_label">Manito</string>
+  <string name="tile_on">Visión encendida</string>
+  <string name="tile_off">Visión apagada</string>
+  <string name="tile_no_camera">Falta permiso de cámara</string>
+  <string name="home_tile_title">Botón del menú rápido</string>
+  <string name="home_tile_text">Baja el menú rápido (donde están el Wi-Fi y el Bluetooth) y toca Manito para encender o apagar la visión.</string>
+  <string name="home_tile_add">Añadir al menú rápido</string>
+  <string name="home_tile_manual">Para añadirlo: baja el menú rápido, toca el lápiz o Editar y arrastra Manito a tus botones.</string>
 </resources>

@@ -7,6 +7,23 @@ enum class Sensitivity {
     HIGH,
 }
 
+/** Gestos que el usuario puede activar o desactivar (RF-9). */
+enum class GestureId {
+    SCROLL,
+    CURSOR,
+    PAUSE,
+    SCREENSHOT,
+}
+
+/** Cómo se hace el scroll (RF-4). */
+enum class ScrollMode {
+    /** Pose quieta: índice arriba sube, símbolo de paz baja, y sigue mientras se sostiene (desde 2026-12-25). */
+    POSE,
+
+    /** Mover la mano abierta hacia arriba o hacia abajo (el scroll original). */
+    SWIPE,
+}
+
 /** Qué mano usa el usuario para los gestos (RF-17). */
 enum class HandPreference {
     RIGHT,
@@ -25,20 +42,73 @@ data class EngineConfig(
     val minGestureScore: Float = 0.6f,
     /** Factor de la media móvil exponencial de la velocidad (design.md §5.1). */
     val smoothingAlpha: Float = 0.5f,
+    /** Cómo se hace el scroll (RF-4): con pose quieta (por defecto) o moviendo la mano abierta. */
+    val scrollMode: ScrollMode = ScrollMode.POSE,
+    /** Tiempo con la pose de scroll antes del primer paso. */
+    val poseScrollHoldMs: Long = 300,
+    /**
+     * Cada cuánto hace otro deslizamiento mientras se sostiene la pose. Un segundo deja ver el resultado y, en una app
+     * de videos, pasa uno a la vez.
+     */
+    val poseScrollRepeatMs: Long = 1_000,
     /** Desplazamiento vertical que dispara un scroll (RF-4.1). */
     val scrollThreshold: Float = 0.6f,
-    /** Velocidad vertical mínima para que el movimiento cuente como scroll. */
+    /** Velocidad vertical que el movimiento tiene que alcanzar en algún momento para contar como scroll. */
     val scrollMinVelocity: Float = 1.0f,
+    /**
+     * Bajo esta velocidad la mano está "en reposo": el punto de partida del scroll la acompaña. El desplazamiento se
+     * mide desde donde la mano estaba quieta, así no se pierde el arranque lento de un movimiento real.
+     */
+    val scrollRestVelocity: Float = 0.5f,
     /** Ángulo máximo respecto de la vertical (RF-4.4). */
-    val scrollMaxAngleDegrees: Float = 30f,
+    val scrollMaxAngleDegrees: Float = 35f,
     /** Tiempo mínimo entre dos scrolls (RF-4.3). */
     val scrollCooldownMs: Long = 400,
     /** Radio de la zona neutra alrededor del punto de inicio, a la que hay que volver para otro scroll. */
     val scrollNeutralZone: Float = scrollThreshold / 2,
+    /** Si la mano se queda quieta este tiempo fuera de la zona neutra, ese lugar pasa a ser el nuevo punto de partida. */
+    val scrollRestartRestMs: Long = 1_500,
+    /** Tiempo que el scroll tolera que MediaPipe pierda la postura de mano abierta a mitad del movimiento. */
+    val postureGraceMs: Long = 300,
+    /** Movimientos más cortos que esto (en tamaños de mano) son temblor y no se informan como rechazados. */
+    val movementNoiseFloor: Float = 0.25f,
     /** Mano para los gestos (RF-17.1). */
     val handPreference: HandPreference = HandPreference.BOTH,
     /** Bajo esta confianza de lateralidad se conserva la mano con que empezó el gesto (RF-17.6). */
     val handednessMinScore: Float = 0.6f,
+    /** Gestos activados; los demás no emiten nada (RF-9). */
+    val enabledGestures: Set<GestureId> =
+        setOf(GestureId.SCROLL, GestureId.CURSOR, GestureId.PAUSE, GestureId.SCREENSHOT),
+    /** Distancia punta del pulgar ↔ base del índice (tamaños de mano) bajo la que el pulgar cuenta como pegado (gatillo). */
+    val thumbPressMax: Float = 0.4f,
+    /** Distancia sobre la que el pulgar vuelve a contar como suelto (histéresis). */
+    val thumbReleaseMin: Float = 0.55f,
+    /** Tiempo máximo con el pulgar pegado para que soltarlo sea un clic. */
+    val clickMaxMs: Long = 800,
+    /** Filtro One Euro del cursor: corte mínimo en Hz (más bajo, menos temblor y más retraso). */
+    val cursorMinCutoff: Float = 1.0f,
+    /** Filtro One Euro del cursor: cuánto sube el corte con la velocidad (más alto, menos retraso al moverse rápido). */
+    val cursorBeta: Float = 5.0f,
+    /** Tiempo con el gesto OK para pedir una captura (RF-18). */
+    val okHoldMs: Long = 500,
+    /** Tiempo mínimo entre dos capturas. */
+    val okCooldownMs: Long = 1_500,
+    /** Apertura de pinza máxima (tamaños de mano) para contar el pulgar y el índice como juntos en el gesto OK. */
+    val okMaxAperture: Float = 0.3f,
+    /** Tiempo con el puño cerrado para pausar o reanudar (RF-5). */
+    val pauseHoldMs: Long = 1_000,
+    /** Tiempo mínimo entre dos pausas o reanudaciones (design.md §5.2). */
+    val pauseCooldownMs: Long = 1_500,
+    /** "Pedir pose de activación" (RF-16.1); apagada = siempre armado (RF-16.8). */
+    val requireActivationPose: Boolean = true,
+    /** Tiempo con la mano abierta quieta para armar los gestos (RF-16.2). */
+    val armHoldMs: Long = 1_000,
+    /** Velocidad máxima del centro de la palma para contar como "quieta". */
+    val armStillnessMax: Float = 0.5f,
+    /** Ancho mínimo de la palma (bases del índice y del meñique) para contar como "de frente", no de canto. */
+    val palmFacingMinWidth: Float = 0.5f,
+    /** Ventana de activación: tiempo armado sin gestos antes de desarmar (RF-16.4). */
+    val activationWindowMs: Long = 10_000,
 ) {
     companion object {
         /** Valores de partida por sensibilidad (design.md §5.3); se ajustan con grabaciones reales. */
@@ -53,6 +123,7 @@ data class EngineConfig(
                         minGestureScore = 0.7f,
                         scrollThreshold = 0.8f,
                         scrollCooldownMs = 500,
+                        armHoldMs = 1_200,
                         handPreference = handPreference,
                     )
                 }
@@ -67,6 +138,7 @@ data class EngineConfig(
                         minGestureScore = 0.5f,
                         scrollThreshold = 0.45f,
                         scrollCooldownMs = 300,
+                        armHoldMs = 700,
                         handPreference = handPreference,
                     )
                 }

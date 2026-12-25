@@ -85,6 +85,83 @@ enum class Pose(
             0.48f to -0.72f,
         ),
     ),
+
+    /** Símbolo de paz: índice y medio extendidos, el resto recogidos como en el puño. */
+    VICTORY(
+        POINTING.offsets.mapIndexed { i, point ->
+            when (i) {
+                10 -> 0.05f to -1.45f
+                11 -> 0.08f to -1.75f
+                12 -> 0.1f to -2f
+                else -> point
+            }
+        },
+    ),
+
+    /** "Te quiero" de lengua de señas: pulgar, índice y meñique extendidos; medio y anular doblados. Muestra el cursor. */
+    I_LOVE_YOU(
+        FIST.offsets.mapIndexed { i, point ->
+            when (i) {
+                in 1..4, in 5..8, in 17..20 -> OPEN_PALM.offsets[i]
+                else -> point
+            }
+        },
+    ),
+
+    /** Como "te quiero", pero con el pulgar pegado al costado de la mano: el gatillo del clic. */
+    I_LOVE_YOU_PRESSED(
+        I_LOVE_YOU.offsets.mapIndexed { i, point ->
+            when (i) {
+                1 -> -0.3f to -0.2f
+                2 -> -0.4f to -0.45f
+                3 -> -0.4f to -0.68f
+                4 -> -0.36f to -0.84f
+                else -> point
+            }
+        },
+    ),
+
+    /** Dedos mezclados (índice y anular extendidos): una postura que no es ningún gesto. */
+    MIXED(
+        POINTING.offsets.mapIndexed { i, point ->
+            when (i) {
+                14 -> 0.28f to -1.35f
+                15 -> 0.3f to -1.6f
+                16 -> 0.32f to -1.82f
+                else -> point
+            }
+        },
+    ),
+
+    /** Gesto OK: la punta del pulgar toca la punta del índice y los otros tres dedos quedan extendidos. */
+    OK(
+        listOf(
+            0f to 0f,
+            -0.35f to -0.15f,
+            -0.55f to -0.4f,
+            -0.62f to -0.65f,
+            -0.55f to -0.9f,
+            -0.3f to -0.95f,
+            -0.5f to -1.2f,
+            -0.6f to -1.05f,
+            -0.55f to -0.95f,
+            0f to -1f,
+            0f to -1.45f,
+            0f to -1.75f,
+            0f to -2f,
+            0.25f to -0.95f,
+            0.28f to -1.35f,
+            0.3f to -1.6f,
+            0.32f to -1.82f,
+            0.48f to -0.85f,
+            0.55f to -1.15f,
+            0.6f to -1.35f,
+            0.63f to -1.55f,
+        ),
+    ),
+
+    /** Mano abierta de canto: la palma mira hacia un lado, así que todo se aplana en `x`. */
+    EDGE(OPEN_PALM.offsets.map { (x, y) -> x * 0.2f to y }),
     ;
 
     /** Centro de la palma (promedio de 0, 5, 9, 13 y 17) en las mismas unidades. */

@@ -7,12 +7,18 @@ compileSdk = "37"
 # Compose 1.13 pide compilar contra la versión menor 37.1 o posterior.
 compileSdkMinor = "2"
 targetSdk = "37"
-minSdk = "26"
+# MediaPipe Tasks 1.4 pide Android 9 (API 28) como mínimo.
+minSdk = "28"
 androidx-core-ktx = "1.19.1"
 androidx-activity-compose = "1.13.0"
 androidx-compose-bom = "2026.12.00"
 junit5 = "5.14.5"
 assertj = "3.27.7"
+kotlinx-serialization = "1.13.0"
+kotlinx-coroutines = "1.11.0"
+camerax = "1.6.2"
+lifecycle = "2.11.0"
+mediapipe = "1.4.0"
 kover = "0.9.9"
 ktlintGradle = "15.0.1"
 ktlint = "1.8.0"
@@ -28,11 +34,21 @@ androidx-compose-material3 = { module = "androidx.compose.material3:material3" }
 junit-bom = { module = "org.junit:junit-bom", version.ref = "junit5" }
 junit-jupiter = { module = "org.junit.jupiter:junit-jupiter" }
 junit-platform-launcher = { module = "org.junit.platform:junit-platform-launcher" }
+kotlinx-serialization-json = { module = "org.jetbrains.kotlinx:kotlinx-serialization-json", version.ref = "kotlinx-serialization" }
+kotlinx-coroutines-core = { module = "org.jetbrains.kotlinx:kotlinx-coroutines-core", version.ref = "kotlinx-coroutines" }
+kotlinx-coroutines-android = { module = "org.jetbrains.kotlinx:kotlinx-coroutines-android", version.ref = "kotlinx-coroutines" }
+kotlinx-coroutines-test = { module = "org.jetbrains.kotlinx:kotlinx-coroutines-test", version.ref = "kotlinx-coroutines" }
+androidx-camera-core = { module = "androidx.camera:camera-core", version.ref = "camerax" }
+androidx-camera-camera2 = { module = "androidx.camera:camera-camera2", version.ref = "camerax" }
+androidx-camera-lifecycle = { module = "androidx.camera:camera-lifecycle", version.ref = "camerax" }
+androidx-lifecycle-service = { module = "androidx.lifecycle:lifecycle-service", version.ref = "lifecycle" }
+mediapipe-tasks-vision = { module = "com.google.mediapipe:tasks-vision", version.ref = "mediapipe" }
 assertj-core = { module = "org.assertj:assertj-core", version.ref = "assertj" }
 
 [plugins]
 android-application = { id = "com.android.application", version.ref = "androidGradlePlugin" }
 kotlin-jvm = { id = "org.jetbrains.kotlin.jvm", version.ref = "kotlin" }
+kotlin-serialization = { id = "org.jetbrains.kotlin.plugin.serialization", version.ref = "kotlin" }
 kotlin-compose = { id = "org.jetbrains.kotlin.plugin.compose", version.ref = "kotlin" }
 kover = { id = "org.jetbrains.kotlinx.kover", version.ref = "kover" }
 ktlint = { id = "org.jlleitschuh.gradle.ktlint", version.ref = "ktlintGradle" }

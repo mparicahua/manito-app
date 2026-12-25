@@ -4,4 +4,10 @@
   <style name="Theme.Manito" parent="android:Theme.Material.NoActionBar">
     <item name="android:windowBackground">@color/manito_background</item>
   </style>
+
+  <!-- Pantalla transparente y sin animación que solo enciende la visión (VisionStarterActivity). -->
+  <style name="Theme.Manito.Transparent" parent="android:Theme.Translucent.NoTitleBar">
+    <item name="android:windowAnimationStyle">@null</item>
+    <item name="android:backgroundDimEnabled">false</item>
+  </style>
 </resources>

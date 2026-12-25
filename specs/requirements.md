@@ -57,6 +57,7 @@ Formato: historia de usuario + criterios de aceptación en **EARS** (*Cuando… 
 3. Cuando el usuario toque la esfera, el sistema debe abrir un menú con: **Encender visión** (o **Apagar visión**), **Gestos**, **Ajustes** y **Ocultar esfera**.
 4. El sistema debe mostrar el estado en la esfera: en reposo (gris), visión encendida y desarmada (contorno turquesa `#3DD9C1`), armada (turquesa con anillo de tiempo restante, RF-16), mano detectada (pulso), en pausa (ámbar).
 5. Cuando el usuario elija "Ocultar esfera", el sistema debe quitarla y, si la visión estaba encendida, apagarla.
+6. Cuando el sistema reconozca un gesto, la esfera debe mostrar su icono durante 1 s (flecha del scroll, cámara del OK); si lo vio pero no actuó porque estaba desarmada o en pausa, debe mostrarlo distinto, para que el usuario sepa que lo entendió pero tiene que armar. (Añadido el 2026-12-25: fuera de la app no había forma de saber si Manito estaba armado o qué gesto vio.)
 
 ### RF-3 Encender y apagar la visión — MVP
 
@@ -71,12 +72,22 @@ Formato: historia de usuario + criterios de aceptación en **EARS** (*Cuando… 
 
 ### RF-4 Gesto scroll arriba / abajo — MVP (primer gesto)
 
-*Como usuario, quiero mover la mano abierta hacia arriba o hacia abajo para desplazar el contenido de la app que estoy usando.*
+*Como usuario, quiero desplazar el contenido de la app que estoy usando con la mano.*
+
+**Cambio del 2026-12-25 (pedido de Mharco tras probar en la tablet):** el scroll por movimiento lo entendía mal, así que el scroll por defecto pasa a ser con **poses quietas**:
+
+- **Índice arriba** sostenido: la página sube (se ve lo de arriba). **Símbolo de paz** (índice y medio) sostenido: la página baja.
+- El primer deslizamiento llega a los 0,3 s con la pose y luego uno por segundo mientras se sostiene. Cada uno es largo y con impulso, como un dedo (55 % del alto en 0,3 s): en Chrome avanza suave y en TikTok o apps parecidas pasa un video entero, uno por segundo. (Antes eran pasos cortos cada 0,35 s: en Chrome se veían como saltitos y TikTok rebotaba el video a su sitio.)
+- Como todos los gestos, solo actúa armado y no en pausa. Cada paso reinicia la ventana de activación, así que sostener la pose no desarma.
+- No se usa la mano derecha contra la izquierda para el sentido: la cámara a veces confunde cuál es cuál.
+- **Decisión pendiente:** el índice arriba estaba pensado para mover el cursor (RF-7). Antes de la Fase 5 hay que elegir otro gesto para el cursor o para el scroll.
+
+El scroll por movimiento de la mano abierta queda como opción (`ScrollMode.SWIPE`), con las reglas de abajo:
 
 1. Mientras la visión esté encendida y no en pausa, cuando el usuario mueva la **mano abierta** verticalmente más que el umbral configurado, el sistema debe ejecutar un desplazamiento en esa dirección sobre la app en primer plano.
 2. La dirección por defecto debe ser "natural": mano hacia arriba = el contenido sube (como arrastrar con el dedo). En Ajustes se debe poder invertir.
 3. Cuando el movimiento termine, el sistema no debe ejecutar otro scroll hasta que pase el tiempo de enfriamiento (por defecto 400 ms) **y** la mano vuelva a la zona neutra (cerca de donde empezó el movimiento), para que la mano que regresa no haga un scroll en sentido contrario.
-4. Si la mano se mueve en diagonal, el sistema solo debe ejecutar el scroll cuando el componente vertical domine (ángulo dentro de ±30° de la vertical).
+4. Si la mano se mueve en diagonal, el sistema solo debe ejecutar el scroll cuando el componente vertical domine (ángulo dentro de ±35° de la vertical).
 5. El sistema debe ejecutar el scroll en menos de 300 ms desde que termina el movimiento (percentil 95).
 
 ### RF-5 Pausar y reanudar — MVP
@@ -94,14 +105,18 @@ Formato: historia de usuario + criterios de aceptación en **EARS** (*Cuando… 
 2. Mientras el usuario mantenga el **pulgar abajo**, el sistema debe bajarlo un paso cada 500 ms.
 3. Cuando cambie el volumen, el sistema debe mostrar el indicador de volumen de Android.
 
-### RF-7 Cursor y clic (pinza) — v1
+### RF-7 Cursor y clic (gatillo) — v1, adelantado el 2026-12-25
 
-*Como usuario, quiero señalar con el índice para mover un cursor y juntar pulgar e índice para tocar donde está el cursor.*
+*Como usuario, quiero apuntar con la mano para mover un cursor y hacer clic donde apunto.*
 
-1. Cuando el usuario señale con el **índice extendido**, el sistema debe mostrar un cursor que siga la punta del índice, suavizado para evitar temblores.
-2. Cuando el usuario junte la punta del pulgar y la del índice (pinza) y las separe en menos de 600 ms, el sistema debe ejecutar un toque en la posición del cursor.
+> Decidido el 2026-12-25 con Mharco: el índice solo ya es el scroll hacia arriba (RF-4), así que el cursor usa la pose **"te quiero"** de lengua de señas, y el clic es un **gatillo** con el pulgar en vez de la pinza, que se confundía con el gesto OK de la captura.
+
+1. Cuando el usuario haga la pose **"te quiero"** (pulgar, índice y meñique extendidos; medio y anular doblados), el sistema debe mostrar un cursor que siga la punta del índice, suavizado para evitar temblores (filtro One Euro). La zona central de la imagen (15 %–85 %) se estira a toda la pantalla.
+2. Cuando el usuario pegue el pulgar al costado de la mano y lo suelte en menos de 800 ms, el sistema debe ejecutar un toque donde estaba el cursor al pegarlo. Mientras el pulgar está pegado el cursor queda quieto, así el clic cae donde apunta.
 3. El cursor no debe recibir toques ni tapar la interacción con la app de debajo.
-4. Si el cursor está sobre la esfera, el sistema no debe ejecutar el toque.
+4. Cuando el usuario deje la pose, el cursor debe desaparecer.
+5. Como los demás gestos, solo actúa armado y no en pausa; mover el cursor reinicia la ventana de activación.
+6. (Pendiente) Si el cursor está sobre la esfera, el sistema no debería ejecutar el toque.
 
 ### RF-8 Zoom — Después
 
@@ -131,7 +146,7 @@ Formato: historia de usuario + criterios de aceptación en **EARS** (*Cuando… 
 
 1. Cuando el usuario deslice la **mano abierta horizontalmente hacia la izquierda** (más que el umbral y con el componente horizontal dominante), el sistema debe ejecutar **Volver**.
 2. Cuando el usuario deslice la **mano abierta horizontalmente hacia la derecha**, el sistema debe abrir **Apps recientes**.
-3. Cuando el usuario mantenga la pose **🤟 (índice, meñique y pulgar extendidos)** durante 1 s, el sistema debe ir a **Inicio**.
+3. Cuando el usuario mantenga la pose **🤟 (índice, meñique y pulgar extendidos)** durante 1 s, el sistema debe ir a **Inicio**. (Pendiente, 2026-12-25: esa pose ahora es el cursor, RF-7; hay que elegir otra para Inicio.)
 4. Estas tres acciones necesitan el permiso de Accesibilidad; sin él, el motor no debe reconocerlas.
 5. Después de una acción de navegación, el sistema no debe ejecutar otra durante el enfriamiento (por defecto 800 ms), porque cambiar de pantalla mueve la mano sin querer.
 6. La asignación de poses es inicial y se revisa con las pruebas en el celular; la pantalla Gestos debe mostrar qué pose hace qué.
@@ -160,6 +175,14 @@ Formato: historia de usuario + criterios de aceptación en **EARS** (*Cuando… 
 5. Los gestos laterales (RF-15) se **espejan** con la mano izquierda: el movimiento hacia afuera de la mano hace la misma acción con las dos (mano derecha hacia la derecha o mano izquierda hacia la izquierda = Apps recientes; hacia adentro = Volver). En Ajustes se debe poder cambiar a "según la pantalla" (izquierda siempre es Volver).
 6. Si la confianza de lateralidad que da MediaPipe es baja, el sistema debe conservar la última mano reconocida durante el gesto en curso, para no cambiar de sentido a mitad de un movimiento.
 
+### RF-18 Gesto OK → captura de pantalla — prueba (añadido 2026-12-25)
+
+*Como usuario, quiero hacer el gesto OK (pulgar con índice) para tomar una captura, y así probar que Manito puede actuar sobre el sistema.*
+
+1. Cuando el usuario mantenga el **gesto OK** (punta del pulgar tocando la punta del índice, los otros tres dedos extendidos) durante 0,5 s estando armado, el sistema debe tomar una captura de pantalla con la acción global de accesibilidad.
+2. El gesto OK no debe confundirse con el puño (RF-5) ni con la pinza para hacer clic (RF-7), en la que los otros dedos van recogidos.
+3. Como los demás gestos, se puede desactivar (RF-9) y no actúa desarmado ni en pausa.
+
 ### RF-12 Herramienta de grabación de gestos (solo en compilación de depuración) — MVP
 
 *Como desarrollador, quiero grabar secuencias reales de puntos de la mano para usarlas como pruebas del motor de gestos.*
@@ -175,7 +198,7 @@ Formato: historia de usuario + criterios de aceptación en **EARS** (*Cuando… 
 2. Cuando la visión esté apagada y el usuario toque el botón, el sistema debe encender la visión y cerrar el menú rápido.
 3. Cuando la visión esté encendida y el usuario toque el botón, el sistema debe apagarla.
 4. El botón debe mostrarse activo mientras la visión esté encendida e inactivo mientras esté apagada, también cuando el cambio venga de la esfera, la notificación o el apagado automático.
-5. Mientras falte el permiso de Cámara o el de Mostrar sobre otras apps, el botón debe mostrarse como no disponible.
+5. Mientras falte el permiso de Cámara, el botón debe mostrarse como no disponible. (Cambio del 2026-12-25: la esfera ya no usa el permiso de Mostrar sobre otras apps, ver design §1.)
 6. Si el teléfono está bloqueado, el sistema debe pedir desbloquearlo antes de encender la cámara.
 7. En Android 13 o superior, la pantalla de Inicio debe ofrecer añadir el botón al menú rápido con el diálogo del sistema; en versiones anteriores debe explicar cómo añadirlo a mano.
 8. El botón funciona aunque la esfera esté oculta; son dos formas de hacer lo mismo.
@@ -199,7 +222,7 @@ Formato: historia de usuario + criterios de aceptación en **EARS** (*Cuando… 
 | RNF-3 | Rendimiento | Latencia gesto→acción ≤ 300 ms (p95) en el celular de pruebas. La interfaz de la app que está debajo no debe perder fluidez. |
 | RNF-4 | Precisión | Con la mano moviéndose libremente frente a la cámara sin intención de controlar, como máximo 1 acción accidental cada 5 minutos. Al menos 9 de cada 10 intentos de scroll deben reconocerse. Se mide con el protocolo de [tasks.md](tasks.md). |
 | RNF-5 | Distancia e iluminación | Funcionar con la mano entre 0,3 m y 1,2 m de la cámara, con luz de interior normal. |
-| RNF-6 | Compatibilidad | Android 8.0 (API 26) como mínimo; compilar contra la API estable más reciente. Probado en un celular y en una tablet, en vertical y horizontal. |
+| RNF-6 | Compatibilidad | Android 9 (API 28) como mínimo, porque MediaPipe Tasks lo exige; compilar contra la API estable más reciente. Probado en un celular y en una tablet, en vertical y horizontal. |
 | RNF-7 | Transparencia | Mientras la cámara esté encendida, debe haber una notificación visible (Android además muestra su propio indicador de cámara desde Android 12). |
 | RNF-8 | Accesibilidad de la propia app | Textos con contraste suficiente, etiquetas para lectores de pantalla y botones de al menos 48 dp. |
 | RNF-9 | Idioma | Interfaz en español; todos los textos en `strings.xml` para poder traducir después. |

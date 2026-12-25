@@ -4,6 +4,7 @@ import dev.manito.gestures.Direction
 import dev.manito.gestures.EngineConfig
 import dev.manito.gestures.GestureEngine
 import dev.manito.gestures.GestureEvent.Scroll
+import dev.manito.gestures.ScrollMode
 import dev.manito.gestures.Sensitivity
 import dev.manito.gestures.model.Handedness
 import dev.manito.gestures.testsupport.Pose
@@ -19,7 +20,7 @@ import org.junit.jupiter.params.provider.EnumSource
  * y debe dar el mismo resultado (RF-17.4, T1.5).
  */
 class ScrollRecognizerTest {
-    private val engine = GestureEngine(EngineConfig())
+    private val engine = GestureEngine(EngineConfig(scrollMode = ScrollMode.SWIPE, requireActivationPose = false))
 
     @ParameterizedTest
     @EnumSource(Handedness::class)
@@ -200,8 +201,14 @@ class ScrollRecognizerTest {
     @ParameterizedTest
     @EnumSource(Handedness::class)
     fun `un movimiento más rápido da un scroll de más magnitud`(handedness: Handedness) {
-        val slow = GestureEngine().processAll(hand(Pose.OPEN_PALM, handedness).at(y = 0.6f).moveUp(0.8f, overMs = 400))
-        val fast = GestureEngine().processAll(hand(Pose.OPEN_PALM, handedness).at(y = 0.6f).moveUp(0.8f, overMs = 130))
+        val slow =
+            GestureEngine(
+                EngineConfig(scrollMode = ScrollMode.SWIPE, requireActivationPose = false),
+            ).processAll(hand(Pose.OPEN_PALM, handedness).at(y = 0.6f).moveUp(0.8f, overMs = 400))
+        val fast =
+            GestureEngine(
+                EngineConfig(scrollMode = ScrollMode.SWIPE, requireActivationPose = false),
+            ).processAll(hand(Pose.OPEN_PALM, handedness).at(y = 0.6f).moveUp(0.8f, overMs = 130))
 
         assertThat((fast.single() as Scroll).magnitude).isGreaterThan((slow.single() as Scroll).magnitude)
     }
@@ -211,8 +218,24 @@ class ScrollRecognizerTest {
     fun `con sensibilidad alta basta medio tamaño de mano y con la media no`(handedness: Handedness) {
         val script = hand(Pose.OPEN_PALM, handedness).at(y = 0.6f).moveUp(0.5f, overMs = 200)
 
-        assertThat(GestureEngine(EngineConfig.forSensitivity(Sensitivity.HIGH)).processAll(script)).hasSize(1)
-        assertThat(GestureEngine(EngineConfig.forSensitivity(Sensitivity.MEDIUM)).processAll(script)).isEmpty()
+        assertThat(
+            GestureEngine(
+                EngineConfig
+                    .forSensitivity(
+                        Sensitivity.HIGH,
+                    ).copy(scrollMode = ScrollMode.SWIPE)
+                    .copy(requireActivationPose = false),
+            ).processAll(script),
+        ).hasSize(1)
+        assertThat(
+            GestureEngine(
+                EngineConfig
+                    .forSensitivity(
+                        Sensitivity.MEDIUM,
+                    ).copy(scrollMode = ScrollMode.SWIPE)
+                    .copy(requireActivationPose = false),
+            ).processAll(script),
+        ).isEmpty()
     }
 
     @ParameterizedTest
@@ -220,6 +243,14 @@ class ScrollRecognizerTest {
     fun `con sensibilidad baja 0,7 tamaños de mano no alcanzan`(handedness: Handedness) {
         val script = hand(Pose.OPEN_PALM, handedness).at(y = 0.6f).moveUp(0.7f, overMs = 250)
 
-        assertThat(GestureEngine(EngineConfig.forSensitivity(Sensitivity.LOW)).processAll(script)).isEmpty()
+        assertThat(
+            GestureEngine(
+                EngineConfig
+                    .forSensitivity(
+                        Sensitivity.LOW,
+                    ).copy(scrollMode = ScrollMode.SWIPE)
+                    .copy(requireActivationPose = false),
+            ).processAll(script),
+        ).isEmpty()
     }
 }

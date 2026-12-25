@@ -1,0 +1,170 @@
+# Probar las fases 2 y 3 en el celular o la tablet
+
+Guía para probar el prototipo del scroll en el POCO F5 Pro (o la tablet). Cubre las tareas **[Mharco]** de la
+Fase 2 en [specs/tasks.md](../specs/tasks.md): T2.3, T2.4, T2.5, T2.6, T2.7, T2.8 y T2.9.
+
+## 1. Instalar
+
+1. Abre el proyecto en Android Studio y deja que sincronice Gradle. La primera compilación descarga el modelo de
+   MediaPipe (`gesture_recognizer.task`, unos 8 MB) a `app/src/main/assets/`.
+2. Conecta el celular por USB con la depuración USB activada y pulsa **Run**.
+
+También puedes instalar el APK de depuración que deja el CI en cada run (artefacto `manito-debug-apk`). Ojo: si lo
+instalas desde un archivo, Android puede bloquear la accesibilidad hasta que permitas los "ajustes restringidos"
+(Ajustes → Apps → Manito → ⋮ → Permitir ajustes restringidos).
+
+## 2. Activar la accesibilidad (T2.6)
+
+1. En Manito, toca **Abrir ajustes de accesibilidad**.
+2. Busca Manito (en HyperOS suele estar en *Apps descargadas*) y actívalo.
+3. Vuelve a Manito: la tarjeta debe decir "Accesibilidad activa".
+
+## 3. Encender la visión (T2.3, T2.4, T2.5)
+
+1. Toca **Encender visión** y acepta la cámara y las notificaciones.
+2. Debe aparecer la notificación "Manito está mirando tu mano" y el indicador verde de cámara de Android.
+3. Pon la mano abierta frente a la cámara frontal: la pantalla dice "Mano detectada".
+4. Sal de la app (botón Inicio): la notificación y el indicador verde deben seguir. Esa es la prueba de T2.3.
+
+## 4. Probar gestos (empieza por aquí)
+
+En Inicio toca **Probar gestos**. Esta pantalla te dice en vivo:
+
+- **¿Te veo?** Sí o No.
+- **Postura:** mano abierta, puño, etc.
+- **Gestos:** armados, desarmados o en pausa.
+- **¿Entendí tu gesto?** "Sí: scroll hacia arriba", o "No" con el motivo: muy inclinado (con el ángulo), corto
+  (con la distancia), lento, o reconocido pero desarmado o en pausa.
+- Los puntos de tu mano tal como los ve el motor. Si la mano sale de lado (dedos hacia un costado cuando los
+  tienes hacia arriba), la imagen está girada: avísame con una captura.
+- Un registro con lo último que pasó.
+
+- Un **texto de prueba** que se mueve con el mismo deslizamiento que Manito manda a Chrome. Si el texto se mueve
+  aquí, el camino hasta Chrome funciona. El resto de la pantalla queda quieto.
+- El **gesto OK** (punta del pulgar con la punta del índice, los otros tres dedos estirados) medio segundo toma una
+  captura de pantalla. Es otro camino de la accesibilidad, útil para comparar si el scroll falla.
+
+Al salir de Manito (botón Inicio o Volver) el modo práctica se apaga y el scroll vuelve a llegar a las otras apps. Lo mismo queda en Logcat con la etiqueta
+`Manito`.
+
+## 5. Scroll en Chrome (T2.6, primer demo)
+
+1. Abre una página larga en Chrome.
+2. **Arma los gestos:** mano abierta, quieta y de frente, durante 1 segundo. Desde ahí tienes 10 s para hacer un gesto, y cada gesto reinicia los 10 s.
+3. Mueve la mano abierta hacia arriba con decisión (más o menos lo que mide tu mano): la página sube. Hacia abajo: baja.
+4. Vuelve la mano a su sitio antes del siguiente scroll; la vuelta no cuenta como scroll contrario.
+5. **Pausa:** cierra el puño 1 s. Otro puño de 1 s reanuda.
+
+La notificación de Manito dice si los gestos están armados, desarmados o en pausa, y qué pasó con el último gesto
+("Sí: scroll hacia arriba", "Scroll enviado a la pantalla", "Android canceló…"); bájala para verlo sin salir de
+Chrome. Si pasan 10 s sin gestos se desarman y hay que volver a mostrar la mano abierta quieta.
+
+Si no hay scroll: prueba primero en **Probar gestos** para ver si Manito entiende el movimiento.
+
+## 6. Mano derecha e izquierda (T2.5)
+
+Con el celular conectado, abre **Logcat** en Android Studio y filtra por la etiqueta `Manito`. Cada segundo aparece una
+línea como:
+
+```
+fps=14.8 latencia=42ms rotación=270 mano=RIGHT (0.97)
+```
+
+Pon la mano **derecha**: debe decir `mano=RIGHT`. Pon la **izquierda**: `mano=LEFT`. Si salen al revés, avísame y se
+cambia `swapHandedness` en `HandFrameFactory`.
+
+## 7. Grabar gestos para las pruebas (T2.7)
+
+En la compilación de depuración aparece la tarjeta **Grabar gestos**.
+
+1. Enciende la visión.
+2. Escribe la etiqueta y toca **Grabar 5 s**. Haz el gesto una vez dentro de esos 5 s.
+3. Graba al menos esto, la mitad con cada mano:
+
+| Etiqueta | Cuántas | Qué hacer |
+|----------|---------|-----------|
+| `armar` | 5 | mano abierta quieta 2 s |
+| `scroll_arriba` | 10 | un scroll hacia arriba |
+| `scroll_abajo` | 10 | un scroll hacia abajo |
+| `puño` | 5 | puño cerrado 2 s |
+| `mano_libre` | 5 | mover la mano sin intención (rascarte, tomar el vaso…) |
+
+4. Los archivos quedan en `Android/data/dev.manito/files/grabaciones/`. En Android Studio: **Device Explorer** →
+   esa carpeta → clic derecho → **Save As**.
+5. Cópialos a `gesture-engine/src/test/resources/fixtures/` y súbelos al repo (o pásamelos y los integro). La
+   prueba `FixturesTest` los recorre solos según su nombre.
+
+## 8. Medir (T2.8)
+
+- **fps y latencia:** de las líneas de Logcat de arriba.
+- **Batería:** anota el porcentaje, deja la visión encendida 10 minutos con la mano a la vista de vez en cuando y
+  anota cuánto bajó.
+- **Latencia gesto → acción:** a ojo o con un video en cámara lenta, cuánto tarda la página en moverse.
+
+Pásame los números y los escribo en RNF-2 y RNF-3.
+
+## 9. HyperOS (T2.9)
+
+Si la visión se corta sola con la pantalla encendida:
+
+1. Ajustes → Apps → Manito → Ahorro de batería → **Sin restricciones**.
+2. Ajustes → Apps → Manito → **Inicio automático** activado.
+
+Anota si hizo falta, para documentarlo.
+
+## 10. Esfera y botón del menú rápido (Fase 3: T3.3 a T3.7)
+
+Desde esta versión el APK del CI se firma siempre con la misma llave de depuración del proyecto. La primera vez hay
+que desinstalar la versión anterior (tenía otra firma); después cada APK nuevo se instala encima, sin volver a
+activar la accesibilidad ni los ajustes restringidos.
+
+1. Con la accesibilidad activa, aparece la **esfera** a la derecha (si no, en Manito toca **Mostrar esfera**).
+2. Arrástrala: al soltarla se pega al borde más cercano. Gira la tablet: debe quedar en el mismo borde y a la misma
+   altura relativa.
+3. Abre Chrome, toca la esfera y elige **Encender visión**. Prueba crítica de T3.3: la cámara se enciende sin que
+   Manito se abra ni se cierre con error. Si falla, anota el mensaje de Logcat (filtro `Manito` o `AndroidRuntime`).
+4. Mira la esfera mientras usas los gestos:
+   - **Gris con una mano:** visión apagada.
+   - **Contorno turquesa con un ojo:** te mira, pero los gestos están desarmados. El anillo late cuando ve tu mano.
+   - **Turquesa con un número:** armada; el número son los segundos que quedan y el anillo se vacía.
+   - **Flecha o cámara por 1 s:** reconoció un scroll o el OK. Si sale **gris con borde ámbar**, lo vio pero estaba
+     desarmada: arma con la mano abierta quieta 1 s.
+   - **Ámbar con pausa:** en pausa (puño 1 s para seguir).
+5. En el menú de la esfera: **Apagar visión**, **Probar gestos** (abre la pantalla de práctica), **Abrir Manito** y
+   **Ocultar esfera** (también apaga la visión).
+6. **Botón del menú rápido (T3.6, T3.7):** tras el primer encendido, Manito ofrece añadir el botón "Manito" al menú
+   rápido (Android 13+; también desde la tarjeta de Inicio). Bájalo con otra app abierta y tócalo: enciende la
+   visión; otra vez: la apaga. Debe cambiar también cuando apagas desde la esfera. Prueba con la pantalla bloqueada:
+   debe pedir desbloquear antes de encender.
+7. **Apagado automático (T3.5):** sin mano 2 minutos, la visión se apaga y la esfera vuelve a gris. Abre la cámara de
+   otra app con la visión encendida: Manito debe apagarse y decir "Otra app está usando la cámara".
+
+## 11. Scroll con poses (cambio del 2026-12-25)
+
+El scroll ya no es moviendo la mano: es con poses quietas.
+
+1. Arma con la mano abierta quieta 1 s (la esfera se pone turquesa con el número).
+2. **Índice arriba:** la página sube. **Paz (índice y medio):** la página baja. Cada pose hace un deslizamiento
+   largo, como el dedo; mientras la sostienes hace otro cada segundo, y al soltarla se detiene. En TikTok, la paz
+   debe pasar al siguiente video (uno por segundo si la sostienes).
+3. Pruébalo primero en Probar gestos (la casilla Postura dice "Índice arriba" o "Paz") y luego en Chrome.
+4. Si se mueve a saltos o deja deslizamientos sin hacer, mira en Logcat (filtro `Manito`) si salen líneas "Deslizamiento
+   descartado" y mándame una captura.
+
+## 12. Cursor y clic (cambio del 2026-12-25)
+
+1. Arma con la mano abierta quieta 1 s.
+2. Haz la pose **"te quiero"**: pulgar, índice y meñique arriba; medio y anular doblados. Aparece un anillo
+   turquesa en la punta del índice y lo sigue. Mueve la mano para llevarlo a los bordes.
+3. **Clic:** pega el pulgar al costado de la mano (el anillo se rellena y se queda quieto) y suéltalo. Toca donde
+   estaba el anillo, y la esfera muestra un círculo.
+4. En Probar gestos, el clic solo toca el **botón de prueba**, en el centro de la pantalla, entre la mano y el texto: lleva el cursor encima y haz el gatillo; el contador
+   de clics debe subir. Fuera del botón, el registro dice que cayó fuera.
+5. Fuera de la app, prueba tocar un enlace en Chrome o un botón de cualquier app.
+6. Si el cursor tiembla mucho o el clic no sale, mándame una captura de Probar gestos (la casilla Postura debe decir
+   "Te quiero (cursor)").
+
+## Qué no hay todavía
+
+- La pantalla de consentimiento de accesibilidad completa (Fase 4).
+- La visión se apaga sola tras 2 minutos sin ver la mano, o al apagar la pantalla.

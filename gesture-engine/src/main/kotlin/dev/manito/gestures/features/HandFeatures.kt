@@ -33,6 +33,9 @@ enum class Posture {
     THUMB_DOWN,
     VICTORY,
     I_LOVE_YOU,
+
+    /** Pulgar e índice juntos y los otros tres dedos extendidos (RF-18); se reconoce por los puntos. */
+    OK,
     UNKNOWN,
 }
 
@@ -45,6 +48,10 @@ data class HandFeatures(
     val extendedFingers: Set<Finger>,
     /** Distancia punta del pulgar ↔ punta del índice, en tamaños de mano. */
     val pinchAperture: Float,
+    /** Distancia entre las bases del índice y del meñique (puntos 5 y 17), en tamaños de mano. */
+    val palmWidth: Float,
+    /** Distancia punta del pulgar ↔ base del índice (puntos 4 y 5), en tamaños de mano: pequeña = pulgar pegado. */
+    val thumbGap: Float = 1f,
     val posture: Posture,
     /** Velocidad suavizada del centro de la palma. */
     val velocity: Velocity,

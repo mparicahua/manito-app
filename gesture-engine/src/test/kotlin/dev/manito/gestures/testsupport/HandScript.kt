@@ -43,7 +43,12 @@ class HandScript internal constructor(
     private var labelScore = 0.95f
     private var canned: CannedGesture? = defaultCanned(pose)
 
+    private var drained = 0
+
     val all: List<HandFrame> get() = frames.toList()
+
+    /** Devuelve los fotogramas añadidos desde la última vez que se llamó, para seguir el mismo guion por partes. */
+    fun drain(): List<HandFrame> = frames.subList(drained, frames.size).toList().also { drained = frames.size }
 
     /** Coloca la mano y la deja quieta [holdMs] (por defecto 300 ms, lo justo para confirmar la postura). */
     fun at(
@@ -92,6 +97,30 @@ class HandScript internal constructor(
         handSizes: Float,
         overMs: Long,
     ): HandScript = moveTo(y = y - handSizes * size, overMs = overMs)
+
+    /**
+     * Mueve la mano [handSizes] tamaños de mano hacia arriba como lo hace una mano de verdad: arranca despacio,
+     * acelera y frena al final (curva coseno), con un ángulo de [degrees] respecto de la vertical.
+     */
+    fun swipeUp(
+        handSizes: Float,
+        overMs: Long,
+        degrees: Float = 0f,
+    ): HandScript {
+        val steps = (overMs.toDouble() / FRAME_MS).roundToInt().coerceAtLeast(1)
+        val (x0, y0, t0) = Triple(this.x, this.y, time)
+        val radians = Math.toRadians(degrees.toDouble())
+        val dx = (handSizes * size * kotlin.math.sin(radians)).toFloat()
+        val dy = (-handSizes * size * kotlin.math.cos(radians)).toFloat()
+        for (i in 1..steps) {
+            val f = ((1 - kotlin.math.cos(Math.PI * i / steps)) / 2).toFloat()
+            this.x = x0 + dx * f
+            this.y = y0 + dy * f
+            time = t0 + overMs * i / steps
+            emit()
+        }
+        return this
+    }
 
     /** La mano sale del cuadro durante [ms] milisegundos (fotogramas sin manos). */
     fun gone(ms: Long): HandScript {
@@ -146,9 +175,22 @@ class HandScript internal constructor(
     private companion object {
         fun defaultCanned(pose: Pose): CannedGesture? =
             when (pose) {
-                Pose.OPEN_PALM -> CannedGesture(CannedGestureType.OPEN_PALM, 0.9f)
+                Pose.OPEN_PALM, Pose.EDGE -> CannedGesture(CannedGestureType.OPEN_PALM, 0.9f)
+
                 Pose.FIST -> CannedGesture(CannedGestureType.CLOSED_FIST, 0.9f)
+
                 Pose.POINTING -> CannedGesture(CannedGestureType.POINTING_UP, 0.9f)
+
+                Pose.VICTORY -> CannedGesture(CannedGestureType.VICTORY, 0.9f)
+
+                Pose.OK -> null
+
+                // MediaPipe no tiene un gesto OK entrenado
+                Pose.MIXED -> null
+
+                Pose.I_LOVE_YOU -> CannedGesture(CannedGestureType.I_LOVE_YOU, 0.9f)
+
+                Pose.I_LOVE_YOU_PRESSED -> null // con el pulgar pegado MediaPipe no lo reconoce
             }
     }
 }
@@ -156,6 +198,10 @@ class HandScript internal constructor(
 /** Pasa todos los fotogramas del guion por el motor. */
 fun dev.manito.gestures.GestureEngine.processAll(script: HandScript): List<dev.manito.gestures.GestureEvent> =
     processAll(script.all)
+
+/** Pasa por el motor solo los fotogramas nuevos del guion (ver [HandScript.drain]). */
+fun dev.manito.gestures.GestureEngine.feed(script: HandScript): List<dev.manito.gestures.GestureEvent> =
+    processAll(script.drain())
 
 /** Junta dos guiones fotograma a fotograma, como si MediaPipe viera las dos manos a la vez. */
 fun together(
