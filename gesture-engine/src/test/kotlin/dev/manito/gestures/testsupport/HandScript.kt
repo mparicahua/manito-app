@@ -98,6 +98,30 @@ class HandScript internal constructor(
         overMs: Long,
     ): HandScript = moveTo(y = y - handSizes * size, overMs = overMs)
 
+    /**
+     * Mueve la mano [handSizes] tamaños de mano hacia arriba como lo hace una mano de verdad: arranca despacio,
+     * acelera y frena al final (curva coseno), con un ángulo de [degrees] respecto de la vertical.
+     */
+    fun swipeUp(
+        handSizes: Float,
+        overMs: Long,
+        degrees: Float = 0f,
+    ): HandScript {
+        val steps = (overMs.toDouble() / FRAME_MS).roundToInt().coerceAtLeast(1)
+        val (x0, y0, t0) = Triple(this.x, this.y, time)
+        val radians = Math.toRadians(degrees.toDouble())
+        val dx = (handSizes * size * kotlin.math.sin(radians)).toFloat()
+        val dy = (-handSizes * size * kotlin.math.cos(radians)).toFloat()
+        for (i in 1..steps) {
+            val f = ((1 - kotlin.math.cos(Math.PI * i / steps)) / 2).toFloat()
+            this.x = x0 + dx * f
+            this.y = y0 + dy * f
+            time = t0 + overMs * i / steps
+            emit()
+        }
+        return this
+    }
+
     /** La mano sale del cuadro durante [ms] milisegundos (fotogramas sin manos). */
     fun gone(ms: Long): HandScript {
         val end = time + ms
