@@ -55,6 +55,9 @@ class FixturesTest {
             GestureEvent.Disarmed -> "Disarmed"
             GestureEvent.TogglePause -> "TogglePause"
             GestureEvent.OkSign -> "OkSign"
+            is GestureEvent.CursorMoved -> "CursorMoved"
+            is GestureEvent.CursorClick -> "CursorClick"
+            GestureEvent.CursorHidden -> "CursorHidden"
         }
 
     companion object {

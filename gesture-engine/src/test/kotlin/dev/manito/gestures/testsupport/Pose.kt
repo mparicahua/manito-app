@@ -98,6 +98,29 @@ enum class Pose(
         },
     ),
 
+    /** "Te quiero" de lengua de señas: pulgar, índice y meñique extendidos; medio y anular doblados. Muestra el cursor. */
+    I_LOVE_YOU(
+        FIST.offsets.mapIndexed { i, point ->
+            when (i) {
+                in 1..4, in 5..8, in 17..20 -> OPEN_PALM.offsets[i]
+                else -> point
+            }
+        },
+    ),
+
+    /** Como "te quiero", pero con el pulgar pegado al costado de la mano: el gatillo del clic. */
+    I_LOVE_YOU_PRESSED(
+        I_LOVE_YOU.offsets.mapIndexed { i, point ->
+            when (i) {
+                1 -> -0.3f to -0.2f
+                2 -> -0.4f to -0.45f
+                3 -> -0.4f to -0.68f
+                4 -> -0.36f to -0.84f
+                else -> point
+            }
+        },
+    ),
+
     /** Dedos mezclados (índice y anular extendidos): una postura que no es ningún gesto. */
     MIXED(
         POINTING.offsets.mapIndexed { i, point ->

@@ -38,4 +38,23 @@ sealed interface GestureEvent {
 
     /** Gesto OK sostenido: pide una captura de pantalla (RF-18). */
     data object OkSign : GestureEvent
+
+    /**
+     * El cursor está en ([x], [y]), coordenadas normalizadas de la vista del usuario (la punta del índice, filtrada),
+     * con la pose "te quiero" (RF-7). [pressed] es `true` mientras el pulgar está pegado: el cursor queda quieto.
+     */
+    data class CursorMoved(
+        val x: Float,
+        val y: Float,
+        val pressed: Boolean = false,
+    ) : GestureEvent
+
+    /** Clic en ([x], [y]): el pulgar se pegó al costado de la mano y se soltó, como un gatillo (RF-7). */
+    data class CursorClick(
+        val x: Float,
+        val y: Float,
+    ) : GestureEvent
+
+    /** Se dejó la pose "te quiero": el cursor desaparece. */
+    data object CursorHidden : GestureEvent
 }

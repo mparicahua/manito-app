@@ -187,6 +187,10 @@ class HandScript internal constructor(
 
                 // MediaPipe no tiene un gesto OK entrenado
                 Pose.MIXED -> null
+
+                Pose.I_LOVE_YOU -> CannedGesture(CannedGestureType.I_LOVE_YOU, 0.9f)
+
+                Pose.I_LOVE_YOU_PRESSED -> null // con el pulgar pegado MediaPipe no lo reconoce
             }
     }
 }

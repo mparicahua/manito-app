@@ -10,6 +10,7 @@ enum class Sensitivity {
 /** Gestos que el usuario puede activar o desactivar (RF-9). */
 enum class GestureId {
     SCROLL,
+    CURSOR,
     PAUSE,
     SCREENSHOT,
 }
@@ -76,7 +77,18 @@ data class EngineConfig(
     /** Bajo esta confianza de lateralidad se conserva la mano con que empezó el gesto (RF-17.6). */
     val handednessMinScore: Float = 0.6f,
     /** Gestos activados; los demás no emiten nada (RF-9). */
-    val enabledGestures: Set<GestureId> = setOf(GestureId.SCROLL, GestureId.PAUSE, GestureId.SCREENSHOT),
+    val enabledGestures: Set<GestureId> =
+        setOf(GestureId.SCROLL, GestureId.CURSOR, GestureId.PAUSE, GestureId.SCREENSHOT),
+    /** Distancia punta del pulgar ↔ base del índice (tamaños de mano) bajo la que el pulgar cuenta como pegado (gatillo). */
+    val thumbPressMax: Float = 0.4f,
+    /** Distancia sobre la que el pulgar vuelve a contar como suelto (histéresis). */
+    val thumbReleaseMin: Float = 0.55f,
+    /** Tiempo máximo con el pulgar pegado para que soltarlo sea un clic. */
+    val clickMaxMs: Long = 800,
+    /** Filtro One Euro del cursor: corte mínimo en Hz (más bajo, menos temblor y más retraso). */
+    val cursorMinCutoff: Float = 1.0f,
+    /** Filtro One Euro del cursor: cuánto sube el corte con la velocidad (más alto, menos retraso al moverse rápido). */
+    val cursorBeta: Float = 5.0f,
     /** Tiempo con el gesto OK para pedir una captura (RF-18). */
     val okHoldMs: Long = 500,
     /** Tiempo mínimo entre dos capturas. */

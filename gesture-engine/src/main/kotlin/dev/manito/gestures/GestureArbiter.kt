@@ -12,7 +12,10 @@ object GestureArbiter {
         when (event) {
             GestureEvent.TogglePause -> 0
             GestureEvent.OkSign -> 1
-            is GestureEvent.Scroll -> 3
+            is GestureEvent.CursorClick -> 2
+            GestureEvent.CursorHidden -> 2
+            is GestureEvent.CursorMoved -> 3
+            is GestureEvent.Scroll -> 4
             GestureEvent.Armed, GestureEvent.Disarmed -> Int.MAX_VALUE
         }
 }
