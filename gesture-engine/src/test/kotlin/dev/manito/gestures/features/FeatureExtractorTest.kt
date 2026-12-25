@@ -101,6 +101,24 @@ class FeatureExtractorTest {
     }
 
     @Test
+    fun `el gesto OK se reconoce por los puntos aunque MediaPipe diga mano abierta`() {
+        val (frame, hand) = first(hand(Pose.OK).at(holdMs = 0))
+        val (frame2, hand2) = first(hand(Pose.OK).canned(CannedGestureType.OPEN_PALM, 0.9f).at(holdMs = 0))
+
+        assertThat(extractor.extract(hand, frame.timestampMs).posture).isEqualTo(Posture.OK)
+        assertThat(FeatureExtractor().extract(hand2, frame2.timestampMs).posture).isEqualTo(Posture.OK)
+    }
+
+    @Test
+    fun `el puño y el índice no son el gesto OK aunque el pulgar quede cerca`() {
+        val (fistFrame, fist) = first(hand(Pose.FIST).canned(null).at(holdMs = 0))
+        val (pointFrame, point) = first(hand(Pose.POINTING).canned(null).at(holdMs = 0))
+
+        assertThat(extractor.extract(fist, fistFrame.timestampMs).posture).isNotEqualTo(Posture.OK)
+        assertThat(FeatureExtractor().extract(point, pointFrame.timestampMs).posture).isNotEqualTo(Posture.OK)
+    }
+
+    @Test
     fun `la postura es la de MediaPipe cuando su puntaje alcanza`() {
         val (frame, hand) = first(hand(Pose.OPEN_PALM).canned(CannedGestureType.VICTORY, 0.8f).at(holdMs = 0))
 

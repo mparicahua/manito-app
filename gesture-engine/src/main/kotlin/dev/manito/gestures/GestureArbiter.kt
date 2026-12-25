@@ -11,6 +11,7 @@ object GestureArbiter {
     private fun priority(event: GestureEvent): Int =
         when (event) {
             GestureEvent.TogglePause -> 0
+            GestureEvent.OkSign -> 1
             is GestureEvent.Scroll -> 3
             GestureEvent.Armed, GestureEvent.Disarmed -> Int.MAX_VALUE
         }

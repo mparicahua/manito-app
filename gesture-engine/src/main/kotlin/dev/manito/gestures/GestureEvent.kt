@@ -29,4 +29,7 @@ sealed interface GestureEvent {
 
     /** Puño sostenido: alterna entre pausa y activo (RF-5). */
     data object TogglePause : GestureEvent
+
+    /** Gesto OK sostenido: pide una captura de pantalla (RF-18). */
+    data object OkSign : GestureEvent
 }

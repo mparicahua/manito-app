@@ -53,6 +53,7 @@ class FixturesTest {
             GestureEvent.Armed -> "Armed"
             GestureEvent.Disarmed -> "Disarmed"
             GestureEvent.TogglePause -> "TogglePause"
+            GestureEvent.OkSign -> "OkSign"
         }
 
     companion object {

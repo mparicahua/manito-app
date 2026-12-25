@@ -33,6 +33,9 @@ enum class Posture {
     THUMB_DOWN,
     VICTORY,
     I_LOVE_YOU,
+
+    /** Pulgar e índice juntos y los otros tres dedos extendidos (RF-18); se reconoce por los puntos. */
+    OK,
     UNKNOWN,
 }
 

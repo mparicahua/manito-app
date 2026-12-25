@@ -11,6 +11,7 @@ enum class Sensitivity {
 enum class GestureId {
     SCROLL,
     PAUSE,
+    SCREENSHOT,
 }
 
 /** Qué mano usa el usuario para los gestos (RF-17). */
@@ -50,7 +51,13 @@ data class EngineConfig(
     /** Bajo esta confianza de lateralidad se conserva la mano con que empezó el gesto (RF-17.6). */
     val handednessMinScore: Float = 0.6f,
     /** Gestos activados; los demás no emiten nada (RF-9). */
-    val enabledGestures: Set<GestureId> = setOf(GestureId.SCROLL, GestureId.PAUSE),
+    val enabledGestures: Set<GestureId> = setOf(GestureId.SCROLL, GestureId.PAUSE, GestureId.SCREENSHOT),
+    /** Tiempo con el gesto OK para pedir una captura (RF-18). */
+    val okHoldMs: Long = 500,
+    /** Tiempo mínimo entre dos capturas. */
+    val okCooldownMs: Long = 1_500,
+    /** Apertura de pinza máxima (tamaños de mano) para contar el pulgar y el índice como juntos en el gesto OK. */
+    val okMaxAperture: Float = 0.3f,
     /** Tiempo con el puño cerrado para pausar o reanudar (RF-5). */
     val pauseHoldMs: Long = 1_000,
     /** Tiempo mínimo entre dos pausas o reanudaciones (design.md §5.2). */
