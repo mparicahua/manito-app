@@ -85,6 +85,9 @@ enum class Pose(
             0.48f to -0.72f,
         ),
     ),
+
+    /** Mano abierta de canto: la palma mira hacia un lado, así que todo se aplana en `x`. */
+    EDGE(OPEN_PALM.offsets.map { (x, y) -> x * 0.2f to y }),
     ;
 
     /** Centro de la palma (promedio de 0, 5, 9, 13 y 17) en las mismas unidades. */

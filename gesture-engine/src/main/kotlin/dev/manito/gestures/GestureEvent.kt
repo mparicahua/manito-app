@@ -7,8 +7,8 @@ enum class Direction {
 }
 
 /**
- * Lo que el motor emite. Por ahora solo el scroll; la pausa, la pose de activación y el resto de gestos
- * llegan en los siguientes pasos de la Fase 1 y en la Fase 5 (design.md §4).
+ * Lo que el motor emite (design.md §4). El puntero, la pinza, la navegación, el volumen y el zoom llegan en las
+ * Fases 5 y 6.
  */
 sealed interface GestureEvent {
     /**
@@ -20,4 +20,13 @@ sealed interface GestureEvent {
         val direction: Direction,
         val magnitude: Float,
     ) : GestureEvent
+
+    /** Los gestos quedaron armados con la pose de activación (RF-16.2). */
+    data object Armed : GestureEvent
+
+    /** Pasó la ventana de activación sin gestos (RF-16.4). */
+    data object Disarmed : GestureEvent
+
+    /** Puño sostenido: alterna entre pausa y activo (RF-5). */
+    data object TogglePause : GestureEvent
 }

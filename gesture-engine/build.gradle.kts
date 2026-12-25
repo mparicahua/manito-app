@@ -3,6 +3,7 @@ import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 // Motor de gestos: Kotlin/JVM puro, sin dependencias de Android ni de MediaPipe (design.md §3, RNF-11).
 plugins {
     alias(libs.plugins.kotlin.jvm)
+    alias(libs.plugins.kotlin.serialization)
     alias(libs.plugins.kover)
     alias(libs.plugins.ktlint)
 }
@@ -19,6 +20,9 @@ kotlin {
 }
 
 dependencies {
+    // Formato JSON de las grabaciones de puntos de la mano (RF-12). Kotlin puro, sin Android.
+    implementation(libs.kotlinx.serialization.json)
+
     testImplementation(platform(libs.junit.bom))
     testImplementation(libs.junit.jupiter)
     testImplementation(libs.assertj.core)

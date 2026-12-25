@@ -87,6 +87,20 @@ class FeatureExtractorTest {
     }
 
     @Test
+    fun `el ancho de la palma separa la mano de frente de la mano de canto`() {
+        val (frontFrame, front) = first(hand(Pose.OPEN_PALM).at(holdMs = 0))
+        val (edgeFrame, edge) = first(hand(Pose.EDGE).at(holdMs = 0))
+        val expected =
+            hypot(
+                front[HandLandmark.INDEX_MCP].x - front[HandLandmark.PINKY_MCP].x,
+                front[HandLandmark.INDEX_MCP].y - front[HandLandmark.PINKY_MCP].y,
+            ) / SIZE
+
+        assertThat(extractor.extract(front, frontFrame.timestampMs).palmWidth).isCloseTo(expected, within(1e-4f))
+        assertThat(FeatureExtractor().extract(edge, edgeFrame.timestampMs).palmWidth).isLessThan(0.3f)
+    }
+
+    @Test
     fun `la postura es la de MediaPipe cuando su puntaje alcanza`() {
         val (frame, hand) = first(hand(Pose.OPEN_PALM).canned(CannedGestureType.VICTORY, 0.8f).at(holdMs = 0))
 

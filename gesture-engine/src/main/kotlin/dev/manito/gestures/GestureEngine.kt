@@ -45,6 +45,12 @@ class GestureEngine(
 
     fun processAll(frames: Iterable<HandFrame>): List<GestureEvent> = frames.flatMap { process(it) }
 
+    /** Estado de la compuerta de activación (RF-16). */
+    val gateState: ActivationGate.State get() = TODO("T1.8: implementar después de las pruebas")
+
+    /** Cambia la configuración en caliente, sin perder el estado (armado, pausa) ni reiniciar la cámara (RF-10.2). */
+    fun updateConfig(config: EngineConfig): Unit = TODO("T1.8: implementar después de las pruebas")
+
     /** Elige la mano del fotograma y la lateralidad con que se trata. */
     private fun selectHand(hands: List<Hand>): Pair<Hand, Handedness>? {
         if (hands.isEmpty()) return null

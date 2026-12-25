@@ -43,7 +43,12 @@ class HandScript internal constructor(
     private var labelScore = 0.95f
     private var canned: CannedGesture? = defaultCanned(pose)
 
+    private var drained = 0
+
     val all: List<HandFrame> get() = frames.toList()
+
+    /** Devuelve los fotogramas añadidos desde la última vez que se llamó, para seguir el mismo guion por partes. */
+    fun drain(): List<HandFrame> = frames.subList(drained, frames.size).toList().also { drained = frames.size }
 
     /** Coloca la mano y la deja quieta [holdMs] (por defecto 300 ms, lo justo para confirmar la postura). */
     fun at(
@@ -146,7 +151,7 @@ class HandScript internal constructor(
     private companion object {
         fun defaultCanned(pose: Pose): CannedGesture? =
             when (pose) {
-                Pose.OPEN_PALM -> CannedGesture(CannedGestureType.OPEN_PALM, 0.9f)
+                Pose.OPEN_PALM, Pose.EDGE -> CannedGesture(CannedGestureType.OPEN_PALM, 0.9f)
                 Pose.FIST -> CannedGesture(CannedGestureType.CLOSED_FIST, 0.9f)
                 Pose.POINTING -> CannedGesture(CannedGestureType.POINTING_UP, 0.9f)
             }
@@ -156,6 +161,10 @@ class HandScript internal constructor(
 /** Pasa todos los fotogramas del guion por el motor. */
 fun dev.manito.gestures.GestureEngine.processAll(script: HandScript): List<dev.manito.gestures.GestureEvent> =
     processAll(script.all)
+
+/** Pasa por el motor solo los fotogramas nuevos del guion (ver [HandScript.drain]). */
+fun dev.manito.gestures.GestureEngine.feed(script: HandScript): List<dev.manito.gestures.GestureEvent> =
+    processAll(script.drain())
 
 /** Junta dos guiones fotograma a fotograma, como si MediaPipe viera las dos manos a la vez. */
 fun together(

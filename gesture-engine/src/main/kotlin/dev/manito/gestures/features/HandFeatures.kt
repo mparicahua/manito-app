@@ -45,6 +45,8 @@ data class HandFeatures(
     val extendedFingers: Set<Finger>,
     /** Distancia punta del pulgar ↔ punta del índice, en tamaños de mano. */
     val pinchAperture: Float,
+    /** Distancia entre las bases del índice y del meñique (puntos 5 y 17), en tamaños de mano. */
+    val palmWidth: Float,
     val posture: Posture,
     /** Velocidad suavizada del centro de la palma. */
     val velocity: Velocity,

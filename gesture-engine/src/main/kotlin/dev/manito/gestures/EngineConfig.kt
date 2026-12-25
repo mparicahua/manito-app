@@ -7,6 +7,12 @@ enum class Sensitivity {
     HIGH,
 }
 
+/** Gestos que el usuario puede activar o desactivar (RF-9). */
+enum class GestureId {
+    SCROLL,
+    PAUSE,
+}
+
 /** Qué mano usa el usuario para los gestos (RF-17). */
 enum class HandPreference {
     RIGHT,
@@ -39,6 +45,22 @@ data class EngineConfig(
     val handPreference: HandPreference = HandPreference.BOTH,
     /** Bajo esta confianza de lateralidad se conserva la mano con que empezó el gesto (RF-17.6). */
     val handednessMinScore: Float = 0.6f,
+    /** Gestos activados; los demás no emiten nada (RF-9). */
+    val enabledGestures: Set<GestureId> = setOf(GestureId.SCROLL, GestureId.PAUSE),
+    /** Tiempo con el puño cerrado para pausar o reanudar (RF-5). */
+    val pauseHoldMs: Long = 1_000,
+    /** Tiempo mínimo entre dos pausas o reanudaciones (design.md §5.2). */
+    val pauseCooldownMs: Long = 1_500,
+    /** "Pedir pose de activación" (RF-16.1); apagada = siempre armado (RF-16.8). */
+    val requireActivationPose: Boolean = true,
+    /** Tiempo con la mano abierta quieta para armar los gestos (RF-16.2). */
+    val armHoldMs: Long = 1_000,
+    /** Velocidad máxima del centro de la palma para contar como "quieta". */
+    val armStillnessMax: Float = 0.5f,
+    /** Ancho mínimo de la palma (bases del índice y del meñique) para contar como "de frente", no de canto. */
+    val palmFacingMinWidth: Float = 0.5f,
+    /** Ventana de activación: tiempo armado sin gestos antes de desarmar (RF-16.4). */
+    val activationWindowMs: Long = 10_000,
 ) {
     companion object {
         /** Valores de partida por sensibilidad (design.md §5.3); se ajustan con grabaciones reales. */
@@ -53,6 +75,7 @@ data class EngineConfig(
                         minGestureScore = 0.7f,
                         scrollThreshold = 0.8f,
                         scrollCooldownMs = 500,
+                        armHoldMs = 1_200,
                         handPreference = handPreference,
                     )
                 }
@@ -67,6 +90,7 @@ data class EngineConfig(
                         minGestureScore = 0.5f,
                         scrollThreshold = 0.45f,
                         scrollCooldownMs = 300,
+                        armHoldMs = 700,
                         handPreference = handPreference,
                     )
                 }

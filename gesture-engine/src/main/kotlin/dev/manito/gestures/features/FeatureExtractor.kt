@@ -31,6 +31,7 @@ class FeatureExtractor(
             palmCenter = center,
             extendedFingers = extended,
             pinchAperture = distance(hand[HandLandmark.THUMB_TIP], hand[HandLandmark.INDEX_TIP]) / handSize,
+            palmWidth = 0f, // T1.8: implementar después de las pruebas
             posture = posture(hand, extended),
             velocity = velocity,
         )

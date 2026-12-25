@@ -70,7 +70,7 @@ class HandCanonicalizerTest {
 
     @Test
     fun `con el ajuste Derecha una mano izquierda no hace scroll`() {
-        val engine = GestureEngine(EngineConfig(handPreference = HandPreference.RIGHT))
+        val engine = GestureEngine(EngineConfig(requireActivationPose = false, handPreference = HandPreference.RIGHT))
 
         assertThat(
             engine.processAll(hand(Pose.OPEN_PALM, Handedness.LEFT).at(y = 0.6f).moveUp(0.8f, overMs = 250)),
@@ -82,7 +82,7 @@ class HandCanonicalizerTest {
 
     @Test
     fun `con el ajuste Izquierda una mano derecha no hace scroll`() {
-        val engine = GestureEngine(EngineConfig(handPreference = HandPreference.LEFT))
+        val engine = GestureEngine(EngineConfig(requireActivationPose = false, handPreference = HandPreference.LEFT))
 
         assertThat(
             engine.processAll(hand(Pose.OPEN_PALM, Handedness.RIGHT).at(y = 0.6f).moveUp(0.8f, overMs = 250)),
@@ -94,7 +94,7 @@ class HandCanonicalizerTest {
 
     @Test
     fun `con el ajuste Izquierda y las dos manos en el cuadro manda la izquierda`() {
-        val engine = GestureEngine(EngineConfig(handPreference = HandPreference.LEFT))
+        val engine = GestureEngine(EngineConfig(requireActivationPose = false, handPreference = HandPreference.LEFT))
         val rightStill = hand(Pose.OPEN_PALM, Handedness.RIGHT).at(x = 0.3f, y = 0.6f).hold(264)
         val leftScrolls = hand(Pose.OPEN_PALM, Handedness.LEFT).at(x = 0.7f, y = 0.6f).moveUp(0.8f, overMs = 264)
 
@@ -113,7 +113,7 @@ class HandCanonicalizerTest {
                 .reportAs(Handedness.LEFT, score = 0.9f)
                 .moveUp(0.45f, overMs = 132)
 
-        val events = GestureEngine().processAll(script)
+        val events = GestureEngine(EngineConfig(requireActivationPose = false)).processAll(script)
 
         assertThat(events).hasSize(1)
         assertThat((events.single() as Scroll).direction).isEqualTo(Direction.UP)
@@ -128,7 +128,7 @@ class HandCanonicalizerTest {
                 .reportAs(Handedness.RIGHT, score = 0.4f)
                 .moveUp(0.45f, overMs = 132)
 
-        assertThat(GestureEngine().processAll(script)).hasSize(1)
+        assertThat(GestureEngine(EngineConfig(requireActivationPose = false)).processAll(script)).hasSize(1)
     }
 
     @Test
@@ -140,14 +140,14 @@ class HandCanonicalizerTest {
                 .reportAs(Handedness.LEFT, score = 0.9f)
                 .moveUp(0.45f, overMs = 132)
 
-        val engine = GestureEngine(EngineConfig(handPreference = HandPreference.RIGHT))
+        val engine = GestureEngine(EngineConfig(requireActivationPose = false, handPreference = HandPreference.RIGHT))
 
         assertThat(engine.processAll(script)).hasSize(1)
     }
 
     @Test
     fun `fuera de un gesto la etiqueta nueva sí cuenta`() {
-        val engine = GestureEngine(EngineConfig(handPreference = HandPreference.RIGHT))
+        val engine = GestureEngine(EngineConfig(requireActivationPose = false, handPreference = HandPreference.RIGHT))
         val script =
             hand(Pose.OPEN_PALM, Handedness.RIGHT)
                 .at(y = 0.6f)
