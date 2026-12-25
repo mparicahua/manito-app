@@ -72,12 +72,22 @@ Formato: historia de usuario + criterios de aceptación en **EARS** (*Cuando… 
 
 ### RF-4 Gesto scroll arriba / abajo — MVP (primer gesto)
 
-*Como usuario, quiero mover la mano abierta hacia arriba o hacia abajo para desplazar el contenido de la app que estoy usando.*
+*Como usuario, quiero desplazar el contenido de la app que estoy usando con la mano.*
+
+**Cambio del 2026-12-25 (pedido de Mharco tras probar en la tablet):** el scroll por movimiento lo entendía mal, así que el scroll por defecto pasa a ser con **poses quietas**:
+
+- **Índice arriba** sostenido: la página sube (se ve lo de arriba). **Símbolo de paz** (índice y medio) sostenido: la página baja.
+- El primer paso llega a los 0,3 s con la pose y luego uno cada 0,35 s mientras se sostiene, como un desplazamiento continuo. Cada paso es un arrastre corto que termina con el dedo quieto, para que la página no salga disparada.
+- Como todos los gestos, solo actúa armado y no en pausa. Cada paso reinicia la ventana de activación, así que sostener la pose no desarma.
+- No se usa la mano derecha contra la izquierda para el sentido: la cámara a veces confunde cuál es cuál.
+- **Decisión pendiente:** el índice arriba estaba pensado para mover el cursor (RF-7). Antes de la Fase 5 hay que elegir otro gesto para el cursor o para el scroll.
+
+El scroll por movimiento de la mano abierta queda como opción (`ScrollMode.SWIPE`), con las reglas de abajo:
 
 1. Mientras la visión esté encendida y no en pausa, cuando el usuario mueva la **mano abierta** verticalmente más que el umbral configurado, el sistema debe ejecutar un desplazamiento en esa dirección sobre la app en primer plano.
 2. La dirección por defecto debe ser "natural": mano hacia arriba = el contenido sube (como arrastrar con el dedo). En Ajustes se debe poder invertir.
 3. Cuando el movimiento termine, el sistema no debe ejecutar otro scroll hasta que pase el tiempo de enfriamiento (por defecto 400 ms) **y** la mano vuelva a la zona neutra (cerca de donde empezó el movimiento), para que la mano que regresa no haga un scroll en sentido contrario.
-4. Si la mano se mueve en diagonal, el sistema solo debe ejecutar el scroll cuando el componente vertical domine (ángulo dentro de ±30° de la vertical).
+4. Si la mano se mueve en diagonal, el sistema solo debe ejecutar el scroll cuando el componente vertical domine (ángulo dentro de ±35° de la vertical).
 5. El sistema debe ejecutar el scroll en menos de 300 ms desde que termina el movimiento (percentil 95).
 
 ### RF-5 Pausar y reanudar — MVP
@@ -98,6 +108,8 @@ Formato: historia de usuario + criterios de aceptación en **EARS** (*Cuando… 
 ### RF-7 Cursor y clic (pinza) — v1
 
 *Como usuario, quiero señalar con el índice para mover un cursor y juntar pulgar e índice para tocar donde está el cursor.*
+
+> Pendiente (2026-12-25): el índice arriba ahora es el scroll hacia arriba (RF-4). Antes de la Fase 5 hay que decidir qué gesto mueve el cursor.
 
 1. Cuando el usuario señale con el **índice extendido**, el sistema debe mostrar un cursor que siga la punta del índice, suavizado para evitar temblores.
 2. Cuando el usuario junte la punta del pulgar y la del índice (pinza) y las separe en menos de 600 ms, el sistema debe ejecutar un toque en la posición del cursor.

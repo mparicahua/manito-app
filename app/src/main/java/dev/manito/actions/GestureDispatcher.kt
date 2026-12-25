@@ -42,6 +42,7 @@ class GestureDispatcher(
         swipeUp: Boolean,
         magnitude: Float,
         area: ScreenArea?,
+        steady: Boolean,
     ) {
         main.post {
             val since = busySinceMs
@@ -54,7 +55,7 @@ class GestureDispatcher(
                 Log.w(TAG, "El deslizamiento anterior no terminó en ${STUCK_MS} ms; sigo")
             }
             val (width, height) = screenSize()
-            val swipe = SwipePlanner.plan(swipeUp, magnitude, width, height, area)
+            val swipe = SwipePlanner.plan(swipeUp, magnitude, width, height, area, steady)
             send(swipe, width, height)
         }
     }
@@ -69,11 +70,10 @@ class GestureDispatcher(
                 moveTo(swipe.startX, swipe.startY)
                 lineTo(swipe.endX, swipe.endY)
             }
-        val gesture =
-            GestureDescription
-                .Builder()
-                .addStroke(GestureDescription.StrokeDescription(path, 0, swipe.durationMs))
-                .build()
+        // El paso suave de la pose sigue con el dedo quieto un momento antes de soltar: así la página no sale
+        // disparada y los pasos seguidos se ven como un desplazamiento continuo.
+        val stroke = GestureDescription.StrokeDescription(path, 0, swipe.durationMs, swipe.steady)
+        val gesture = GestureDescription.Builder().addStroke(stroke).build()
         Log.i(
             TAG,
             "Deslizamiento: (${swipe.startX.toInt()}, ${swipe.startY.toInt()}) → (${swipe.endX.toInt()}, " +
@@ -85,6 +85,10 @@ class GestureDispatcher(
                 gesture,
                 object : AccessibilityService.GestureResultCallback() {
                     override fun onCompleted(gestureDescription: GestureDescription?) {
+                        if (swipe.steady) {
+                            release(stroke, swipe)
+                            return
+                        }
                         busySinceMs = null
                         Log.i(TAG, "Deslizamiento completado")
                         onResult(true)
@@ -105,6 +109,42 @@ class GestureDispatcher(
         }
     }
 
+    /** Termina el paso suave: el dedo queda quieto [HOLD_MS] donde llegó y se levanta. */
+    private fun release(
+        stroke: GestureDescription.StrokeDescription,
+        swipe: Swipe,
+    ) {
+        val still =
+            Path().apply {
+                moveTo(swipe.endX, swipe.endY)
+                lineTo(swipe.endX + 1f, swipe.endY)
+            }
+        val end = GestureDescription.Builder().addStroke(stroke.continueStroke(still, 0, HOLD_MS, false)).build()
+        val accepted =
+            service.dispatchGesture(
+                end,
+                object : AccessibilityService.GestureResultCallback() {
+                    override fun onCompleted(gestureDescription: GestureDescription?) {
+                        busySinceMs = null
+                        Log.i(TAG, "Paso suave completado")
+                        onResult(true)
+                    }
+
+                    override fun onCancelled(gestureDescription: GestureDescription?) {
+                        busySinceMs = null
+                        Log.w(TAG, "Android canceló el final del paso suave")
+                        onResult(false)
+                    }
+                },
+                main,
+            )
+        if (!accepted) {
+            busySinceMs = null
+            Log.w(TAG, "Android rechazó el final del paso suave")
+            onResult(false)
+        }
+    }
+
     /** Tamaño real de la pantalla en su orientación actual, barras del sistema incluidas. */
     private fun screenSize(): Pair<Int, Int> {
         val display = service.getSystemService(DisplayManager::class.java)?.getDisplay(Display.DEFAULT_DISPLAY)
@@ -121,5 +161,6 @@ class GestureDispatcher(
     private companion object {
         const val TAG = "Manito"
         const val STUCK_MS = 1_000L
+        const val HOLD_MS = 50L
     }
 }

@@ -5,6 +5,7 @@ import dev.manito.gestures.EngineConfig
 import dev.manito.gestures.GestureEngine
 import dev.manito.gestures.EngineDiagnostics
 import dev.manito.gestures.GestureEvent
+import dev.manito.gestures.GestureOutcome
 import dev.manito.gestures.model.HandFrame
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
@@ -108,7 +109,7 @@ class ManitoController(
             mutableDiagnostics.value = diagnostics
             mutableLastFrame.value = frame
             diagnostics.lastOutcome?.takeIf { it !== previousOutcome }?.let {
-                addLog(OutcomeText.describe(it, practiceMode))
+                if (!isRepeatedStep(it)) addLog(OutcomeText.describe(it, practiceMode))
             }
             for (event in events) {
                 next =
@@ -138,7 +139,9 @@ class ManitoController(
         }
         // La acción se ejecuta fuera del bloqueo: el servicio de accesibilidad puede tardar.
         pendingScroll?.let {
-            target?.scroll(swipeUp = (it.direction == Direction.UP) == naturalScroll, magnitude = it.magnitude, area = scrollArea)
+            // Con la pose, la dirección es la de la página: subir la página es deslizar el dedo hacia abajo.
+            val swipeUp = if (it.steady) it.direction == Direction.DOWN else (it.direction == Direction.UP) == naturalScroll
+            target?.scroll(swipeUp = swipeUp, magnitude = it.magnitude, area = scrollArea, steady = it.steady)
         }
         if (pendingScreenshot) target?.screenshot()
     }
@@ -183,7 +186,26 @@ class ManitoController(
     fun onScreenshotResult(success: Boolean) = addLog(OutcomeText.screenshot(success))
 
     /** El servicio de accesibilidad cuenta si Android hizo el deslizamiento o lo canceló. */
-    fun onScrollDispatched(success: Boolean) = addLog(OutcomeText.dispatched(success))
+    fun onScrollDispatched(success: Boolean) {
+        val quiet = synchronized(lock) { (quietDispatches > 0).also { if (it) quietDispatches-- } }
+        // Los pasos repetidos de una pose no llenan el registro; un fallo siempre se cuenta.
+        if (!success || !quiet) addLog(OutcomeText.dispatched(success))
+    }
+
+    // Serie de pasos con la pose quieta: solo el primero queda en el registro.
+    private var lastStepAtMs = Long.MIN_VALUE / 2
+    private var lastStepDirection: Direction? = null
+    private var quietDispatches = 0
+
+    private fun isRepeatedStep(outcome: GestureOutcome): Boolean {
+        val event = (outcome as? GestureOutcome.Accepted)?.event as? GestureEvent.Scroll ?: return false
+        if (!event.steady) return false
+        val repeated = event.direction == lastStepDirection && outcome.timestampMs - lastStepAtMs <= STEP_RUN_GAP_MS
+        lastStepAtMs = outcome.timestampMs
+        lastStepDirection = event.direction
+        if (repeated) quietDispatches++
+        return repeated
+    }
 
     private fun addLog(text: String) {
         logger(text)
@@ -240,3 +262,6 @@ data class LogEntry(
 )
 
 const val LOG_SIZE = 10
+
+/** Dos pasos de la pose más separados que esto empiezan otra serie en el registro. */
+private const val STEP_RUN_GAP_MS = 1_000L

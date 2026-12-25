@@ -40,7 +40,7 @@
   <string name="home_practice">Probar gestos</string>
   <string name="practice_title">Probar gestos</string>
   <string name="practice_intro">Aquí Manito te dice si entendió tu gesto. El scroll mueve solo el texto de prueba, con el mismo deslizamiento que llega a Chrome.</string>
-  <string name="practice_how">1. Mano abierta, quieta y de frente 1 s: arma los gestos.\n2. Muévela recta arriba o abajo, como el largo de tu mano: mueve el texto.\n3. Gesto OK (pulgar con índice) medio segundo: captura de pantalla.\n4. Puño 1 s: pausa.</string>
+  <string name="practice_how">1. Mano abierta, quieta y de frente 1 s: arma los gestos.\n2. Índice arriba: sube el texto; símbolo de paz (índice y medio): lo baja. Mientras sostienes la pose sigue desplazando.\n3. Gesto OK (pulgar con índice) medio segundo: captura de pantalla.\n4. Puño 1 s: pausa.</string>
   <string name="practice_text_title">Texto de prueba</string>
   <string name="practice_see_hand">¿Te veo?</string>
   <string name="practice_posture">Postura</string>
@@ -55,6 +55,7 @@
   <string name="posture_open">Mano abierta</string>
   <string name="posture_fist">Puño</string>
   <string name="posture_pointing">Índice arriba</string>
+  <string name="posture_victory">Paz</string>
   <string name="posture_ok">OK</string>
   <string name="posture_other">Otra</string>
   <string name="gate_armed">Armados</string>
@@ -78,7 +79,7 @@
   <string name="sphere_hidden_toast">Esfera oculta. Puedes volver a mostrarla desde Manito.</string>
   <string name="sphere_start_failed">No se pudo encender la visión desde la esfera. Prueba desde la notificación o la app.</string>
   <string name="home_sphere_title">Esfera flotante</string>
-  <string name="home_sphere_text">Gris: visión apagada. Contorno turquesa: te mira, gestos desarmados. Turquesa con anillo: armada, con los segundos que quedan. Ámbar: en pausa. Al reconocer un gesto muestra su flecha o la cámara; si lo vio pero no estaba armada, sale gris con borde ámbar.</string>
+  <string name="home_sphere_text">Gris: visión apagada. Contorno turquesa: te mira, gestos desarmados. Turquesa con anillo: armada, con los segundos que quedan. Ámbar: en pausa. Con el índice arriba o la paz muestra la flecha mientras desplaza; con el OK, la cámara. Si lo vio pero no estaba armada, sale gris con borde ámbar.</string>
   <string name="home_sphere_show">Mostrar esfera</string>
   <string name="home_sphere_hide">Ocultar esfera</string>
   <string name="home_sphere_needs_accessibility">La esfera aparece cuando la accesibilidad de Manito está activada.</string>

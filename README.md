@@ -6,7 +6,7 @@ Controla tu Android con gestos de la mano, usando la cámara. Hecho en Kotlin co
 
 Manito sirve para cuando no puedes o no quieres tocar la pantalla: manos sucias o mojadas mientras cocinas, o el celular lejos en un soporte. Enciendes la visión desde una esfera flotante o desde el menú rápido de Android, armas los gestos con la mano abierta, y luego desplazas, tocas, vuelves atrás o subes el volumen con la mano.
 
-**Estado:** fase 3 en prueba. El scroll y la captura con el gesto OK ya funcionan en otras apps (probado en una Galaxy Tab S10 FE). Ahora hay una esfera flotante que muestra si Manito te mira, si los gestos están armados y qué gesto reconoció, y un botón "Manito" en el menú rápido de Android. Guía de prueba: [docs/pruebas-fase2.md](docs/pruebas-fase2.md).
+**Estado:** fase 3 en prueba. El scroll y la captura con el gesto OK ya funcionan en otras apps (probado en una Galaxy Tab S10 FE). El scroll ahora es con poses quietas (índice arriba sube, paz baja). Hay una esfera flotante que muestra si Manito te mira, si los gestos están armados y qué gesto reconoció, y un botón "Manito" en el menú rápido de Android. Guía de prueba: [docs/pruebas-fase2.md](docs/pruebas-fase2.md).
 
 ## Ideas clave
 
@@ -98,7 +98,19 @@ stateDiagram-v2
 
 ### Scroll
 
-El desplazamiento se mide desde donde la mano estaba quieta, así cuenta el movimiento entero aunque arranque despacio y frene al final.
+Por defecto el scroll es con poses quietas: **índice arriba** sube la página y el **símbolo de paz** la baja. Mientras sostienes la pose sigue desplazando a pasos cortos y suaves.
+
+```mermaid
+stateDiagram-v2
+    [*] --> Inactivo
+    Inactivo --> Esperando: índice arriba o paz
+    Esperando --> Desplazando: 0,3 s con la pose → primer paso
+    Desplazando --> Desplazando: cada 0,35 s → otro paso
+    Esperando --> Inactivo: otra postura más de 0,3 s
+    Desplazando --> Inactivo: otra postura más de 0,3 s
+```
+
+El scroll moviendo la mano abierta queda como opción. El desplazamiento se mide desde donde la mano estaba quieta, así cuenta el movimiento entero aunque arranque despacio y frene al final.
 
 ```mermaid
 stateDiagram-v2
@@ -121,7 +133,7 @@ stateDiagram-v2
     [*] --> Gris: visión apagada
     Gris --> Mirando: Encender visión (esfera o menú rápido)
     Mirando --> Armada: mano abierta quieta 1 s
-    Armada --> Gesto: scroll u OK reconocido
+    Armada --> Gesto: paso de scroll u OK reconocido
     Gesto --> Armada: después de 1 s
     Mirando --> GestoGris: gesto visto sin armar
     GestoGris --> Mirando: después de 1 s

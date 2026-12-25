@@ -562,7 +562,7 @@ class ManitoControllerTest {
     fun `el registro cuenta por qué un movimiento no contó y lo escribe en el logger`() =
         runTest {
             val lines = mutableListOf<String>()
-            val c = ManitoController(backgroundScope, { testScheduler.currentTime }, EngineConfig(requireActivationPose = false), logger = { lines += it })
+            val c = ManitoController(backgroundScope, { testScheduler.currentTime }, EngineConfig(scrollMode = ScrollMode.SWIPE, requireActivationPose = false), logger = { lines += it })
             c.turnOn()
 
             feed(c, 300, y = 0.6f)
@@ -576,7 +576,7 @@ class ManitoControllerTest {
     @Test
     fun `el registro cuenta cuando se arma y cuando un scroll llega bloqueado`() =
         runTest {
-            val c = controller(engineConfig = EngineConfig())
+            val c = controller(engineConfig = EngineConfig(scrollMode = ScrollMode.SWIPE))
             c.turnOn()
 
             feed(c, 300, y = 0.6f)

@@ -139,6 +139,17 @@ activar la accesibilidad ni los ajustes restringidos.
 7. **Apagado automático (T3.5):** sin mano 2 minutos, la visión se apaga y la esfera vuelve a gris. Abre la cámara de
    otra app con la visión encendida: Manito debe apagarse y decir "Otra app está usando la cámara".
 
+## 11. Scroll con poses (cambio del 2026-12-25)
+
+El scroll ya no es moviendo la mano: es con poses quietas.
+
+1. Arma con la mano abierta quieta 1 s (la esfera se pone turquesa con el número).
+2. **Índice arriba:** la página sube. **Paz (índice y medio):** la página baja. Mientras sostienes la pose sigue
+   desplazando, a pasos cortos cada 0,35 s; al soltarla se detiene.
+3. Pruébalo primero en Probar gestos (la casilla Postura dice "Índice arriba" o "Paz") y luego en Chrome.
+4. Si se mueve a saltos o deja pasos sin hacer, mira en Logcat (filtro `Manito`) si salen líneas "Deslizamiento
+   descartado" y mándame una captura.
+
 ## Qué no hay todavía
 
 - La pantalla de consentimiento de accesibilidad completa (Fase 4).

@@ -155,6 +155,7 @@ private fun StatusRow(
                             Posture.OPEN_PALM -> R.string.posture_open
                             Posture.CLOSED_FIST -> R.string.posture_fist
                             Posture.POINTING_UP -> R.string.posture_pointing
+                            Posture.VICTORY -> R.string.posture_victory
                             Posture.OK -> R.string.posture_ok
                             else -> R.string.posture_other
                         },
