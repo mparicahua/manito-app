@@ -41,6 +41,10 @@ data class EngineConfig(
     val scrollCooldownMs: Long = 400,
     /** Radio de la zona neutra alrededor del punto de inicio, a la que hay que volver para otro scroll. */
     val scrollNeutralZone: Float = scrollThreshold / 2,
+    /** Tiempo que el scroll tolera que MediaPipe pierda la postura de mano abierta a mitad del movimiento. */
+    val postureGraceMs: Long = 250,
+    /** Movimientos más cortos que esto (en tamaños de mano) son temblor y no se informan como rechazados. */
+    val movementNoiseFloor: Float = 0.25f,
     /** Mano para los gestos (RF-17.1). */
     val handPreference: HandPreference = HandPreference.BOTH,
     /** Bajo esta confianza de lateralidad se conserva la mano con que empezó el gesto (RF-17.6). */

@@ -33,13 +33,15 @@ class GestureEngine(
     internal val scrollState: ScrollRecognizer.State get() = scroll.state
 
     /** Lo que el motor ve y qué pasó con el último movimiento (pantalla de práctica). */
-    val diagnostics: EngineDiagnostics get() = TODO("diagnóstico: implementar después de las pruebas")
+    var diagnostics: EngineDiagnostics = EngineDiagnostics(gate = gate.state)
+        private set
 
     /** Estado de la compuerta de activación (RF-16). */
     val gateState: ActivationGate.State get() = gate.state
 
     fun process(frame: HandFrame): List<GestureEvent> {
         val features = featuresOf(frame)
+        val handedness = lockedHandedness
         val candidates = mutableListOf<GestureEvent>()
         if (GestureId.SCROLL in config.enabledGestures) {
             scroll.process(features, frame.timestampMs)?.let(candidates::add)
@@ -49,7 +51,51 @@ class GestureEngine(
         }
         val inProgress = scroll.state != ScrollRecognizer.State.IDLE || fist.state != FistHoldRecognizer.State.IDLE
         if (!inProgress) lockedHandedness = null
-        return gate.process(features, frame.timestampMs, GestureArbiter.choose(candidates))
+
+        val gateBefore = gate.state
+        val chosen = GestureArbiter.choose(candidates)
+        val events = gate.process(features, frame.timestampMs, chosen)
+        diagnostics =
+            EngineDiagnostics(
+                handVisible = features != null,
+                handedness = if (features != null) handedness else null,
+                posture = features?.posture,
+                gate = gate.state,
+                lastOutcome = outcomeOf(chosen, events, gateBefore, frame.timestampMs) ?: diagnostics.lastOutcome,
+            )
+        return events
+    }
+
+    private fun outcomeOf(
+        chosen: GestureEvent?,
+        events: List<GestureEvent>,
+        gateBefore: ActivationGate.State,
+        timestampMs: Long,
+    ): GestureOutcome? {
+        val rejection = scroll.takeRejection()
+        return when {
+            chosen != null && chosen in events -> {
+                GestureOutcome.Accepted(chosen, timestampMs)
+            }
+
+            chosen != null -> {
+                val reason =
+                    if (gateBefore == ActivationGate.State.PAUSED) {
+                        GestureOutcome.BlockReason.PAUSED
+                    } else {
+                        GestureOutcome.BlockReason.DISARMED
+                    }
+                GestureOutcome.Blocked(chosen, reason, timestampMs)
+            }
+
+            rejection != null -> {
+                GestureOutcome.Rejected(rejection)
+            }
+
+            else -> {
+                null
+            }
+        }
     }
 
     fun processAll(frames: Iterable<HandFrame>): List<GestureEvent> = frames.flatMap { process(it) }

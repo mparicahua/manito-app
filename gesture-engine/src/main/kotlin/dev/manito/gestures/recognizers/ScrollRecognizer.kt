@@ -3,10 +3,12 @@ package dev.manito.gestures.recognizers
 import dev.manito.gestures.Direction
 import dev.manito.gestures.EngineConfig
 import dev.manito.gestures.GestureEvent
+import dev.manito.gestures.ScrollRejection
 import dev.manito.gestures.features.HandFeatures
 import dev.manito.gestures.features.Point
 import dev.manito.gestures.features.Posture
 import kotlin.math.abs
+import kotlin.math.atan2
 import kotlin.math.hypot
 import kotlin.math.tan
 
@@ -44,16 +46,35 @@ class ScrollRecognizer(
     private var confirmedFrames = 0
     private var anchor = Point(0f, 0f)
     private var emittedAtMs = 0L
+    private var postureLostSinceMs: Long? = null
+
+    // Movimiento en curso, para explicar por qué no contó (pantalla de práctica y registro).
+    private var lastCenter: Point? = null
+    private var motionStart: Point? = null
+    private var motionPeakDx = 0f
+    private var motionPeakDy = 0f
+    private var firedInMotion = false
+    private var pendingRejection: ScrollRejection? = null
+
+    /** Devuelve el último movimiento que no contó, si hubo uno nuevo, y lo olvida. */
+    fun takeRejection(): ScrollRejection? = pendingRejection.also { pendingRejection = null }
 
     /** Procesa un fotograma; [features] es `null` si no hay mano. Devuelve el scroll si se completó. */
     fun process(
         features: HandFeatures?,
         timestampMs: Long,
     ): GestureEvent.Scroll? {
-        if (features == null || features.posture != Posture.OPEN_PALM) {
+        if (features == null) {
             reset()
             return null
         }
+        if (features.posture != Posture.OPEN_PALM) {
+            val since = postureLostSinceMs ?: timestampMs.also { postureLostSinceMs = it }
+            val following = state == State.TRACKING || state == State.COOLDOWN
+            if (!following || timestampMs - since > config.postureGraceMs) reset()
+            return null
+        }
+        postureLostSinceMs = null
         return when (state) {
             State.IDLE, State.CANDIDATE -> {
                 confirm(features)
@@ -74,6 +95,9 @@ class ScrollRecognizer(
     fun reset() {
         state = State.IDLE
         confirmedFrames = 0
+        postureLostSinceMs = null
+        lastCenter = null
+        motionStart = null
     }
 
     private fun confirm(features: HandFeatures) {
@@ -87,9 +111,61 @@ class ScrollRecognizer(
     private fun startTracking(features: HandFeatures) {
         state = State.TRACKING
         anchor = features.palmCenter
+        lastCenter = features.palmCenter
+        motionStart = null
     }
 
     private fun track(
+        features: HandFeatures,
+        timestampMs: Long,
+    ): GestureEvent.Scroll? {
+        observeMotion(features, timestampMs)
+        val scroll = trackScroll(features, timestampMs)
+        if (scroll != null) firedInMotion = true
+        lastCenter = features.palmCenter
+        return scroll
+    }
+
+    /**
+     * Sigue cada movimiento de la mano (en cualquier dirección) desde que se acelera hasta que se frena. Si terminó
+     * sin scroll y no fue solo temblor, deja anotado por qué no contó.
+     */
+    private fun observeMotion(
+        features: HandFeatures,
+        timestampMs: Long,
+    ) {
+        val speed = hypot(features.velocity.vx, features.velocity.vy)
+        val start = motionStart
+        if (start == null) {
+            if (speed >= config.scrollMinVelocity) {
+                motionStart = lastCenter ?: features.palmCenter
+                motionPeakDx = 0f
+                motionPeakDy = 0f
+                firedInMotion = false
+            }
+            return
+        }
+        val dx = (features.palmCenter.x - start.x) / features.handSize
+        val dy = (features.palmCenter.y - start.y) / features.handSize
+        if (hypot(dx, dy) > hypot(motionPeakDx, motionPeakDy)) {
+            motionPeakDx = dx
+            motionPeakDy = dy
+        }
+        if (speed >= config.scrollMinVelocity) return
+        motionStart = null
+        val distance = hypot(motionPeakDx, motionPeakDy)
+        if (firedInMotion || distance < config.movementNoiseFloor) return
+        val angle = Math.toDegrees(atan2(abs(motionPeakDx), abs(motionPeakDy)).toDouble()).toFloat()
+        val reason =
+            when {
+                angle > config.scrollMaxAngleDegrees -> ScrollRejection.Reason.TOO_TILTED
+                abs(motionPeakDy) < config.scrollThreshold -> ScrollRejection.Reason.TOO_SHORT
+                else -> ScrollRejection.Reason.TOO_SLOW
+            }
+        pendingRejection = ScrollRejection(reason, abs(motionPeakDy), angle, timestampMs)
+    }
+
+    private fun trackScroll(
         features: HandFeatures,
         timestampMs: Long,
     ): GestureEvent.Scroll? {
