@@ -34,6 +34,7 @@
   <string name="notification_turn_off">Apagar visión</string>
   <string name="notification_armed">Gestos armados: mueve la mano abierta arriba o abajo</string>
   <string name="notification_disarmed">Desarmado: muestra la mano abierta quieta 1 s para armar</string>
+  <string name="notification_last">Último: %1$s</string>
   <string name="notification_paused">En pausa: cierra el puño 1 s para seguir</string>
 
   <string name="home_practice">Probar gestos</string>

@@ -18,8 +18,8 @@ import dev.manito.ManitoApp
 import dev.manito.R
 import dev.manito.core.ManitoState
 import dev.manito.core.VisionState
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
-import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 
 /**
@@ -58,12 +58,12 @@ class VisionService : LifecycleService() {
                 }
             }
         }
-        // La notificación dice si los gestos están armados: en otra app es la única forma de saberlo.
+        // La notificación dice si los gestos están armados y qué pasó con el último gesto: en otra app es la única
+        // forma de saberlo sin la computadora.
         lifecycleScope.launch {
-            controller.state
-                .map { it.vision to it.armed }
+            combine(controller.state, controller.log) { state, log -> Triple(state.vision, state.armed, log.firstOrNull()?.text) }
                 .distinctUntilChanged()
-                .collect { (vision, _) ->
+                .collect { (vision, _, _) ->
                     if (vision == VisionState.ACTIVE || vision == VisionState.PAUSED) {
                         getSystemService(NotificationManager::class.java)
                             .notify(NOTIFICATION_ID, buildNotification(controller.state.value))
@@ -135,21 +135,25 @@ class VisionService : LifecycleService() {
         }
     }
 
-    private fun buildNotification(state: ManitoState) =
-        NotificationCompat
+    private fun buildNotification(state: ManitoState): android.app.Notification {
+        val status =
+            getString(
+                when {
+                    state.vision == VisionState.PAUSED -> R.string.notification_paused
+                    state.vision == VisionState.ACTIVE && state.armed -> R.string.notification_armed
+                    state.vision == VisionState.ACTIVE -> R.string.notification_disarmed
+                    else -> R.string.notification_text
+                },
+            )
+        val last = controller.log.value.firstOrNull()?.text
+        val details = if (last != null) "$status\n${getString(R.string.notification_last, last)}" else status
+        return NotificationCompat
             .Builder(this, CHANNEL_ID)
             .setSmallIcon(R.drawable.ic_stat_hand)
             .setContentTitle(getString(R.string.notification_title))
-            .setContentText(
-                getString(
-                    when {
-                        state.vision == VisionState.PAUSED -> R.string.notification_paused
-                        state.vision == VisionState.ACTIVE && state.armed -> R.string.notification_armed
-                        state.vision == VisionState.ACTIVE -> R.string.notification_disarmed
-                        else -> R.string.notification_text
-                    },
-                ),
-            ).setOnlyAlertOnce(true)
+            .setContentText(status)
+            .setStyle(NotificationCompat.BigTextStyle().bigText(details))
+            .setOnlyAlertOnce(true)
             .setOngoing(true)
             .setForegroundServiceBehavior(NotificationCompat.FOREGROUND_SERVICE_IMMEDIATE)
             .addAction(
@@ -162,6 +166,7 @@ class VisionService : LifecycleService() {
                     PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
                 ),
             ).build()
+    }
 
     companion object {
         private const val CHANNEL_ID = "vision"

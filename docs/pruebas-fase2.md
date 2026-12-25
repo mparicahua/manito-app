@@ -39,7 +39,8 @@ En Inicio toca **Probar gestos**. Esta pantalla te dice en vivo:
   tienes hacia arriba), la imagen está girada: avísame con una captura.
 - Un registro con lo último que pasó.
 
-Mientras estás en esta pantalla la página no se mueve: solo se prueba. Lo mismo queda en Logcat con la etiqueta
+Mientras estás en esta pantalla la página no se mueve: solo se prueba. Al salir de Manito (botón Inicio o Volver)
+el modo práctica se apaga y el scroll vuelve a llegar a las otras apps. Lo mismo queda en Logcat con la etiqueta
 `Manito`.
 
 ## 5. Scroll en Chrome (T2.6, primer demo)
@@ -50,7 +51,8 @@ Mientras estás en esta pantalla la página no se mueve: solo se prueba. Lo mism
 4. Vuelve la mano a su sitio antes del siguiente scroll; la vuelta no cuenta como scroll contrario.
 5. **Pausa:** cierra el puño 1 s. Otro puño de 1 s reanuda.
 
-La notificación de Manito dice si los gestos están armados, desarmados o en pausa; bájala para verlo sin salir de
+La notificación de Manito dice si los gestos están armados, desarmados o en pausa, y qué pasó con el último gesto
+("Sí: scroll hacia arriba", "Scroll enviado a la pantalla", "Android canceló…"); bájala para verlo sin salir de
 Chrome. Si pasan 10 s sin gestos se desarman y hay que volver a mostrar la mano abierta quieta.
 
 Si no hay scroll: prueba primero en **Probar gestos** para ver si Manito entiende el movimiento.

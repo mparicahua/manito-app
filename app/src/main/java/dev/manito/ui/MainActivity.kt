@@ -13,12 +13,9 @@ import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.safeDrawingPadding
-import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.core.content.ContextCompat
 import dev.manito.ManitoApp
@@ -31,6 +28,12 @@ import dev.manito.vision.VisionService
 class MainActivity : ComponentActivity() {
     private val container get() = (application as ManitoApp).container
     private val cameraDenied = mutableStateOf(false)
+
+    /**
+     * Si la pantalla de práctica está abierta. El modo práctica (sin acciones) solo vale mientras la app está en
+     * primer plano: al salir con el botón Inicio hacia otra app, el scroll tiene que volver a funcionar.
+     */
+    private val practicing = mutableStateOf(false)
 
     private val permissionRequest =
         registerForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { results ->
@@ -46,23 +49,18 @@ class MainActivity : ComponentActivity() {
         setContent {
             ManitoTheme {
                 val state by container.controller.state.collectAsState()
-                var practicing by rememberSaveable { mutableStateOf(false) }
-                if (practicing) {
+                if (practicing.value) {
                     val diagnostics by container.controller.diagnostics.collectAsState()
                     val frame by container.controller.lastFrame.collectAsState()
                     val log by container.controller.log.collectAsState()
-                    DisposableEffect(Unit) {
-                        container.controller.setPracticeMode(true)
-                        onDispose { container.controller.setPracticeMode(false) }
-                    }
-                    BackHandler { practicing = false }
+                    BackHandler { showPractice(false) }
                     PracticeScreen(
                         state = state,
                         diagnostics = diagnostics,
                         frame = frame,
                         log = log,
                         onTurnOn = ::turnOn,
-                        onBack = { practicing = false },
+                        onBack = { showPractice(false) },
                         modifier = Modifier.safeDrawingPadding(),
                     )
                 } else {
@@ -73,13 +71,28 @@ class MainActivity : ComponentActivity() {
                         onTurnOn = ::turnOn,
                         onTurnOff = { VisionService.stop(this) },
                         onOpenAccessibility = { startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)) },
-                        onPractice = { practicing = true },
+                        onPractice = { showPractice(true) },
                         modifier = Modifier.safeDrawingPadding(),
                         recorder = if (debuggable) RecorderUi(recorderState, container.recorder::record) else null,
                     )
                 }
             }
         }
+    }
+
+    override fun onResume() {
+        super.onResume()
+        container.controller.setPracticeMode(practicing.value)
+    }
+
+    override fun onPause() {
+        container.controller.setPracticeMode(false)
+        super.onPause()
+    }
+
+    private fun showPractice(show: Boolean) {
+        practicing.value = show
+        container.controller.setPracticeMode(show)
     }
 
     private fun turnOn() {

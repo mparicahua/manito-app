@@ -120,6 +120,9 @@ class ManitoController(
             mutableState.value = next
             pendingScroll = scroll
             target = actions
+            if (scroll != null && target == null) {
+                addLog("El scroll no llegó a la pantalla: el servicio de accesibilidad de Manito no está conectado.")
+            }
         }
         // La acción se ejecuta fuera del bloqueo: el servicio de accesibilidad puede tardar.
         pendingScroll?.let { target?.scroll(swipeUp = (it.direction == Direction.UP) == naturalScroll, magnitude = it.magnitude) }
