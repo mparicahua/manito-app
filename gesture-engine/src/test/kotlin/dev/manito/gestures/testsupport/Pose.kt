@@ -86,6 +86,18 @@ enum class Pose(
         ),
     ),
 
+    /** Símbolo de paz: índice y medio extendidos, el resto recogidos como en el puño. */
+    VICTORY(
+        POINTING.offsets.mapIndexed { i, point ->
+            when (i) {
+                10 -> 0.05f to -1.45f
+                11 -> 0.08f to -1.75f
+                12 -> 0.1f to -2f
+                else -> point
+            }
+        },
+    ),
+
     /** Gesto OK: la punta del pulgar toca la punta del índice y los otros tres dedos quedan extendidos. */
     OK(
         listOf(

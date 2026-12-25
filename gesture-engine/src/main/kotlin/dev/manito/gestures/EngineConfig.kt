@@ -14,6 +14,15 @@ enum class GestureId {
     SCREENSHOT,
 }
 
+/** Cómo se hace el scroll (RF-4). */
+enum class ScrollMode {
+    /** Pose quieta: índice arriba sube, símbolo de paz baja, y sigue mientras se sostiene (desde 2026-12-25). */
+    POSE,
+
+    /** Mover la mano abierta hacia arriba o hacia abajo (el scroll original). */
+    SWIPE,
+}
+
 /** Qué mano usa el usuario para los gestos (RF-17). */
 enum class HandPreference {
     RIGHT,
@@ -32,6 +41,12 @@ data class EngineConfig(
     val minGestureScore: Float = 0.6f,
     /** Factor de la media móvil exponencial de la velocidad (design.md §5.1). */
     val smoothingAlpha: Float = 0.5f,
+    /** Cómo se hace el scroll (RF-4): con pose quieta (por defecto) o moviendo la mano abierta. */
+    val scrollMode: ScrollMode = ScrollMode.POSE,
+    /** Tiempo con la pose de scroll antes del primer paso. */
+    val poseScrollHoldMs: Long = 300,
+    /** Cada cuánto da otro paso mientras se sostiene la pose. */
+    val poseScrollRepeatMs: Long = 350,
     /** Desplazamiento vertical que dispara un scroll (RF-4.1). */
     val scrollThreshold: Float = 0.6f,
     /** Velocidad vertical que el movimiento tiene que alcanzar en algún momento para contar como scroll. */

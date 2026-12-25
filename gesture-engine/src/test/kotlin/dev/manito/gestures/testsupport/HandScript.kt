@@ -178,6 +178,7 @@ class HandScript internal constructor(
                 Pose.OPEN_PALM, Pose.EDGE -> CannedGesture(CannedGestureType.OPEN_PALM, 0.9f)
                 Pose.FIST -> CannedGesture(CannedGestureType.CLOSED_FIST, 0.9f)
                 Pose.POINTING -> CannedGesture(CannedGestureType.POINTING_UP, 0.9f)
+                Pose.VICTORY -> CannedGesture(CannedGestureType.VICTORY, 0.9f)
                 Pose.OK -> null // MediaPipe no tiene un gesto OK entrenado
             }
     }

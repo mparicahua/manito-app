@@ -19,6 +19,12 @@ sealed interface GestureEvent {
     data class Scroll(
         val direction: Direction,
         val magnitude: Float,
+        /**
+         * `true` para el scroll con pose quieta (índice arriba, símbolo de paz): un paso suave mientras se sostiene la
+         * pose, y [direction] es el sentido de la página (`UP` = ver lo de arriba). `false` para el scroll por
+         * movimiento, donde [direction] es el de la mano.
+         */
+        val steady: Boolean = false,
     ) : GestureEvent
 
     /** Los gestos quedaron armados con la pose de activación (RF-16.2). */
