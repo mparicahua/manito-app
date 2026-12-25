@@ -35,7 +35,7 @@ class CursorOverlay(
         val layout = params ?: return
         layout.x = (xPx - sizePx / 2f).roundToInt()
         layout.y = (yPx - sizePx / 2f).roundToInt()
-        current.pressed = pressed
+        current.thumbPressed = pressed
         runCatching { windowManager.updateViewLayout(current, layout) }
     }
 
@@ -73,7 +73,7 @@ class CursorOverlay(
     private class CursorView(
         context: Context,
     ) : View(context) {
-        var pressed = false
+        var thumbPressed = false
             set(value) {
                 if (field != value) {
                     field = value
@@ -105,8 +105,8 @@ class CursorOverlay(
             val radius = c - 4 * density
             canvas.drawCircle(c, c, radius, shadow)
             canvas.drawCircle(c, c, radius, ring)
-            fill.color = if (pressed) TURQUOISE else DOT
-            canvas.drawCircle(c, c, if (pressed) radius - 2 * density else 3 * density, fill)
+            fill.color = if (thumbPressed) TURQUOISE else DOT
+            canvas.drawCircle(c, c, if (thumbPressed) radius - 2 * density else 3 * density, fill)
         }
     }
 
