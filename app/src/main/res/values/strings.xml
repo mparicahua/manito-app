@@ -41,7 +41,7 @@
   <string name="practice_title">Probar gestos</string>
   <string name="practice_intro">Aquí Manito te dice si entendió tu gesto. El scroll mueve solo el texto de prueba, con el mismo deslizamiento que llega a Chrome.</string>
   <string name="practice_how">1. Mano abierta, quieta y de frente 1 s: arma los gestos.\n2. Índice arriba: sube el texto; símbolo de paz (índice y medio): lo baja. Si sostienes la pose, desliza otra vez cada segundo.\n3. \"Te quiero\" (pulgar, índice y meñique arriba): aparece el cursor en la punta del índice. Pega el pulgar al costado de la mano y suéltalo: clic. Aquí el clic solo toca el botón de prueba.\n4. Gesto OK (pulgar con índice) medio segundo: captura de pantalla.\n5. Puño 1 s: pausa.</string>
-  <string name="practice_tap_button">Botón de prueba (clics: %1$d)</string>
+  <string name="practice_tap_button">Botón de prueba\nclics: %1$d</string>
   <string name="practice_text_title">Texto de prueba</string>
   <string name="practice_see_hand">¿Te veo?</string>
   <string name="practice_posture">Postura</string>

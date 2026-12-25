@@ -3,11 +3,13 @@ package dev.manito.ui.practice
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -96,11 +98,12 @@ fun PracticeScreen(
                 modifier = Modifier.fillMaxWidth().weight(1f),
                 horizontalArrangement = Arrangement.spacedBy(12.dp),
             ) {
-                Column(Modifier.weight(0.4f).fillMaxHeight(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                    HandView(frame, Modifier.fillMaxWidth().weight(1f))
+                HandView(frame, Modifier.weight(0.3f).fillMaxHeight())
+                // El botón de prueba del clic va en el centro, entre la mano y el texto, sin taparlos.
+                Box(Modifier.weight(0.25f).fillMaxHeight(), contentAlignment = Alignment.Center) {
                     TapTestButton(onTapArea)
                 }
-                PracticeText(onTextArea, Modifier.weight(0.6f).fillMaxHeight())
+                PracticeText(onTextArea, Modifier.weight(0.45f).fillMaxHeight())
             }
         }
     }
@@ -153,7 +156,7 @@ private fun TapTestButton(onTapArea: (ScreenArea?) -> Unit) {
     Button(
         onClick = { clicks++ },
         modifier =
-            Modifier.fillMaxWidth().onGloballyPositioned { coordinates ->
+            Modifier.fillMaxWidth().heightIn(min = 96.dp).onGloballyPositioned { coordinates ->
                 val origin = IntArray(2).also { view.rootView.getLocationOnScreen(it) }
                 val bounds = coordinates.boundsInWindow()
                 onTapArea(
