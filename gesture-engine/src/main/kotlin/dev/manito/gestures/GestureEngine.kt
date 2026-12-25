@@ -6,6 +6,7 @@ import dev.manito.gestures.model.Hand
 import dev.manito.gestures.model.HandFrame
 import dev.manito.gestures.model.Handedness
 import dev.manito.gestures.recognizers.FistHoldRecognizer
+import dev.manito.gestures.recognizers.OkSignRecognizer
 import dev.manito.gestures.recognizers.ScrollRecognizer
 
 /**
@@ -25,6 +26,7 @@ class GestureEngine(
     private val extractor = FeatureExtractor(config)
     private val scroll = ScrollRecognizer(config)
     private val fist = FistHoldRecognizer(config)
+    private val ok = OkSignRecognizer(config)
     private val gate = ActivationGate(config)
 
     /** Lateralidad fijada mientras hay un gesto en curso (RF-17.6); `null` si no hay ninguno. */
@@ -49,7 +51,13 @@ class GestureEngine(
         if (GestureId.PAUSE in config.enabledGestures) {
             fist.process(features, frame.timestampMs)?.let(candidates::add)
         }
-        val inProgress = scroll.state != ScrollRecognizer.State.IDLE || fist.state != FistHoldRecognizer.State.IDLE
+        if (GestureId.SCREENSHOT in config.enabledGestures) {
+            ok.process(features, frame.timestampMs)?.let(candidates::add)
+        }
+        val inProgress =
+            scroll.state != ScrollRecognizer.State.IDLE ||
+                fist.state != FistHoldRecognizer.State.IDLE ||
+                ok.state != OkSignRecognizer.State.IDLE
         if (!inProgress) lockedHandedness = null
 
         val gateBefore = gate.state
@@ -106,6 +114,7 @@ class GestureEngine(
         extractor.config = config
         scroll.config = config
         fist.config = config
+        ok.config = config
         gate.config = config
     }
 

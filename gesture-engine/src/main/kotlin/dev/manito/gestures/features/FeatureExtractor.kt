@@ -25,14 +25,15 @@ class FeatureExtractor(
         val handSize = distance(hand[HandLandmark.WRIST], hand[HandLandmark.MIDDLE_MCP]).coerceAtLeast(MIN_HAND_SIZE)
         val center = palmCenter(hand)
         val extended = extendedFingers(hand)
+        val pinch = distance(hand[HandLandmark.THUMB_TIP], hand[HandLandmark.INDEX_TIP]) / handSize
         updateVelocity(center, handSize, timestampMs)
         return HandFeatures(
             handSize = handSize,
             palmCenter = center,
             extendedFingers = extended,
-            pinchAperture = distance(hand[HandLandmark.THUMB_TIP], hand[HandLandmark.INDEX_TIP]) / handSize,
+            pinchAperture = pinch,
             palmWidth = distance(hand[HandLandmark.INDEX_MCP], hand[HandLandmark.PINKY_MCP]) / handSize,
-            posture = posture(hand, extended),
+            posture = posture(hand, extended, pinch),
             velocity = velocity,
         )
     }
@@ -68,7 +69,10 @@ class FeatureExtractor(
     private fun posture(
         hand: Hand,
         extended: Set<Finger>,
+        pinch: Float,
     ): Posture {
+        // MediaPipe no tiene un gesto OK entrenado (suele decir mano abierta o nada): se mira primero en los puntos.
+        if (pinch <= config.okMaxAperture && extended.containsAll(OK_FINGERS)) return Posture.OK
         val canned = hand.cannedGesture
         if (canned != null && canned.type != CannedGestureType.NONE && canned.score >= config.minGestureScore) {
             return canned.type.toPosture()
@@ -84,6 +88,7 @@ class FeatureExtractor(
     private companion object {
         const val MIN_HAND_SIZE = 1e-4f
         const val OPEN_PALM_MIN_FINGERS = 4
+        val OK_FINGERS = setOf(Finger.MIDDLE, Finger.RING, Finger.PINKY)
 
         val PALM_POINTS =
             intArrayOf(

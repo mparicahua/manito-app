@@ -3,8 +3,12 @@ package dev.manito.gestures.recognizers
 import dev.manito.gestures.EngineConfig
 import dev.manito.gestures.GestureEvent
 import dev.manito.gestures.features.HandFeatures
+import dev.manito.gestures.features.Posture
 
-/** Reconoce el gesto OK sostenido que pide una captura de pantalla (RF-18). */
+/**
+ * Reconoce el gesto OK sostenido que pide una captura de pantalla (RF-18). Emite una vez por gesto, aunque se
+ * mantenga, y respeta un enfriamiento entre dos capturas.
+ */
 class OkSignRecognizer(
     var config: EngineConfig = EngineConfig(),
 ) {
@@ -14,12 +18,45 @@ class OkSignRecognizer(
         FIRED,
     }
 
-    val state: State get() = TODO("RF-18: implementar después de las pruebas")
+    var state: State = State.IDLE
+        private set
+
+    private var holdStartMs = 0L
+    private var lastFiredMs: Long? = null
 
     fun process(
         features: HandFeatures?,
         timestampMs: Long,
-    ): GestureEvent.OkSign? = TODO("RF-18: implementar después de las pruebas")
+    ): GestureEvent.OkSign? {
+        if (features == null || features.posture != Posture.OK) {
+            reset()
+            return null
+        }
+        when (state) {
+            State.IDLE -> {
+                state = State.HOLDING
+                holdStartMs = timestampMs
+            }
 
-    fun reset(): Unit = TODO("RF-18: implementar después de las pruebas")
+            State.HOLDING -> {
+                val held = timestampMs - holdStartMs >= config.okHoldMs
+                val cooled = lastFiredMs?.let { timestampMs - it >= config.okCooldownMs } ?: true
+                if (held && cooled) {
+                    state = State.FIRED
+                    lastFiredMs = timestampMs
+                    return GestureEvent.OkSign
+                }
+            }
+
+            State.FIRED -> {
+                Unit
+            }
+        }
+        return null
+    }
+
+    /** Vuelve a inactivo; el enfriamiento se conserva. */
+    fun reset() {
+        state = State.IDLE
+    }
 }
