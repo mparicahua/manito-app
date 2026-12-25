@@ -42,11 +42,13 @@ interface GestureActions {
      * Desliza un dedo hacia arriba ([swipeUp]) o hacia abajo. [magnitude] es la velocidad del gesto de la mano en
      * tamaños de mano por segundo: más rápido, deslizamiento más corto y con más inercia. Con [area] el trazo cae
      * dentro de ese rectángulo (el texto de prueba de la pantalla de práctica); sin él, en el centro de la pantalla.
+     * Con [steady] es un paso suave de la pose quieta: más corto y sin impulso al final, para encadenar varios.
      */
     fun scroll(
         swipeUp: Boolean,
         magnitude: Float,
         area: ScreenArea? = null,
+        steady: Boolean = false,
     )
 
     /** Toma una captura de pantalla (RF-18). */

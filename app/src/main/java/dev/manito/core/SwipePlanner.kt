@@ -7,6 +7,8 @@ data class Swipe(
     val endX: Float,
     val endY: Float,
     val durationMs: Long,
+    /** Paso suave de la pose: al final el dedo se queda quieto un momento, para que la página no siga sola. */
+    val steady: Boolean = false,
 )
 
 /**
@@ -17,6 +19,7 @@ object SwipePlanner {
     const val LENGTH_FRACTION = 0.35f
     const val SLOW_MS = 250L
     const val FAST_MS = 150L
+    const val STEADY_MS = 280L
 
     fun plan(
         swipeUp: Boolean,
@@ -24,6 +27,7 @@ object SwipePlanner {
         widthPx: Int,
         heightPx: Int,
         area: ScreenArea? = null,
+        steady: Boolean = false,
     ): Swipe {
         val x = area?.let { (it.left + it.right) / 2f } ?: (widthPx / 2f)
         val fullLength = heightPx * LENGTH_FRACTION

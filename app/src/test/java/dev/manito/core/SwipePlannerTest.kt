@@ -51,4 +51,24 @@ class SwipePlannerTest {
         assertThat(swipe.startY).isGreaterThan(swipe.endY)
         assertThat((swipe.startY + swipe.endY) / 2).isCloseTo(1_500f, within(0.5f))
     }
+
+    @Test
+    fun `un paso suave de la pose es más corto y lento, para que no salga disparado`() {
+        val swipe = SwipePlanner.plan(swipeUp = true, magnitude = 1f, widthPx = 1000, heightPx = 2000, steady = true)
+
+        assertThat(swipe.startY - swipe.endY).isCloseTo(400f, within(0.5f))
+        assertThat(swipe.durationMs).isEqualTo(SwipePlanner.STEADY_MS)
+        assertThat(swipe.steady).isTrue()
+    }
+
+    @Test
+    fun `un paso suave dentro de un área ocupa la mitad de su alto como mucho`() {
+        val area = ScreenArea(0f, 1000f, 600f, 1400f)
+
+        val swipe = SwipePlanner.plan(swipeUp = false, magnitude = 1f, widthPx = 1000, heightPx = 2000, area = area, steady = true)
+
+        assertThat(swipe.endY - swipe.startY).isCloseTo(200f, within(0.5f))
+        assertThat(swipe.startY).isGreaterThanOrEqualTo(1000f)
+        assertThat(swipe.endY).isLessThanOrEqualTo(1400f)
+    }
 }

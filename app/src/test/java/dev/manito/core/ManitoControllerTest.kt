@@ -1,6 +1,7 @@
 package dev.manito.core
 
 import dev.manito.gestures.EngineConfig
+import dev.manito.gestures.ScrollMode
 import dev.manito.gestures.model.CannedGesture
 import dev.manito.gestures.model.CannedGestureType
 import dev.manito.gestures.model.Hand
@@ -20,6 +21,7 @@ import org.junit.jupiter.api.Test
 class ManitoControllerTest {
     private val scrolls = mutableListOf<Pair<Boolean, Float>>()
     private val scrollAreas = mutableListOf<ScreenArea?>()
+    private val steadyFlags = mutableListOf<Boolean>()
     private var screenshots = 0
     private val actions =
         object : GestureActions {
@@ -27,9 +29,11 @@ class ManitoControllerTest {
                 swipeUp: Boolean,
                 magnitude: Float,
                 area: ScreenArea?,
+                steady: Boolean,
             ) {
                 scrolls += swipeUp to magnitude
                 scrollAreas += area
+                steadyFlags += steady
             }
 
             override fun screenshot() {
@@ -40,7 +44,7 @@ class ManitoControllerTest {
     private fun TestScope.controller(
         autoOffMinutes: Int? = 2,
         naturalScroll: Boolean = true,
-        engineConfig: EngineConfig = EngineConfig(requireActivationPose = false),
+        engineConfig: EngineConfig = EngineConfig(scrollMode = ScrollMode.SWIPE, requireActivationPose = false),
     ) = ManitoController(backgroundScope, { testScheduler.currentTime }, engineConfig, autoOffMinutes, naturalScroll)
 
     private fun ManitoController.turnOn() {
@@ -92,6 +96,97 @@ class ManitoControllerTest {
             controller.onHandFrame(HandFrame(testScheduler.currentTime, listOf(Hand(landmarks, Handedness.RIGHT, 0.95f, null))))
         }
     }
+
+    /** Pose quieta (índice arriba o paz) durante [ms]. */
+    private fun TestScope.feedPose(
+        controller: ManitoController,
+        ms: Long,
+        victory: Boolean,
+    ) {
+        val steps = (ms / 66).toInt()
+        val offsets = if (victory) VICTORY else POINTING
+        val gesture = CannedGesture(if (victory) CannedGestureType.VICTORY else CannedGestureType.POINTING_UP, 0.9f)
+        repeat(steps) {
+            advanceTimeBy(66)
+            val landmarks = offsets.map { (dx, dy) -> Landmark(0.5f + dx * 0.2f, 0.5f + (dy + 0.75f) * 0.2f) }
+            controller.onHandFrame(HandFrame(testScheduler.currentTime, listOf(Hand(landmarks, Handedness.RIGHT, 0.95f, gesture))))
+        }
+    }
+
+    private fun TestScope.poseController() = controller(engineConfig = EngineConfig(requireActivationPose = false))
+
+    @Test
+    fun `el índice arriba sostenido sube la página con pasos suaves seguidos`() =
+        runTest {
+            val c = poseController()
+            c.registerActions(actions)
+            c.turnOn()
+
+            feedPose(c, 1_400, victory = false)
+
+            assertThat(scrolls).hasSizeGreaterThanOrEqualTo(3)
+            // Subir la página es deslizar el dedo hacia abajo.
+            assertThat(scrolls.map { it.first }).allMatch { !it }
+            assertThat(steadyFlags).allMatch { it }
+        }
+
+    @Test
+    fun `la paz sostenida baja la página aunque el scroll natural esté apagado`() =
+        runTest {
+            val c = controller(naturalScroll = false, engineConfig = EngineConfig(requireActivationPose = false))
+            c.registerActions(actions)
+            c.turnOn()
+
+            feedPose(c, 1_000, victory = true)
+
+            assertThat(scrolls).isNotEmpty()
+            assertThat(scrolls.map { it.first }).allMatch { it }
+        }
+
+    @Test
+    fun `una serie de pasos deja una sola línea de sí y de enviado en el registro`() =
+        runTest {
+            val c = poseController()
+            c.registerActions(actions)
+            c.turnOn()
+
+            feedPose(c, 1_400, victory = false)
+            repeat(scrolls.size) { c.onScrollDispatched(true) }
+
+            val texts = c.log.value.map { it.text }
+            assertThat(scrolls.size).isGreaterThan(2)
+            assertThat(texts.count { it.startsWith("Sí: scroll") }).isEqualTo(1)
+            assertThat(texts.count { it.startsWith("Scroll enviado") }).isEqualTo(1)
+        }
+
+    @Test
+    fun `si un paso de la serie falla, el registro lo dice`() =
+        runTest {
+            val c = poseController()
+            c.registerActions(actions)
+            c.turnOn()
+
+            feedPose(c, 1_400, victory = false)
+            c.onScrollDispatched(true)
+            c.onScrollDispatched(false)
+
+            assertThat(c.log.value.first().text).startsWith("Android no hizo el scroll")
+        }
+
+    @Test
+    fun `tras soltar la pose, la siguiente serie vuelve a quedar en el registro`() =
+        runTest {
+            val c = poseController()
+            c.registerActions(actions)
+            c.turnOn()
+
+            feedPose(c, 700, victory = false)
+            empty(c, 1_500)
+            feedPose(c, 700, victory = true)
+
+            val texts = c.log.value.map { it.text }
+            assertThat(texts.count { it.startsWith("Sí: scroll") }).isEqualTo(2)
+        }
 
     private fun TestScope.empty(
         controller: ManitoController,
@@ -558,6 +653,23 @@ class ManitoControllerTest {
                 0.25f to -0.95f, 0.28f to -1.35f, 0.3f to -1.6f, 0.32f to -1.82f,
                 0.48f to -0.85f, 0.55f to -1.15f, 0.6f to -1.35f, 0.63f to -1.55f,
             )
+        val POINTING =
+            listOf(
+                0f to 0f, -0.35f to -0.15f, -0.5f to -0.4f, -0.55f to -0.6f, -0.2f to -0.7f,
+                -0.3f to -0.95f, -0.35f to -1.35f, -0.38f to -1.6f, -0.4f to -1.85f,
+                0f to -1f, 0f to -1.25f, 0f to -1f, 0f to -0.85f,
+                0.25f to -0.95f, 0.26f to -1.2f, 0.26f to -0.95f, 0.25f to -0.8f,
+                0.48f to -0.85f, 0.5f to -1.05f, 0.5f to -0.85f, 0.48f to -0.72f,
+            )
+        val VICTORY =
+            POINTING.mapIndexed { i, point ->
+                when (i) {
+                    10 -> 0.05f to -1.45f
+                    11 -> 0.08f to -1.75f
+                    12 -> 0.1f to -2f
+                    else -> point
+                }
+            }
         val FIST =
             listOf(
                 0f to 0f, -0.35f to -0.15f, -0.5f to -0.4f, -0.55f to -0.6f, -0.2f to -0.7f,
