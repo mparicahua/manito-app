@@ -26,7 +26,10 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import dev.manito.R
+import dev.manito.core.ConsentDecision
 import dev.manito.core.ManitoState
+import dev.manito.core.PermissionStatus
+import dev.manito.core.PermissionStep
 import dev.manito.core.VisionState
 import dev.manito.ui.theme.ManitoAmber
 import dev.manito.ui.theme.ManitoTheme
@@ -51,6 +54,7 @@ fun HomeScreen(
     /** `null` antes de Android 13: entonces se explica cómo añadir el botón a mano. */
     onAddTile: (() -> Unit)? = null,
     recorder: RecorderUi? = null,
+    permissions: PermissionsSummary? = null,
 ) {
     Surface(modifier = modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
         Column(
@@ -69,13 +73,28 @@ fun HomeScreen(
             )
             VisionCard(state, cameraDenied, onTurnOn, onTurnOff)
             Button(onClick = onPractice, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.home_practice)) }
-            AccessibilityCard(state.accessibilityReady, onOpenAccessibility)
+            if (permissions != null) {
+                PermissionsCard(permissions)
+            } else {
+                AccessibilityCard(state.accessibilityReady, onOpenAccessibility)
+            }
             SphereCard(sphereVisible, state.accessibilityReady, onSphereVisible)
             TileCard(onAddTile)
             recorder?.let { RecorderCard(it, visionOn = state.vision == VisionState.ACTIVE || state.vision == VisionState.PAUSED) }
         }
     }
 }
+
+/** El estado de los permisos para la tarjeta de Inicio (RF-1). */
+data class PermissionsSummary(
+    val steps: List<PermissionStep>,
+    val status: PermissionStatus,
+    val decision: ConsentDecision,
+    /** Android bloquea la accesibilidad por ajustes restringidos: mostrar los pasos (RF-1.6). */
+    val restricted: Boolean,
+    val onReview: () -> Unit,
+    val onOpenAppSettings: () -> Unit,
+)
 
 /** Lo que la pantalla necesita del grabador de depuración. */
 data class RecorderUi(
@@ -139,6 +158,47 @@ private fun AccessibilityCard(
             } else {
                 Text(stringResource(R.string.home_accessibility_missing), color = MaterialTheme.colorScheme.onSurface)
                 OutlinedButton(onClick = onOpenAccessibility) { Text(stringResource(R.string.home_open_accessibility)) }
+            }
+        }
+    }
+}
+
+/** Permisos con su estado, que se actualiza al volver de Ajustes (RF-1.1, RF-1.3), y los pasos si Android los bloquea. */
+@Composable
+private fun PermissionsCard(summary: PermissionsSummary) {
+    Card(modifier = Modifier.fillMaxWidth()) {
+        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Text(stringResource(R.string.home_permissions_title), style = MaterialTheme.typography.titleMedium)
+            summary.steps.forEach { step ->
+                val (name, done) =
+                    when (step) {
+                        PermissionStep.CAMERA -> R.string.perm_camera_short to summary.status.camera
+                        PermissionStep.NOTIFICATIONS -> R.string.perm_notifications_short to summary.status.notifications
+                        PermissionStep.ACCESSIBILITY -> R.string.perm_accessibility_short to summary.status.accessibility
+                    }
+                val declined = step == PermissionStep.ACCESSIBILITY && !done && summary.decision == ConsentDecision.DECLINED
+                Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
+                    Text(stringResource(name), modifier = Modifier.weight(1f))
+                    Text(
+                        stringResource(
+                            when {
+                                done -> R.string.perm_state_done
+                                declined -> R.string.perm_state_declined
+                                else -> R.string.perm_state_pending
+                            },
+                        ),
+                        color = if (done) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+            }
+            val allDone = summary.status.camera && summary.status.notifications && summary.status.accessibility
+            if (!allDone) {
+                OutlinedButton(onClick = summary.onReview) { Text(stringResource(R.string.home_permissions_review)) }
+            }
+            if (summary.restricted) {
+                Text(stringResource(R.string.home_restricted_title), style = MaterialTheme.typography.titleSmall, color = ManitoAmber)
+                Text(stringResource(R.string.home_restricted_text), color = MaterialTheme.colorScheme.onSurfaceVariant)
+                OutlinedButton(onClick = summary.onOpenAppSettings) { Text(stringResource(R.string.perm_open_app_settings)) }
             }
         }
     }

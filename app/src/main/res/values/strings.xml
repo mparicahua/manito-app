@@ -64,7 +64,7 @@
   <string name="gate_disarmed">Desarmados</string>
   <string name="gate_paused">En pausa</string>
 
-  <string name="accessibility_description">Manito desliza la pantalla cuando mueves la mano abierta hacia arriba o hacia abajo frente a la cámara. No lee el contenido de la pantalla ni recopila datos.</string>
+  <string name="accessibility_description">Manito convierte tus gestos frente a la cámara en acciones en otras apps: scroll con el índice arriba o la paz, clic con el cursor y captura con el gesto OK. No lee el contenido de la pantalla, no guarda nada y no envía datos.</string>
 
   <!-- Esfera flotante (RF-2) -->
   <string name="sphere_off">Esfera de Manito: visión apagada. Toca para abrir el menú.</string>
@@ -95,4 +95,46 @@
   <string name="home_tile_text">Baja el menú rápido (donde están el Wi-Fi y el Bluetooth) y toca Manito para encender o apagar la visión.</string>
   <string name="home_tile_add">Añadir al menú rápido</string>
   <string name="home_tile_manual">Para añadirlo: baja el menú rápido, toca el lápiz o Editar y arrastra Manito a tus botones.</string>
+
+  <!-- Recorrido de permisos y consentimiento (RF-1, RF-14, Fase 4) -->
+  <string name="perm_step_label">Paso %1$d de %2$d</string>
+  <string name="perm_complete">Permisos completos</string>
+  <string name="perm_close">Cerrar</string>
+  <string name="perm_camera_short">Cámara</string>
+  <string name="perm_camera_title">Deja que Manito vea tu mano</string>
+  <string name="perm_camera_why">Manito usa la cámara frontal para reconocer tus gestos. Solo mira cuando enciendes la visión, desde la app, la esfera o el menú rápido.</string>
+  <string name="perm_camera_how">Las imágenes se analizan en el teléfono y no se guardan ni se envían. Manito ni siquiera tiene permiso de internet.</string>
+  <string name="perm_camera_blocked">Android ya no muestra el aviso de la cámara porque se negó antes. Puedes darla en Ajustes, en Permisos.</string>
+  <string name="perm_camera_cta">Permitir la cámara</string>
+  <string name="perm_notifications_short">Notificaciones</string>
+  <string name="perm_notifications_title">Avisos mientras Manito mira</string>
+  <string name="perm_notifications_why">Mientras la visión está encendida, Manito muestra una notificación con su estado y el botón para apagarla. Así siempre sabes cuándo usa la cámara.</string>
+  <string name="perm_notifications_cta">Permitir notificaciones</string>
+  <string name="perm_accessibility_short">Accesibilidad</string>
+  <string name="perm_accessibility_title">Deja que tus gestos muevan la pantalla</string>
+  <string name="perm_accessibility_allows_title">Qué permite</string>
+  <string name="perm_accessibility_allows">Que Manito haga toques, desplazamientos y capturas de pantalla en otras apps cuando tú haces un gesto frente a la cámara.</string>
+  <string name="perm_accessibility_never_title">Qué no hace</string>
+  <string name="perm_accessibility_never">No lee lo que hay en tu pantalla, no guarda lo que haces y no envía ningún dato. Manito no tiene acceso a internet.</string>
+  <string name="perm_accessibility_for_title">Para qué se usa</string>
+  <string name="perm_accessibility_for">Solo para ejecutar tus gestos: el scroll, el clic del cursor y la captura. Sin este permiso Manito ve tu mano pero no puede actuar en otras apps.</string>
+  <string name="perm_accessibility_how">En Ajustes, entra a Accesibilidad → Apps instaladas (o Apps descargadas), toca Manito y actívalo.</string>
+  <string name="perm_restricted_hint">Si Android dice que es un ajuste restringido: Ajustes → Apps → Manito → ⋮ (arriba a la derecha) → Permitir ajustes restringidos, y vuelve a activarlo.</string>
+  <string name="perm_accessibility_accept">Acepto, ir a Ajustes</string>
+  <string name="perm_not_now">Ahora no</string>
+  <string name="perm_opens_settings">Se abrirán los ajustes de Android</string>
+  <string name="perm_open_app_settings">Abrir ajustes de Manito</string>
+  <string name="perm_state_done">Listo</string>
+  <string name="perm_state_pending">Pendiente</string>
+  <string name="perm_state_declined">No aceptada</string>
+  <string name="perm_done_title">Todo listo</string>
+  <string name="perm_done_text">Ya puedes usar la esfera y el menú rápido. Antes, prueba los gestos en Probar gestos.</string>
+  <string name="perm_done_partial_title">Listo, sin accesibilidad</string>
+  <string name="perm_done_partial_text">Manito puede ver tu mano, pero sin accesibilidad los gestos no mueven otras apps. Puedes activarla cuando quieras desde Inicio.</string>
+  <string name="perm_try_gestures">Probar los gestos</string>
+  <string name="perm_go_home">Ir al inicio</string>
+  <string name="home_permissions_title">Permisos</string>
+  <string name="home_permissions_review">Revisar permisos</string>
+  <string name="home_restricted_title">Android bloquea la accesibilidad</string>
+  <string name="home_restricted_text">Como Manito se instaló desde un archivo, Android 13 o más pide permitir los ajustes restringidos:\n1. Toca Abrir ajustes de Manito.\n2. Toca ⋮ arriba a la derecha y luego Permitir ajustes restringidos.\n3. Vuelve y activa Manito en Accesibilidad.</string>
 </resources>

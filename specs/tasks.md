@@ -101,13 +101,13 @@ Código:
 ## Fase 4 — Permisos, consentimiento e Inicio
 
 Pruebas primero:
-- [ ] **T4.1** Pruebas del modelo de estado de permisos y de la decisión de consentimiento guardada (aceptó / "Ahora no" / volver a mostrar). — **[Claude]** (RF-1, RF-14)
+- [x] **T4.1** (`PermissionsTest`, `RestrictedSettingsTest`) Pruebas del modelo de estado de permisos y de la decisión de consentimiento guardada (aceptó / "Ahora no" / volver a mostrar). — **[Claude]** (RF-1, RF-14)
 
 Código:
-- [ ] **T4.2** Pantalla de Inicio con estado de visión, botón "Mostrar esfera" y lista de permisos que se actualiza al volver de Ajustes. — **[Mharco]** (RF-1)
-- [ ] **T4.3** Pantalla previa a la cámara (las imágenes no salen del teléfono) y diálogo de cámara; luego notificaciones (Android 13+). — **[Mharco]** (RF-14.5)
-- [ ] **T4.4** Pantalla de consentimiento de Accesibilidad dedicada, con "Acepto, ir a Ajustes" y "Ahora no"; sin aceptar no se abre Ajustes. — **[Mharco]** prueba ambos caminos. (RF-14, RNF-14)
-- [ ] **T4.5** Detección de "ajustes restringidos" y pantalla con los pasos para permitirlos. — **[Mharco]** prueba instalando el APK del CI desde un archivo. (RF-1.6)
+- [ ] **T4.2** Pantalla de Inicio con estado de visión, botón "Mostrar esfera" y lista de permisos (sin "Mostrar sobre otras apps", que ya no se usa) que se actualiza al volver de Ajustes. — **[Mharco]** (RF-1) — Código listo; falta probarlo en la tablet.
+- [ ] **T4.3** Pantalla previa a la cámara (las imágenes no salen del teléfono) y diálogo de cámara; luego notificaciones (Android 13+). — **[Mharco]** (RF-14.5) — Código listo; falta probarlo en la tablet.
+- [ ] **T4.4** Pantalla de consentimiento de Accesibilidad dedicada, con "Acepto, ir a Ajustes" y "Ahora no"; sin aceptar no se abre Ajustes. — **[Mharco]** prueba ambos caminos. (RF-14, RNF-14) — Código listo; falta probarlo en la tablet.
+- [ ] **T4.5** Detección de "ajustes restringidos" y pantalla con los pasos para permitirlos. — **[Mharco]** prueba instalando el APK del CI desde un archivo. (RF-1.6) — Código listo; falta probarlo en la tablet.
 
 **Hito: MVP.** Instalar, dar permisos con explicación, encender con esfera o menú rápido, armar con la mano abierta, scroll y pausa.
 
