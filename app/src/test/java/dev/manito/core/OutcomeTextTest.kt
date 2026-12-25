@@ -1,0 +1,82 @@
+package dev.manito.core
+
+import dev.manito.gestures.Direction
+import dev.manito.gestures.GestureEvent
+import dev.manito.gestures.GestureOutcome
+import dev.manito.gestures.ScrollRejection
+import org.assertj.core.api.Assertions.assertThat
+import org.junit.jupiter.api.Test
+
+class OutcomeTextTest {
+    private fun rejected(
+        reason: ScrollRejection.Reason,
+        distance: Float = 0.4f,
+        angle: Float = 5f,
+    ) = GestureOutcome.Rejected(ScrollRejection(reason, distance, angle, 0))
+
+    @Test
+    fun `un scroll aceptado dice sí y la dirección`() {
+        val text = OutcomeText.describe(GestureOutcome.Accepted(GestureEvent.Scroll(Direction.UP, 2f), 0))
+
+        assertThat(text).startsWith("Sí").contains("arriba")
+    }
+
+    @Test
+    fun `en práctica aclara que la pantalla no se mueve`() {
+        val text = OutcomeText.describe(GestureOutcome.Accepted(GestureEvent.Scroll(Direction.DOWN, 2f), 0), practice = true)
+
+        assertThat(text).startsWith("Sí").contains("abajo").contains("práctica")
+    }
+
+    @Test
+    fun `un movimiento inclinado dice no y el ángulo`() {
+        val text = OutcomeText.describe(rejected(ScrollRejection.Reason.TOO_TILTED, angle = 72.4f))
+
+        assertThat(text).startsWith("No").contains("72°").contains("inclinado")
+    }
+
+    @Test
+    fun `un movimiento corto dice no y cuánto fue`() {
+        val text = OutcomeText.describe(rejected(ScrollRejection.Reason.TOO_SHORT, distance = 0.42f))
+
+        assertThat(text).startsWith("No").contains("corto").contains("0,4")
+    }
+
+    @Test
+    fun `un movimiento lento dice no`() {
+        assertThat(OutcomeText.describe(rejected(ScrollRejection.Reason.TOO_SLOW))).startsWith("No").contains("lento")
+    }
+
+    @Test
+    fun `bloqueado por estar desarmado explica cómo armar`() {
+        val text =
+            OutcomeText.describe(
+                GestureOutcome.Blocked(GestureEvent.Scroll(Direction.UP, 2f), GestureOutcome.BlockReason.DISARMED, 0),
+            )
+
+        assertThat(text).contains("desarmado").contains("mano abierta")
+    }
+
+    @Test
+    fun `bloqueado por la pausa explica cómo seguir`() {
+        val text =
+            OutcomeText.describe(
+                GestureOutcome.Blocked(GestureEvent.Scroll(Direction.UP, 2f), GestureOutcome.BlockReason.PAUSED, 0),
+            )
+
+        assertThat(text).contains("pausa").contains("puño")
+    }
+
+    @Test
+    fun `armar, desarmar y pausar tienen su frase`() {
+        assertThat(OutcomeText.describe(GestureOutcome.Accepted(GestureEvent.Armed, 0))).contains("armados")
+        assertThat(OutcomeText.describe(GestureOutcome.Accepted(GestureEvent.Disarmed, 0))).contains("desarmados")
+        assertThat(OutcomeText.describe(GestureOutcome.Accepted(GestureEvent.TogglePause, 0))).contains("puño")
+    }
+
+    @Test
+    fun `el resultado del deslizamiento en la pantalla`() {
+        assertThat(OutcomeText.dispatched(true)).contains("enviado")
+        assertThat(OutcomeText.dispatched(false)).contains("no hizo")
+    }
+}

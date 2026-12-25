@@ -3,6 +3,7 @@ package dev.manito.core
 import dev.manito.gestures.Direction
 import dev.manito.gestures.EngineConfig
 import dev.manito.gestures.GestureEngine
+import dev.manito.gestures.EngineDiagnostics
 import dev.manito.gestures.GestureEvent
 import dev.manito.gestures.model.HandFrame
 import kotlinx.coroutines.CoroutineScope
@@ -30,6 +31,8 @@ class ManitoController(
     private val autoOffMinutes: Int? = 2,
     /** Scroll natural: la mano sube y el contenido sube, como arrastrar con el dedo (RF-4.2). */
     private val naturalScroll: Boolean = true,
+    /** Dónde escribir el registro (Logcat en la app). */
+    private val logger: (String) -> Unit = {},
 ) {
     private val mutableState = MutableStateFlow(ManitoState())
     val state: StateFlow<ManitoState> = mutableState.asStateFlow()
@@ -120,6 +123,21 @@ class ManitoController(
             mutableState.update { it.copy(accessibilityReady = actions != null) }
         }
 
+    /** Lo que el motor ve y qué pasó con el último movimiento, para la pantalla de práctica. */
+    val diagnostics: StateFlow<EngineDiagnostics> get() = TODO("práctica")
+
+    /** El último fotograma de la mano, para dibujar los puntos en la pantalla de práctica. */
+    val lastFrame: StateFlow<HandFrame?> get() = TODO("práctica")
+
+    /** Registro de lo que pasó, el más reciente primero (máximo [LOG_SIZE] líneas). */
+    val log: StateFlow<List<LogEntry>> get() = TODO("práctica")
+
+    /** En modo práctica se reconocen los gestos pero no se ejecutan acciones (design.md §10, modo Probar). */
+    fun setPracticeMode(enabled: Boolean): Unit = TODO("práctica")
+
+    /** El servicio de accesibilidad cuenta si Android hizo el deslizamiento o lo canceló. */
+    fun onScrollDispatched(success: Boolean): Unit = TODO("práctica")
+
     /** Escucha cada fotograma que llega mientras la visión está encendida (para el grabador de depuración). */
     fun setFrameListener(listener: ((HandFrame) -> Unit)?) =
         synchronized(lock) {
@@ -161,3 +179,11 @@ class ManitoController(
             }
     }
 }
+
+/** Una línea del registro de la pantalla de práctica. */
+data class LogEntry(
+    val timestampMs: Long,
+    val text: String,
+)
+
+const val LOG_SIZE = 10

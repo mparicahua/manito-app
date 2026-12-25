@@ -359,6 +359,89 @@ class ManitoControllerTest {
             assertThat(seen).hasSize(5)
         }
 
+    @Test
+    fun `en modo práctica el scroll se reconoce pero no llega a la pantalla`() =
+        runTest {
+            val c = controller()
+            c.registerActions(actions)
+            c.setPracticeMode(true)
+            c.turnOn()
+
+            feed(c, 300, y = 0.6f)
+            feed(c, 264, y = 0.6f, toY = 0.44f)
+
+            assertThat(scrolls).isEmpty()
+            assertThat(c.log.value.first().text).startsWith("Sí").contains("práctica")
+        }
+
+    @Test
+    fun `al salir del modo práctica el scroll vuelve a llegar a la pantalla`() =
+        runTest {
+            val c = controller()
+            c.registerActions(actions)
+            c.setPracticeMode(true)
+            c.setPracticeMode(false)
+            c.turnOn()
+
+            feed(c, 300, y = 0.6f)
+            feed(c, 264, y = 0.6f, toY = 0.44f)
+
+            assertThat(scrolls).hasSize(1)
+        }
+
+    @Test
+    fun `el registro cuenta por qué un movimiento no contó y lo escribe en el logger`() =
+        runTest {
+            val lines = mutableListOf<String>()
+            val c = ManitoController(backgroundScope, { testScheduler.currentTime }, EngineConfig(requireActivationPose = false), logger = { lines += it })
+            c.turnOn()
+
+            feed(c, 300, y = 0.6f)
+            feed(c, 132, y = 0.6f, toY = 0.52f)
+            feed(c, 400, y = 0.52f)
+
+            assertThat(c.log.value.first().text).startsWith("No").contains("corto")
+            assertThat(lines.last()).contains("corto")
+        }
+
+    @Test
+    fun `el registro cuenta cuando se arma y cuando un scroll llega bloqueado`() =
+        runTest {
+            val c = controller(engineConfig = EngineConfig())
+            c.turnOn()
+
+            feed(c, 300, y = 0.6f)
+            feed(c, 264, y = 0.6f, toY = 0.44f)
+            assertThat(c.log.value.first().text).contains("desarmado")
+
+            feed(c, 1_200, y = 0.44f)
+            assertThat(c.log.value.first().text).contains("armados")
+        }
+
+    @Test
+    fun `el registro guarda como máximo 10 líneas, la más reciente primero`() =
+        runTest {
+            val c = controller()
+            c.turnOn()
+
+            repeat(15) { c.onScrollDispatched(it % 2 == 0) }
+
+            assertThat(c.log.value).hasSize(10)
+            assertThat(c.log.value.first().text).contains("enviado")
+        }
+
+    @Test
+    fun `el diagnóstico y el último fotograma siguen a la mano`() =
+        runTest {
+            val c = controller()
+            c.turnOn()
+
+            feed(c, 132, y = 0.5f)
+
+            assertThat(c.diagnostics.value.handVisible).isTrue()
+            assertThat(c.lastFrame.value?.hands).hasSize(1)
+        }
+
     private companion object {
         val OPEN =
             listOf(
