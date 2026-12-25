@@ -28,10 +28,11 @@ class PoseScrollTest {
     @ParameterizedTest
     @EnumSource(Handedness::class)
     fun `el índice arriba sostenido sube la página y sigue mientras se sostiene`(handedness: Handedness) {
-        val events = engine.processAll(hand(Pose.POINTING, handedness).at(holdMs = 1_400))
+        val events = engine.processAll(hand(Pose.POINTING, handedness).at(holdMs = 2_400))
 
+        // A los 0,3 s, 1,3 s y 2,3 s: un deslizamiento largo por segundo, para que una app de videos pase uno a la vez.
         val scrolls = scrolls(events)
-        assertThat(scrolls).hasSizeBetween(3, 5)
+        assertThat(scrolls).hasSize(3)
         assertThat(scrolls).allSatisfy {
             assertThat(it.direction).isEqualTo(Direction.UP)
             assertThat(it.steady).isTrue()
@@ -152,16 +153,16 @@ class PoseScrollTest {
 
         assertThat(events).doesNotContain(GestureEvent.Disarmed)
         assertThat(engine.gateState).isEqualTo(ActivationGate.State.ARMED)
-        assertThat(scrolls(events).size).isGreaterThan(25)
+        assertThat(scrolls(events).size).isGreaterThanOrEqualTo(11)
     }
 
     @Test
     fun `entre un paso y el siguiente pasa el intervalo configurado, no más`() {
         val engine = GestureEngine(EngineConfig(requireActivationPose = false))
-        val frames = hand(Pose.POINTING, Handedness.RIGHT).at(holdMs = 3_000).all
+        val frames = hand(Pose.POINTING, Handedness.RIGHT).at(holdMs = 5_000).all
         val times = frames.filter { frame -> engine.process(frame).any { it is Scroll } }.map { it.timestampMs }
 
         val gaps = times.zipWithNext { a, b -> b - a }
-        assertThat(gaps).allMatch { it in 330L..420L }
+        assertThat(gaps).isNotEmpty().allMatch { it in 1_000L..1_070L }
     }
 }

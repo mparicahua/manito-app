@@ -116,13 +116,13 @@ class ManitoControllerTest {
     private fun TestScope.poseController() = controller(engineConfig = EngineConfig(requireActivationPose = false))
 
     @Test
-    fun `el índice arriba sostenido sube la página con pasos suaves seguidos`() =
+    fun `el índice arriba sostenido sube la página con un deslizamiento largo por segundo`() =
         runTest {
             val c = poseController()
             c.registerActions(actions)
             c.turnOn()
 
-            feedPose(c, 1_400, victory = false)
+            feedPose(c, 2_400, victory = false)
 
             assertThat(scrolls).hasSizeGreaterThanOrEqualTo(3)
             // Subir la página es deslizar el dedo hacia abajo.
@@ -144,13 +144,13 @@ class ManitoControllerTest {
         }
 
     @Test
-    fun `una serie de pasos deja una sola línea de sí y de enviado en el registro`() =
+    fun `una serie de deslizamientos deja una sola línea de sí y de enviado en el registro`() =
         runTest {
             val c = poseController()
             c.registerActions(actions)
             c.turnOn()
 
-            feedPose(c, 1_400, victory = false)
+            feedPose(c, 2_400, victory = false)
             repeat(scrolls.size) { c.onScrollDispatched(true) }
 
             val texts = c.log.value.map { it.text }
