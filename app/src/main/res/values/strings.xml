@@ -62,4 +62,34 @@
   <string name="gate_paused">En pausa</string>
 
   <string name="accessibility_description">Manito desliza la pantalla cuando mueves la mano abierta hacia arriba o hacia abajo frente a la cámara. No lee el contenido de la pantalla ni recopila datos.</string>
+
+  <!-- Esfera flotante (RF-2) -->
+  <string name="sphere_off">Esfera de Manito: visión apagada. Toca para abrir el menú.</string>
+  <string name="sphere_starting">Esfera de Manito: encendiendo la cámara.</string>
+  <string name="sphere_looking">Esfera de Manito: mirando, gestos desarmados.</string>
+  <string name="sphere_armed">Esfera de Manito: gestos armados.</string>
+  <string name="sphere_paused">Esfera de Manito: en pausa.</string>
+  <string name="sphere_gesture">Esfera de Manito: gesto reconocido.</string>
+  <string name="sphere_menu_turn_on">Encender visión</string>
+  <string name="sphere_menu_turn_off">Apagar visión</string>
+  <string name="sphere_menu_practice">Probar gestos</string>
+  <string name="sphere_menu_open_app">Abrir Manito</string>
+  <string name="sphere_menu_hide">Ocultar esfera</string>
+  <string name="sphere_hidden_toast">Esfera oculta. Puedes volver a mostrarla desde Manito.</string>
+  <string name="sphere_start_failed">No se pudo encender la visión desde la esfera. Prueba desde la notificación o la app.</string>
+  <string name="home_sphere_title">Esfera flotante</string>
+  <string name="home_sphere_text">Gris: visión apagada. Contorno turquesa: te mira, gestos desarmados. Turquesa con anillo: armada, con los segundos que quedan. Ámbar: en pausa. Al reconocer un gesto muestra su flecha o la cámara; si lo vio pero no estaba armada, sale gris con borde ámbar.</string>
+  <string name="home_sphere_show">Mostrar esfera</string>
+  <string name="home_sphere_hide">Ocultar esfera</string>
+  <string name="home_sphere_needs_accessibility">La esfera aparece cuando la accesibilidad de Manito está activada.</string>
+
+  <!-- Botón del menú rápido (RF-13) -->
+  <string name="tile_label">Manito</string>
+  <string name="tile_on">Visión encendida</string>
+  <string name="tile_off">Visión apagada</string>
+  <string name="tile_no_camera">Falta permiso de cámara</string>
+  <string name="home_tile_title">Botón del menú rápido</string>
+  <string name="home_tile_text">Baja el menú rápido (donde están el Wi-Fi y el Bluetooth) y toca Manito para encender o apagar la visión.</string>
+  <string name="home_tile_add">Añadir al menú rápido</string>
+  <string name="home_tile_manual">Para añadirlo: baja el menú rápido, toca el lápiz o Editar y arrastra Manito a tus botones.</string>
 </resources>

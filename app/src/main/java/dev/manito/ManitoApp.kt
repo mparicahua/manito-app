@@ -5,10 +5,15 @@ import android.os.SystemClock
 import android.util.Log
 import dev.manito.core.ManitoController
 import dev.manito.gestures.EngineConfig
+import dev.manito.overlay.SpherePrefs
+import dev.manito.tile.ManitoTileService
 import dev.manito.vision.LandmarkRecorder
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.launch
 
 /** Aplicación de Manito con su contenedor de dependencias manual (design.md §1). */
 class ManitoApp : Application() {
@@ -41,4 +46,14 @@ class AppContainer(
         )
 
     val recorder = LandmarkRecorder(app, controller, scope)
+
+    val spherePrefs = SpherePrefs(app)
+
+    init {
+        // El botón del menú rápido refleja la visión aunque la cambie la esfera, la notificación o el apagado
+        // automático (RF-13.4).
+        scope.launch {
+            controller.state.map { it.vision }.distinctUntilChanged().collect { ManitoTileService.requestUpdate(app) }
+        }
+    }
 }

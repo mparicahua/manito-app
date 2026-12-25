@@ -17,6 +17,9 @@ local.properties
 # Signing
 *.jks
 *.keystore
+# Llave de depuración del proyecto (contraseña pública "android"): así cada APK del CI tiene la misma firma
+# y se instala encima del anterior. No sirve para publicar.
+!app/debug.keystore
 
 # Kotlin
 .kotlin/

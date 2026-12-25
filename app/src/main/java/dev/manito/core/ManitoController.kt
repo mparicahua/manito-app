@@ -26,7 +26,7 @@ import kotlinx.coroutines.launch
 class ManitoController(
     private val scope: CoroutineScope,
     private val now: () -> Long,
-    private val engineConfig: EngineConfig = EngineConfig(),
+    val engineConfig: EngineConfig = EngineConfig(),
     /** Minutos sin mano antes de apagar la visión; `null` = nunca (RF-3, design.md §9). */
     private val autoOffMinutes: Int? = 2,
     /** Scroll natural: la mano sube y el contenido sube, como arrastrar con el dedo (RF-4.2). */

@@ -30,13 +30,40 @@
       </intent-filter>
     </activity>
 
+    <!-- Pantalla transparente que enciende la visión desde la esfera o el menú rápido (design.md §6). -->
+    <activity
+      android:name=".ui.VisionStarterActivity"
+      android:excludeFromRecents="true"
+      android:exported="false"
+      android:noHistory="true"
+      android:taskAffinity=""
+      android:theme="@style/Theme.Manito.Transparent" />
+
+    <!-- Botón "Manito" del menú rápido, en modo activo (RF-13, design.md §6.1). -->
+    <service
+      android:name=".tile.ManitoTileService"
+      android:exported="true"
+      android:icon="@drawable/ic_stat_hand"
+      android:label="@string/tile_label"
+      android:permission="android.permission.BIND_QUICK_SETTINGS_TILE">
+      <intent-filter>
+        <action android:name="android.service.quicksettings.action.QS_TILE" />
+      </intent-filter>
+      <meta-data
+        android:name="android.service.quicksettings.ACTIVE_TILE"
+        android:value="true" />
+      <meta-data
+        android:name="android.service.quicksettings.TOGGLEABLE_TILE"
+        android:value="true" />
+    </service>
+
     <!-- Servicio en primer plano que usa la cámara con la app en segundo plano (design.md §6, RF-3). -->
     <service
       android:name=".vision.VisionService"
       android:exported="false"
       android:foregroundServiceType="camera" />
 
-    <!-- Hace el scroll en otras apps (design.md §7). No lee el contenido de la pantalla. -->
+    <!-- Hace el scroll en otras apps y muestra la esfera (design.md §7). No lee el contenido de la pantalla. -->
     <service
       android:name=".actions.ManitoAccessibilityService"
       android:exported="false"

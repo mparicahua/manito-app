@@ -21,7 +21,21 @@ android {
         versionName = "0.2.0"
     }
 
+    // Llave de depuración fija del proyecto: el CI firma cada APK igual y se instala encima del anterior sin
+    // desinstalar (no hay que volver a activar la accesibilidad). Contraseña pública; no sirve para publicar.
+    signingConfigs {
+        getByName("debug") {
+            storeFile = file("debug.keystore")
+            storePassword = "android"
+            keyAlias = "androiddebugkey"
+            keyPassword = "android"
+        }
+    }
+
     buildTypes {
+        debug {
+            signingConfig = signingConfigs.getByName("debug")
+        }
         release {
             isMinifyEnabled = false
         }

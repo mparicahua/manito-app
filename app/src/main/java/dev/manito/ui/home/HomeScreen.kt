@@ -46,6 +46,10 @@ fun HomeScreen(
     onOpenAccessibility: () -> Unit,
     onPractice: () -> Unit,
     modifier: Modifier = Modifier,
+    sphereVisible: Boolean = true,
+    onSphereVisible: (Boolean) -> Unit = {},
+    /** `null` antes de Android 13: entonces se explica cómo añadir el botón a mano. */
+    onAddTile: (() -> Unit)? = null,
     recorder: RecorderUi? = null,
 ) {
     Surface(modifier = modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
@@ -66,6 +70,8 @@ fun HomeScreen(
             VisionCard(state, cameraDenied, onTurnOn, onTurnOff)
             Button(onClick = onPractice, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.home_practice)) }
             AccessibilityCard(state.accessibilityReady, onOpenAccessibility)
+            SphereCard(sphereVisible, state.accessibilityReady, onSphereVisible)
+            TileCard(onAddTile)
             recorder?.let { RecorderCard(it, visionOn = state.vision == VisionState.ACTIVE || state.vision == VisionState.PAUSED) }
         }
     }
@@ -133,6 +139,43 @@ private fun AccessibilityCard(
             } else {
                 Text(stringResource(R.string.home_accessibility_missing), color = MaterialTheme.colorScheme.onSurface)
                 OutlinedButton(onClick = onOpenAccessibility) { Text(stringResource(R.string.home_open_accessibility)) }
+            }
+        }
+    }
+}
+
+@Composable
+private fun SphereCard(
+    visible: Boolean,
+    accessibilityReady: Boolean,
+    onVisible: (Boolean) -> Unit,
+) {
+    Card(modifier = Modifier.fillMaxWidth()) {
+        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Text(stringResource(R.string.home_sphere_title), style = MaterialTheme.typography.titleMedium)
+            Text(stringResource(R.string.home_sphere_text), color = MaterialTheme.colorScheme.onSurfaceVariant)
+            if (!accessibilityReady) {
+                Text(stringResource(R.string.home_sphere_needs_accessibility), color = MaterialTheme.colorScheme.onSurface)
+            }
+            if (visible) {
+                OutlinedButton(onClick = { onVisible(false) }) { Text(stringResource(R.string.home_sphere_hide)) }
+            } else {
+                Button(onClick = { onVisible(true) }) { Text(stringResource(R.string.home_sphere_show)) }
+            }
+        }
+    }
+}
+
+@Composable
+private fun TileCard(onAddTile: (() -> Unit)?) {
+    Card(modifier = Modifier.fillMaxWidth()) {
+        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Text(stringResource(R.string.home_tile_title), style = MaterialTheme.typography.titleMedium)
+            Text(stringResource(R.string.home_tile_text), color = MaterialTheme.colorScheme.onSurfaceVariant)
+            if (onAddTile != null) {
+                OutlinedButton(onClick = onAddTile) { Text(stringResource(R.string.home_tile_add)) }
+            } else {
+                Text(stringResource(R.string.home_tile_manual), color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         }
     }
