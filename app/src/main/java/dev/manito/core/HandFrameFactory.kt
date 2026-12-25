@@ -1,6 +1,12 @@
 package dev.manito.core
 
+import dev.manito.gestures.model.CannedGesture
+import dev.manito.gestures.model.CannedGestureType
+import dev.manito.gestures.model.Hand
 import dev.manito.gestures.model.HandFrame
+import dev.manito.gestures.model.HandLandmark
+import dev.manito.gestures.model.Handedness
+import dev.manito.gestures.model.Landmark
 
 /** Una mano tal como la entrega MediaPipe, sin tipos de MediaPipe (así se prueba en la JVM). */
 data class RawHand(
@@ -29,5 +35,37 @@ class HandFrameFactory(
     fun create(
         timestampMs: Long,
         hands: List<RawHand>,
-    ): HandFrame = TODO("T2.5: implementar después de las pruebas")
+    ): HandFrame = HandFrame(timestampMs, hands.mapNotNull(::toHand))
+
+    private fun toHand(raw: RawHand): Hand? {
+        if (raw.points.size != HandLandmark.COUNT) return null
+        val landmarks =
+            raw.points.map { (x, y, z) ->
+                val point = mapper.toUserView(x, y)
+                Landmark(point.x, point.y, z)
+            }
+        val reported = if (raw.handednessLabel.equals("Left", ignoreCase = true)) Handedness.LEFT else Handedness.RIGHT
+        val handedness =
+            when {
+                !swapHandedness -> reported
+                reported == Handedness.LEFT -> Handedness.RIGHT
+                else -> Handedness.LEFT
+            }
+        val gesture = raw.gestureName?.let(GESTURES::get)?.let { CannedGesture(it, raw.gestureScore) }
+        return Hand(landmarks, handedness, raw.handednessScore, gesture)
+    }
+
+    private companion object {
+        val GESTURES =
+            mapOf(
+                "None" to CannedGestureType.NONE,
+                "Closed_Fist" to CannedGestureType.CLOSED_FIST,
+                "Open_Palm" to CannedGestureType.OPEN_PALM,
+                "Pointing_Up" to CannedGestureType.POINTING_UP,
+                "Thumb_Down" to CannedGestureType.THUMB_DOWN,
+                "Thumb_Up" to CannedGestureType.THUMB_UP,
+                "Victory" to CannedGestureType.VICTORY,
+                "ILoveYou" to CannedGestureType.I_LOVE_YOU,
+            )
+    }
 }

@@ -50,13 +50,12 @@ class CoordinateMapperTest {
     }
 
     @Test
-    fun `con la cámara frontal en vertical la mano que sube en la vista del usuario baja su y`() {
-        // En un teléfono en vertical la cámara frontal suele dar imágenes giradas 270°.
+    fun `con rotación de 270 grados la x de la imagen pasa a ser la altura en la vista del usuario`() {
+        // Así llegan las imágenes de la cámara frontal en muchos teléfonos en vertical: la mano que sube en la vista
+        // del usuario (y menor) es la que avanza en x en la imagen de la cámara.
         val mapper = CoordinateMapper(270, mirrored = true)
-        val lower = mapper.toUserView(0.6f, 0.5f)
-        val higher = mapper.toUserView(0.4f, 0.5f)
 
-        assertThat(higher.y).isLessThan(lower.y)
+        assertThat(mapper.toUserView(0.6f, 0.5f).y).isLessThan(mapper.toUserView(0.4f, 0.5f).y)
     }
 
     @Test

@@ -29,20 +29,40 @@ class CoordinateMapper(
     val mirrored: Boolean,
     val activeZone: ClosedFloatingPointRange<Float> = DEFAULT_ACTIVE_ZONE,
 ) {
+    init {
+        require(rotationDegrees in VALID_ROTATIONS) { "Rotación no válida: $rotationDegrees (debe ser 0, 90, 180 o 270)" }
+        require(activeZone.endInclusive > activeZone.start) { "La zona activa no puede estar vacía" }
+    }
+
     /** De la imagen tal como sale de la cámara a la vista del usuario (derecha y, si corresponde, espejada). */
     fun toUserView(
         x: Float,
         y: Float,
-    ): NormalizedPoint = TODO("T2.1: implementar después de las pruebas")
+    ): NormalizedPoint {
+        val (rx, ry) =
+            when (rotationDegrees) {
+                90 -> (1f - y) to x
+                180 -> (1f - x) to (1f - y)
+                270 -> y to (1f - x)
+                else -> x to y
+            }
+        return NormalizedPoint(if (mirrored) 1f - rx else rx, ry)
+    }
 
     /** De la vista del usuario a píxeles de una pantalla de [widthPx] × [heightPx], usando la zona activa. */
     fun toScreen(
         point: NormalizedPoint,
         widthPx: Int,
         heightPx: Int,
-    ): ScreenPoint = TODO("T2.1: implementar después de las pruebas")
+    ): ScreenPoint {
+        val span = activeZone.endInclusive - activeZone.start
+        val nx = ((point.x - activeZone.start) / span).coerceIn(0f, 1f)
+        val ny = ((point.y - activeZone.start) / span).coerceIn(0f, 1f)
+        return ScreenPoint(nx * widthPx, ny * heightPx)
+    }
 
     companion object {
         val DEFAULT_ACTIVE_ZONE = 0.15f..0.85f
+        private val VALID_ROTATIONS = setOf(0, 90, 180, 270)
     }
 }

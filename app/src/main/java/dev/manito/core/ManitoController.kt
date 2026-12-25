@@ -1,16 +1,26 @@
 package dev.manito.core
 
+import dev.manito.gestures.Direction
 import dev.manito.gestures.EngineConfig
+import dev.manito.gestures.GestureEngine
+import dev.manito.gestures.GestureEvent
 import dev.manito.gestures.model.HandFrame
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
 
 /**
  * Estado global de Manito y sus órdenes (design.md §2, §6.3). Recibe los fotogramas de la mano, los pasa por el
  * motor de gestos y manda las acciones al servicio de accesibilidad.
  *
  * No usa nada de Android: el tiempo viene de [now] y los temporizadores corren en [scope], así la máquina de estados
- * se prueba con un reloj virtual (T2.2).
+ * se prueba con un reloj virtual (T2.2). Los fotogramas llegan desde el hilo de MediaPipe, así que los cambios de
+ * estado van sincronizados.
  */
 class ManitoController(
     private val scope: CoroutineScope,
@@ -21,29 +31,133 @@ class ManitoController(
     /** Scroll natural: la mano sube y el contenido sube, como arrastrar con el dedo (RF-4.2). */
     private val naturalScroll: Boolean = true,
 ) {
-    val state: StateFlow<ManitoState> get() = TODO("T2.2: implementar después de las pruebas")
+    private val mutableState = MutableStateFlow(ManitoState())
+    val state: StateFlow<ManitoState> = mutableState.asStateFlow()
+
+    private val lock = Any()
+    private var engine = GestureEngine(engineConfig)
+    private var actions: GestureActions? = null
+    private var frameListener: ((HandFrame) -> Unit)? = null
+    private var autoOffJob: Job? = null
+    private var lastHandAtMs = 0L
 
     /** El servicio de cámara empezó a encender la visión. */
-    fun onVisionStarting(): Unit = TODO("T2.2")
+    fun onVisionStarting() =
+        synchronized(lock) {
+            if (mutableState.value.vision == VisionState.OFF) {
+                mutableState.update { it.copy(vision = VisionState.STARTING, lastError = null) }
+            }
+        }
 
-    /** La cámara y MediaPipe están listos. */
-    fun onCameraReady(): Unit = TODO("T2.2")
+    /** La cámara y MediaPipe están listos: empieza una sesión de visión, desarmada (RF-16.1). */
+    fun onCameraReady() =
+        synchronized(lock) {
+            if (mutableState.value.vision != VisionState.STARTING) return@synchronized
+            engine = GestureEngine(engineConfig)
+            lastHandAtMs = now()
+            mutableState.update {
+                it.copy(
+                    vision = VisionState.ACTIVE,
+                    armed = !engineConfig.requireActivationPose,
+                    handDetected = false,
+                )
+            }
+            startAutoOff()
+        }
 
     /** Falló la cámara o MediaPipe. */
-    fun onCameraError(message: String): Unit = TODO("T2.2")
+    fun onCameraError(message: String) =
+        synchronized(lock) {
+            turnOff(OffReason.ERROR, message)
+        }
 
     /** Apaga la visión (el usuario, la notificación o el propio controlador). */
-    fun stopVision(reason: OffReason = OffReason.USER): Unit = TODO("T2.2")
+    fun stopVision(reason: OffReason = OffReason.USER) =
+        synchronized(lock) {
+            turnOff(reason, null)
+        }
 
     /** Se apagó la pantalla: la visión se apaga (RF-3). */
-    fun onScreenOff(): Unit = TODO("T2.2")
+    fun onScreenOff() = stopVision(OffReason.SCREEN_OFF)
 
     /** Un fotograma de la mano desde HandTracker. */
-    fun onHandFrame(frame: HandFrame): Unit = TODO("T2.2")
+    fun onHandFrame(frame: HandFrame) {
+        val pendingScroll: GestureEvent.Scroll?
+        val target: GestureActions?
+        synchronized(lock) {
+            val vision = mutableState.value.vision
+            if (vision != VisionState.ACTIVE && vision != VisionState.PAUSED) return
+            frameListener?.invoke(frame)
+            val hasHand = frame.hands.isNotEmpty()
+            if (hasHand) lastHandAtMs = now()
+            var scroll: GestureEvent.Scroll? = null
+            var next = mutableState.value.copy(handDetected = hasHand)
+            for (event in engine.process(frame)) {
+                next =
+                    when (event) {
+                        GestureEvent.Armed -> next.copy(armed = true)
+                        GestureEvent.Disarmed -> next.copy(armed = false)
+                        GestureEvent.TogglePause ->
+                            next.copy(vision = if (next.vision == VisionState.PAUSED) VisionState.ACTIVE else VisionState.PAUSED)
+                        is GestureEvent.Scroll -> {
+                            if (next.vision == VisionState.ACTIVE) scroll = event
+                            next
+                        }
+                    }
+            }
+            mutableState.value = next
+            pendingScroll = scroll
+            target = actions
+        }
+        // La acción se ejecuta fuera del bloqueo: el servicio de accesibilidad puede tardar.
+        pendingScroll?.let { target?.scroll(swipeUp = (it.direction == Direction.UP) == naturalScroll, magnitude = it.magnitude) }
+    }
 
     /** El servicio de accesibilidad se conecta (con sus acciones) o se desconecta (`null`). */
-    fun registerActions(actions: GestureActions?): Unit = TODO("T2.2")
+    fun registerActions(actions: GestureActions?) =
+        synchronized(lock) {
+            this.actions = actions
+            mutableState.update { it.copy(accessibilityReady = actions != null) }
+        }
 
     /** Escucha cada fotograma que llega mientras la visión está encendida (para el grabador de depuración). */
-    fun setFrameListener(listener: ((HandFrame) -> Unit)?): Unit = TODO("T2.7")
+    fun setFrameListener(listener: ((HandFrame) -> Unit)?) =
+        synchronized(lock) {
+            frameListener = listener
+        }
+
+    private fun turnOff(
+        reason: OffReason,
+        error: String?,
+    ) {
+        if (mutableState.value.vision == VisionState.OFF) return
+        autoOffJob?.cancel()
+        autoOffJob = null
+        mutableState.update {
+            it.copy(
+                vision = VisionState.OFF,
+                armed = false,
+                handDetected = false,
+                lastOffReason = reason,
+                lastError = error,
+            )
+        }
+    }
+
+    private fun startAutoOff() {
+        autoOffJob?.cancel()
+        val minutes = autoOffMinutes ?: return
+        val limitMs = minutes * 60_000L
+        autoOffJob =
+            scope.launch {
+                while (true) {
+                    val remaining = synchronized(lock) { limitMs - (now() - lastHandAtMs) }
+                    if (remaining <= 0) {
+                        stopVision(OffReason.NO_HAND)
+                        return@launch
+                    }
+                    delay(remaining)
+                }
+            }
+    }
 }

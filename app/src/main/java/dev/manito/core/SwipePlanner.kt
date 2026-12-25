@@ -23,5 +23,17 @@ object SwipePlanner {
         magnitude: Float,
         widthPx: Int,
         heightPx: Int,
-    ): Swipe = TODO("T2.6: implementar después de las pruebas")
+    ): Swipe {
+        val x = widthPx / 2f
+        val half = heightPx * LENGTH_FRACTION / 2f
+        val center = heightPx / 2f
+        val (startY, endY) = if (swipeUp) (center + half) to (center - half) else (center - half) to (center + half)
+        // Mano lenta (1,5 tamaños/s o menos) → 250 ms; mano rápida (5 o más) → 150 ms.
+        val speed = ((magnitude - SLOW_HAND) / (FAST_HAND - SLOW_HAND)).coerceIn(0f, 1f)
+        val duration = SLOW_MS - ((SLOW_MS - FAST_MS) * speed).toLong()
+        return Swipe(x, startY, x, endY, duration)
+    }
+
+    private const val SLOW_HAND = 1.5f
+    private const val FAST_HAND = 5f
 }
