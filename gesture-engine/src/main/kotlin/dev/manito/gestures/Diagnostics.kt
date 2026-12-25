@@ -61,4 +61,6 @@ data class EngineDiagnostics(
     val posture: Posture? = null,
     val gate: ActivationGate.State = ActivationGate.State.DISARMED,
     val lastOutcome: GestureOutcome? = null,
+    /** Hasta cuándo siguen armados los gestos, en el reloj de los fotogramas; `null` si no hay ventana (RF-16.5). */
+    val armedUntilMs: Long? = null,
 )
