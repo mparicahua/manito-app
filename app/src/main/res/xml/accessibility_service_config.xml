@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Manito solo inyecta gestos (scroll) cuando el usuario hace un gesto con la mano frente a la cámara.
+  No pide eventos de contenido ni lee lo que hay en la pantalla (design.md §7, §14).
+-->
+<accessibility-service xmlns:android="http://schemas.android.com/apk/res/android"
+  android:accessibilityEventTypes="typeAnnouncement"
+  android:accessibilityFeedbackType="feedbackGeneric"
+  android:canPerformGestures="true"
+  android:canRetrieveWindowContent="false"
+  android:description="@string/accessibility_description"
+  android:isAccessibilityTool="false"
+  android:notificationTimeout="1000" />

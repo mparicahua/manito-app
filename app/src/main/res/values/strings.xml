@@ -3,5 +3,35 @@
   <string name="app_name">Manito</string>
   <string name="home_title">Manito</string>
   <string name="home_subtitle">Controla tu Android con gestos de la mano.</string>
-  <string name="home_status_off">Visión apagada</string>
+
+  <string name="home_vision_off">Visión apagada</string>
+  <string name="home_vision_starting">Encendiendo la visión…</string>
+  <string name="home_vision_active">Visión encendida</string>
+  <string name="home_vision_paused">En pausa (cierra el puño 1 s para seguir)</string>
+  <string name="home_armed">Gestos armados</string>
+  <string name="home_disarmed">Desarmado: muestra la mano abierta quieta 1 s para armar</string>
+  <string name="home_hand_seen">Mano detectada</string>
+  <string name="home_hand_not_seen">No veo la mano</string>
+  <string name="home_last_error">Último error: %1$s</string>
+  <string name="home_turn_on">Encender visión</string>
+  <string name="home_turn_off">Apagar visión</string>
+  <string name="home_camera_denied">Manito necesita la cámara para ver tu mano. Las imágenes se analizan en el teléfono y no se guardan ni se envían.</string>
+
+  <string name="home_accessibility_ready">Accesibilidad activa: el scroll funciona en otras apps</string>
+  <string name="home_accessibility_missing">Para hacer scroll en otras apps, activa Manito en Ajustes de accesibilidad. Manito no lee tu pantalla: solo desliza cuando haces el gesto.</string>
+  <string name="home_open_accessibility">Abrir ajustes de accesibilidad</string>
+
+  <string name="recorder_title">Grabar gestos (solo depuración)</string>
+  <string name="recorder_label">Etiqueta</string>
+  <string name="recorder_record">Grabar 5 s</string>
+  <string name="recorder_recording">Grabando…</string>
+  <string name="recorder_saved">Guardado: %1$s</string>
+  <string name="recorder_needs_vision">Enciende la visión para grabar.</string>
+
+  <string name="notification_channel">Visión de Manito</string>
+  <string name="notification_title">Manito está mirando tu mano</string>
+  <string name="notification_text">La cámara analiza tu mano en el teléfono. Nada se guarda ni se envía.</string>
+  <string name="notification_turn_off">Apagar visión</string>
+
+  <string name="accessibility_description">Manito desliza la pantalla cuando mueves la mano abierta hacia arriba o hacia abajo frente a la cámara. No lee el contenido de la pantalla ni recopila datos.</string>
 </resources>

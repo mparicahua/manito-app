@@ -2,7 +2,17 @@
 <!-- Sin permiso INTERNET: las imágenes nunca salen del teléfono (RNF-1). -->
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
+  <uses-feature
+    android:name="android.hardware.camera.front"
+    android:required="false" />
+
+  <uses-permission android:name="android.permission.CAMERA" />
+  <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+  <uses-permission android:name="android.permission.FOREGROUND_SERVICE_CAMERA" />
+  <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+
   <application
+    android:name=".ManitoApp"
     android:allowBackup="false"
     android:label="@string/app_name"
     android:supportsRtl="true"
@@ -16,5 +26,25 @@
         <category android:name="android.intent.category.LAUNCHER" />
       </intent-filter>
     </activity>
+
+    <!-- Servicio en primer plano que usa la cámara con la app en segundo plano (design.md §6, RF-3). -->
+    <service
+      android:name=".vision.VisionService"
+      android:exported="false"
+      android:foregroundServiceType="camera" />
+
+    <!-- Hace el scroll en otras apps (design.md §7). No lee el contenido de la pantalla. -->
+    <service
+      android:name=".actions.ManitoAccessibilityService"
+      android:exported="false"
+      android:label="@string/app_name"
+      android:permission="android.permission.BIND_ACCESSIBILITY_SERVICE">
+      <intent-filter>
+        <action android:name="android.accessibilityservice.AccessibilityService" />
+      </intent-filter>
+      <meta-data
+        android:name="android.accessibilityservice"
+        android:resource="@xml/accessibility_service_config" />
+    </service>
   </application>
 </manifest>

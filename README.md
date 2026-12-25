@@ -6,7 +6,7 @@ Controla tu Android con gestos de la mano, usando la cámara. Hecho en Kotlin co
 
 Manito sirve para cuando no puedes o no quieres tocar la pantalla: manos sucias o mojadas mientras cocinas, o el celular lejos en un soporte. Enciendes la visión desde una esfera flotante o desde el menú rápido de Android, armas los gestos con la mano abierta, y luego desplazas, tocas, vuelves atrás o subes el volumen con la mano.
 
-**Estado:** fase 1 terminada. El motor de gestos reconoce el scroll, la pausa con el puño y la pose de activación, probado en la JVM con fotogramas sintéticos. La cámara llega en la fase 2.
+**Estado:** fase 2 en prueba. La app enciende la cámara desde un botón, MediaPipe ve la mano y el motor hace scroll en otras apps con el servicio de accesibilidad. Falta probarlo en el celular: [docs/pruebas-fase2.md](docs/pruebas-fase2.md).
 
 ## Ideas clave
 
@@ -118,7 +118,7 @@ flowchart LR
 
 | Módulo | Qué es |
 |--------|--------|
-| `app/` | Aplicación Android (Kotlin, Jetpack Compose). Por ahora, la pantalla de Inicio vacía con el tema de Manito. |
+| `app/` | Aplicación Android (Kotlin, Jetpack Compose): pantalla de Inicio, servicio de cámara (CameraX + MediaPipe), servicio de accesibilidad y grabador de gestos de depuración. Su lógica sin Android vive en `dev.manito.core` y se prueba en la JVM. |
 | `gesture-engine/` | Motor de gestos en Kotlin puro, sin Android: recibe los puntos de la mano y decide qué gesto es. Se desarrolla con TDD. |
 | `specs/` | Especificación: requisitos, diseño y plan de tareas. |
 
@@ -128,6 +128,7 @@ Requisitos: JDK 17 o superior. Para la app, Android Studio (o el SDK de Android 
 
 ```bash
 ./gradlew :gesture-engine:test         # pruebas del motor de gestos (no necesita Android)
+./gradlew :app:testDebugUnitTest       # pruebas de la lógica de la app (coordenadas, estados de la visión)
 ./gradlew koverVerify koverHtmlReport  # cobertura del motor (mínimo 80 %)
 ./gradlew ktlintCheck                  # estilo del código del motor
 ./gradlew assembleDebug                # APK de depuración en app/build/outputs/apk/debug/

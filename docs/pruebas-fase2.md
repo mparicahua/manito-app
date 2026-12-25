@@ -1,0 +1,94 @@
+# Probar la Fase 2 en el celular
+
+Guía para probar el prototipo del scroll en el POCO F5 Pro (o la tablet). Cubre las tareas **[Mharco]** de la
+Fase 2 en [specs/tasks.md](../specs/tasks.md): T2.3, T2.4, T2.5, T2.6, T2.7, T2.8 y T2.9.
+
+## 1. Instalar
+
+1. Abre el proyecto en Android Studio y deja que sincronice Gradle. La primera compilación descarga el modelo de
+   MediaPipe (`gesture_recognizer.task`, unos 8 MB) a `app/src/main/assets/`.
+2. Conecta el celular por USB con la depuración USB activada y pulsa **Run**.
+
+También puedes instalar el APK de depuración que deja el CI en cada run (artefacto `manito-debug-apk`). Ojo: si lo
+instalas desde un archivo, Android puede bloquear la accesibilidad hasta que permitas los "ajustes restringidos"
+(Ajustes → Apps → Manito → ⋮ → Permitir ajustes restringidos).
+
+## 2. Activar la accesibilidad (T2.6)
+
+1. En Manito, toca **Abrir ajustes de accesibilidad**.
+2. Busca Manito (en HyperOS suele estar en *Apps descargadas*) y actívalo.
+3. Vuelve a Manito: la tarjeta debe decir "Accesibilidad activa".
+
+## 3. Encender la visión (T2.3, T2.4, T2.5)
+
+1. Toca **Encender visión** y acepta la cámara y las notificaciones.
+2. Debe aparecer la notificación "Manito está mirando tu mano" y el indicador verde de cámara de Android.
+3. Pon la mano abierta frente a la cámara frontal: la pantalla dice "Mano detectada".
+4. Sal de la app (botón Inicio): la notificación y el indicador verde deben seguir. Esa es la prueba de T2.3.
+
+## 4. Scroll en Chrome (T2.6, primer demo)
+
+1. Abre una página larga en Chrome.
+2. **Arma los gestos:** mano abierta, quieta y de frente, durante 1 segundo. Desde ahí tienes 10 s para hacer un gesto, y cada gesto reinicia los 10 s.
+3. Mueve la mano abierta hacia arriba con decisión (más o menos lo que mide tu mano): la página sube. Hacia abajo: baja.
+4. Vuelve la mano a su sitio antes del siguiente scroll; la vuelta no cuenta como scroll contrario.
+5. **Pausa:** cierra el puño 1 s. Otro puño de 1 s reanuda.
+
+Si no hay scroll: revisa que la accesibilidad esté activa y que la app diga "Gestos armados".
+
+## 5. Mano derecha e izquierda (T2.5)
+
+Con el celular conectado, abre **Logcat** en Android Studio y filtra por la etiqueta `Manito`. Cada segundo aparece una
+línea como:
+
+```
+fps=14.8 latencia=42ms rotación=270 mano=RIGHT (0.97)
+```
+
+Pon la mano **derecha**: debe decir `mano=RIGHT`. Pon la **izquierda**: `mano=LEFT`. Si salen al revés, avísame y se
+cambia `swapHandedness` en `HandFrameFactory`.
+
+## 6. Grabar gestos para las pruebas (T2.7)
+
+En la compilación de depuración aparece la tarjeta **Grabar gestos**.
+
+1. Enciende la visión.
+2. Escribe la etiqueta y toca **Grabar 5 s**. Haz el gesto una vez dentro de esos 5 s.
+3. Graba al menos esto, la mitad con cada mano:
+
+| Etiqueta | Cuántas | Qué hacer |
+|----------|---------|-----------|
+| `armar` | 5 | mano abierta quieta 2 s |
+| `scroll_arriba` | 10 | un scroll hacia arriba |
+| `scroll_abajo` | 10 | un scroll hacia abajo |
+| `puño` | 5 | puño cerrado 2 s |
+| `mano_libre` | 5 | mover la mano sin intención (rascarte, tomar el vaso…) |
+
+4. Los archivos quedan en `Android/data/dev.manito/files/grabaciones/`. En Android Studio: **Device Explorer** →
+   esa carpeta → clic derecho → **Save As**.
+5. Cópialos a `gesture-engine/src/test/resources/fixtures/` y súbelos al repo (o pásamelos y los integro). La
+   prueba `FixturesTest` los recorre solos según su nombre.
+
+## 7. Medir (T2.8)
+
+- **fps y latencia:** de las líneas de Logcat de arriba.
+- **Batería:** anota el porcentaje, deja la visión encendida 10 minutos con la mano a la vista de vez en cuando y
+  anota cuánto bajó.
+- **Latencia gesto → acción:** a ojo o con un video en cámara lenta, cuánto tarda la página en moverse.
+
+Pásame los números y los escribo en RNF-2 y RNF-3.
+
+## 8. HyperOS (T2.9)
+
+Si la visión se corta sola con la pantalla encendida:
+
+1. Ajustes → Apps → Manito → Ahorro de batería → **Sin restricciones**.
+2. Ajustes → Apps → Manito → **Inicio automático** activado.
+
+Anota si hizo falta, para documentarlo.
+
+## Qué no hay todavía
+
+- La esfera flotante y el botón del menú rápido (Fase 3): por ahora la visión se enciende desde la app.
+- La pantalla de consentimiento de accesibilidad completa (Fase 4).
+- La visión se apaga sola tras 2 minutos sin ver la mano, o al apagar la pantalla.

@@ -24,3 +24,6 @@ local.properties
 # OS
 .DS_Store
 Thumbs.db
+
+# Modelo de MediaPipe: se descarga al compilar
+app/src/main/assets/gesture_recognizer.task
