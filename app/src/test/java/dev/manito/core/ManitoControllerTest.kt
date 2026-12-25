@@ -19,7 +19,23 @@ import org.junit.jupiter.api.Test
 @OptIn(ExperimentalCoroutinesApi::class)
 class ManitoControllerTest {
     private val scrolls = mutableListOf<Pair<Boolean, Float>>()
-    private val actions = GestureActions { up, magnitude -> scrolls += up to magnitude }
+    private val scrollAreas = mutableListOf<ScreenArea?>()
+    private var screenshots = 0
+    private val actions =
+        object : GestureActions {
+            override fun scroll(
+                swipeUp: Boolean,
+                magnitude: Float,
+                area: ScreenArea?,
+            ) {
+                scrolls += swipeUp to magnitude
+                scrollAreas += area
+            }
+
+            override fun screenshot() {
+                screenshots++
+            }
+        }
 
     private fun TestScope.controller(
         autoOffMinutes: Int? = 2,
@@ -61,6 +77,19 @@ class ManitoControllerTest {
             advanceTimeBy(66)
             val currentY = y + (toY - y) * i / steps
             controller.onHandFrame(HandFrame(testScheduler.currentTime, listOf(hand(currentY, fist))))
+        }
+    }
+
+    /** Gesto OK quieto durante [ms]. */
+    private fun TestScope.feedOk(
+        controller: ManitoController,
+        ms: Long,
+    ) {
+        val steps = (ms / 66).toInt()
+        repeat(steps) {
+            advanceTimeBy(66)
+            val landmarks = OK.map { (dx, dy) -> Landmark(0.5f + dx * 0.2f, 0.5f + (dy + 0.75f) * 0.2f) }
+            controller.onHandFrame(HandFrame(testScheduler.currentTime, listOf(Hand(landmarks, Handedness.RIGHT, 0.95f, null))))
         }
     }
 
@@ -360,7 +389,24 @@ class ManitoControllerTest {
         }
 
     @Test
-    fun `en modo práctica el scroll se reconoce pero no llega a la pantalla`() =
+    fun `en modo práctica el scroll va solo al texto de prueba`() =
+        runTest {
+            val c = controller()
+            val area = ScreenArea(100f, 1_000f, 900f, 1_800f)
+            c.registerActions(actions)
+            c.setPracticeMode(true)
+            c.setPracticeArea(area)
+            c.turnOn()
+
+            feed(c, 300, y = 0.6f)
+            feed(c, 264, y = 0.6f, toY = 0.44f)
+
+            assertThat(scrollAreas).containsExactly(area)
+            assertThat(c.log.value.first().text).startsWith("Sí").contains("texto de prueba")
+        }
+
+    @Test
+    fun `en modo práctica sin texto de prueba visible no se desliza nada`() =
         runTest {
             val c = controller()
             c.registerActions(actions)
@@ -371,7 +417,6 @@ class ManitoControllerTest {
             feed(c, 264, y = 0.6f, toY = 0.44f)
 
             assertThat(scrolls).isEmpty()
-            assertThat(c.log.value.first().text).startsWith("Sí").contains("práctica")
         }
 
     @Test
@@ -387,6 +432,35 @@ class ManitoControllerTest {
             feed(c, 264, y = 0.6f, toY = 0.44f)
 
             assertThat(scrolls).hasSize(1)
+            assertThat(scrollAreas).containsExactly(null)
+        }
+
+    @Test
+    fun `el gesto OK pide una captura y el registro dice cómo terminó`() =
+        runTest {
+            val c = controller()
+            c.registerActions(actions)
+            c.turnOn()
+
+            feedOk(c, 700)
+            assertThat(screenshots).isEqualTo(1)
+            assertThat(c.log.value.first().text).startsWith("Sí").contains("captura")
+
+            c.onScreenshotResult(false)
+            assertThat(c.log.value.first().text).contains("no tomó")
+        }
+
+    @Test
+    fun `en modo práctica el gesto OK también pide la captura`() =
+        runTest {
+            val c = controller()
+            c.registerActions(actions)
+            c.setPracticeMode(true)
+            c.turnOn()
+
+            feedOk(c, 700)
+
+            assertThat(screenshots).isEqualTo(1)
         }
 
     @Test
@@ -472,6 +546,14 @@ class ManitoControllerTest {
             listOf(
                 0f to 0f, -0.35f to -0.15f, -0.6f to -0.35f, -0.8f to -0.55f, -0.95f to -0.75f,
                 -0.3f to -0.95f, -0.35f to -1.35f, -0.38f to -1.6f, -0.4f to -1.85f,
+                0f to -1f, 0f to -1.45f, 0f to -1.75f, 0f to -2f,
+                0.25f to -0.95f, 0.28f to -1.35f, 0.3f to -1.6f, 0.32f to -1.82f,
+                0.48f to -0.85f, 0.55f to -1.15f, 0.6f to -1.35f, 0.63f to -1.55f,
+            )
+        val OK =
+            listOf(
+                0f to 0f, -0.35f to -0.15f, -0.55f to -0.4f, -0.62f to -0.65f, -0.55f to -0.9f,
+                -0.3f to -0.95f, -0.5f to -1.2f, -0.6f to -1.05f, -0.55f to -0.95f,
                 0f to -1f, 0f to -1.45f, 0f to -1.75f, 0f to -2f,
                 0.25f to -0.95f, 0.28f to -1.35f, 0.3f to -1.6f, 0.32f to -1.82f,
                 0.48f to -0.85f, 0.55f to -1.15f, 0.6f to -1.35f, 0.63f to -1.55f,

@@ -28,14 +28,27 @@ data class ManitoState(
     val lastError: String? = null,
 )
 
+/** Un rectángulo de la pantalla, en píxeles. */
+data class ScreenArea(
+    val left: Float,
+    val top: Float,
+    val right: Float,
+    val bottom: Float,
+)
+
 /** Acciones sobre otras apps; las hace el servicio de accesibilidad (design.md §7). */
-fun interface GestureActions {
+interface GestureActions {
     /**
      * Desliza un dedo hacia arriba ([swipeUp]) o hacia abajo. [magnitude] es la velocidad del gesto de la mano en
-     * tamaños de mano por segundo: más rápido, deslizamiento más corto y con más inercia.
+     * tamaños de mano por segundo: más rápido, deslizamiento más corto y con más inercia. Con [area] el trazo cae
+     * dentro de ese rectángulo (el texto de prueba de la pantalla de práctica); sin él, en el centro de la pantalla.
      */
     fun scroll(
         swipeUp: Boolean,
         magnitude: Float,
+        area: ScreenArea? = null,
     )
+
+    /** Toma una captura de pantalla (RF-18). */
+    fun screenshot()
 }

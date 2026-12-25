@@ -22,10 +22,21 @@ class OutcomeTextTest {
     }
 
     @Test
-    fun `en práctica aclara que la pantalla no se mueve`() {
+    fun `en práctica aclara que se desliza el texto de prueba`() {
         val text = OutcomeText.describe(GestureOutcome.Accepted(GestureEvent.Scroll(Direction.DOWN, 2f), 0), practice = true)
 
-        assertThat(text).startsWith("Sí").contains("abajo").contains("práctica")
+        assertThat(text).startsWith("Sí").contains("abajo").contains("texto de prueba")
+    }
+
+    @Test
+    fun `el gesto OK dice sí y que pide una captura`() {
+        assertThat(OutcomeText.describe(GestureOutcome.Accepted(GestureEvent.OkSign, 0))).startsWith("Sí").contains("captura")
+    }
+
+    @Test
+    fun `el resultado de la captura`() {
+        assertThat(OutcomeText.screenshot(true)).contains("tomó")
+        assertThat(OutcomeText.screenshot(false)).contains("no tomó")
     }
 
     @Test

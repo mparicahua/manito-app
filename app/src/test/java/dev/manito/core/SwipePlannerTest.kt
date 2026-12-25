@@ -38,4 +38,17 @@ class SwipePlannerTest {
             assertThat(swipe.durationMs).`as`("magnitud $magnitude").isBetween(150L, 250L)
         }
     }
+
+    @Test
+    fun `con un área el trazo cae dentro de ella`() {
+        val area = ScreenArea(left = 100f, top = 1_200f, right = 700f, bottom = 1_800f)
+
+        val swipe = SwipePlanner.plan(swipeUp = true, magnitude = 2f, widthPx = 1000, heightPx = 2000, area = area)
+
+        assertThat(swipe.startX).isEqualTo(400f)
+        assertThat(swipe.endX).isEqualTo(400f)
+        assertThat(listOf(swipe.startY, swipe.endY)).allMatch { it in 1_200f..1_800f }
+        assertThat(swipe.startY).isGreaterThan(swipe.endY)
+        assertThat((swipe.startY + swipe.endY) / 2).isCloseTo(1_500f, within(0.5f))
+    }
 }

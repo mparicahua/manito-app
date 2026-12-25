@@ -27,6 +27,8 @@ object OutcomeText {
             is GestureOutcome.Rejected -> rejected(outcome.rejection)
         }
 
+    fun screenshot(success: Boolean): String = TODO("RF-18")
+
     fun dispatched(success: Boolean): String =
         if (success) {
             "Scroll enviado a la pantalla."

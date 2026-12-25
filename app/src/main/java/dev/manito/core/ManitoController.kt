@@ -111,6 +111,7 @@ class ManitoController(
                         GestureEvent.Disarmed -> next.copy(armed = false)
                         GestureEvent.TogglePause ->
                             next.copy(vision = if (next.vision == VisionState.PAUSED) VisionState.ACTIVE else VisionState.PAUSED)
+                        GestureEvent.OkSign -> next
                         is GestureEvent.Scroll -> {
                             if (next.vision == VisionState.ACTIVE && !practiceMode) scroll = event
                             next
@@ -156,6 +157,12 @@ class ManitoController(
     fun setPracticeMode(enabled: Boolean) {
         practiceMode = enabled
     }
+
+    /** Dónde está el texto de prueba en la pantalla de práctica, o `null` si no se ve. */
+    fun setPracticeArea(area: ScreenArea?): Unit = TODO("práctica")
+
+    /** El servicio de accesibilidad cuenta si Android tomó la captura. */
+    fun onScreenshotResult(success: Boolean): Unit = TODO("RF-18")
 
     /** El servicio de accesibilidad cuenta si Android hizo el deslizamiento o lo canceló. */
     fun onScrollDispatched(success: Boolean) = addLog(OutcomeText.dispatched(success))

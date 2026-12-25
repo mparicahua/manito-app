@@ -23,7 +23,9 @@ object SwipePlanner {
         magnitude: Float,
         widthPx: Int,
         heightPx: Int,
+        area: ScreenArea? = null,
     ): Swipe {
+        if (area != null) TODO("práctica: implementar después de las pruebas")
         val x = widthPx / 2f
         val half = heightPx * LENGTH_FRACTION / 2f
         val center = heightPx / 2f
