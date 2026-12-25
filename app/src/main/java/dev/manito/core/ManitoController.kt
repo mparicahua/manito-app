@@ -57,6 +57,7 @@ class ManitoController(
         synchronized(lock) {
             if (mutableState.value.vision != VisionState.STARTING) return@synchronized
             engine = GestureEngine(engineConfig)
+            mutableDiagnostics.value = engine.diagnostics
             lastHandAtMs = now()
             mutableState.update {
                 it.copy(
@@ -95,7 +96,15 @@ class ManitoController(
             if (hasHand) lastHandAtMs = now()
             var scroll: GestureEvent.Scroll? = null
             var next = mutableState.value.copy(handDetected = hasHand)
-            for (event in engine.process(frame)) {
+            val previousOutcome = engine.diagnostics.lastOutcome
+            val events = engine.process(frame)
+            val diagnostics = engine.diagnostics
+            mutableDiagnostics.value = diagnostics
+            mutableLastFrame.value = frame
+            diagnostics.lastOutcome?.takeIf { it !== previousOutcome }?.let {
+                addLog(OutcomeText.describe(it, practiceMode))
+            }
+            for (event in events) {
                 next =
                     when (event) {
                         GestureEvent.Armed -> next.copy(armed = true)
@@ -103,7 +112,7 @@ class ManitoController(
                         GestureEvent.TogglePause ->
                             next.copy(vision = if (next.vision == VisionState.PAUSED) VisionState.ACTIVE else VisionState.PAUSED)
                         is GestureEvent.Scroll -> {
-                            if (next.vision == VisionState.ACTIVE) scroll = event
+                            if (next.vision == VisionState.ACTIVE && !practiceMode) scroll = event
                             next
                         }
                     }
@@ -123,20 +132,36 @@ class ManitoController(
             mutableState.update { it.copy(accessibilityReady = actions != null) }
         }
 
+    private val mutableDiagnostics = MutableStateFlow(EngineDiagnostics())
+
     /** Lo que el motor ve y qué pasó con el último movimiento, para la pantalla de práctica. */
-    val diagnostics: StateFlow<EngineDiagnostics> get() = TODO("práctica")
+    val diagnostics: StateFlow<EngineDiagnostics> = mutableDiagnostics.asStateFlow()
+
+    private val mutableLastFrame = MutableStateFlow<HandFrame?>(null)
 
     /** El último fotograma de la mano, para dibujar los puntos en la pantalla de práctica. */
-    val lastFrame: StateFlow<HandFrame?> get() = TODO("práctica")
+    val lastFrame: StateFlow<HandFrame?> = mutableLastFrame.asStateFlow()
+
+    private val mutableLog = MutableStateFlow<List<LogEntry>>(emptyList())
 
     /** Registro de lo que pasó, el más reciente primero (máximo [LOG_SIZE] líneas). */
-    val log: StateFlow<List<LogEntry>> get() = TODO("práctica")
+    val log: StateFlow<List<LogEntry>> = mutableLog.asStateFlow()
+
+    @Volatile private var practiceMode = false
 
     /** En modo práctica se reconocen los gestos pero no se ejecutan acciones (design.md §10, modo Probar). */
-    fun setPracticeMode(enabled: Boolean): Unit = TODO("práctica")
+    fun setPracticeMode(enabled: Boolean) {
+        practiceMode = enabled
+    }
 
     /** El servicio de accesibilidad cuenta si Android hizo el deslizamiento o lo canceló. */
-    fun onScrollDispatched(success: Boolean): Unit = TODO("práctica")
+    fun onScrollDispatched(success: Boolean) = addLog(OutcomeText.dispatched(success))
+
+    private fun addLog(text: String) {
+        logger(text)
+        val entry = LogEntry(now(), text)
+        mutableLog.update { (listOf(entry) + it).take(LOG_SIZE) }
+    }
 
     /** Escucha cada fotograma que llega mientras la visión está encendida (para el grabador de depuración). */
     fun setFrameListener(listener: ((HandFrame) -> Unit)?) =
