@@ -164,7 +164,26 @@ El scroll ya no es moviendo la mano: es con poses quietas.
 6. Si el cursor tiembla mucho o el clic no sale, mándame una captura de Probar gestos (la casilla Postura debe decir
    "Te quiero (cursor)").
 
+## 13. Permisos con explicación (Fase 4: T4.2 a T4.5)
+
+Para ver el recorrido como alguien nuevo, borra los datos de Manito (Ajustes → Apps → Manito → Almacenamiento →
+Borrar datos) o desinstala e instala de nuevo.
+
+1. Al abrir Manito aparece el recorrido: **Paso 1 de 3, Cámara**. Lee que las imágenes no salen del teléfono y toca
+   **Permitir la cámara**: recién ahí aparece el aviso de Android.
+2. **Paso 2, Notificaciones** (Android 13+): permítelas o toca **Ahora no**.
+3. **Paso 3, Accesibilidad**: es una pantalla solo para este permiso, con qué permite, qué no hace y para qué se usa.
+   - **Ahora no**: no se abre Ajustes. La lista dice "No aceptada" y el recorrido termina con "Listo, sin
+     accesibilidad". Luego, al tocar **Encender visión** en Inicio, vuelve a aparecer esta pantalla; con **Ahora no**
+     la visión se enciende igual.
+   - **Acepto, ir a Ajustes**: abre Accesibilidad. Activa Manito y vuelve: el paso pasa a "Listo" solo y sale
+     **Todo listo**.
+4. **Ajustes restringidos**: si instalaste el APK desde un archivo y Android no deja activar Manito, la tarjeta de
+   **Permisos** en Inicio explica los pasos y tiene el botón **Abrir ajustes de Manito**.
+5. Niega la cámara dos veces: el paso de la cámara cambia a **Abrir ajustes de Manito**.
+6. En Inicio, la tarjeta **Permisos** muestra cada permiso con Listo, Pendiente o No aceptada, y se actualiza al volver
+   de Ajustes.
+
 ## Qué no hay todavía
 
-- La pantalla de consentimiento de accesibilidad completa (Fase 4).
 - La visión se apaga sola tras 2 minutos sin ver la mano, o al apagar la pantalla.

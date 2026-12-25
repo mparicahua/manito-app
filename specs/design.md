@@ -338,8 +338,11 @@ Detalles:
 |---|---------|--------------|----------|
 | 1 | `CAMERA` | Diálogo normal de permisos | Ver la mano |
 | 2 | `POST_NOTIFICATIONS` (Android 13+) | Diálogo normal | Notificación de visión encendida con botón "Apagar" |
-| 3 | Mostrar sobre otras apps (`SYSTEM_ALERT_WINDOW`) | Abrir `Settings.ACTION_MANAGE_OVERLAY_PERMISSION` con el paquete de la app; comprobar con `Settings.canDrawOverlays()` | Esfera, cursor y encender la visión desde la esfera |
-| 4 | Servicio de accesibilidad | Abrir `Settings.ACTION_ACCESSIBILITY_SETTINGS`; comprobar con `AccessibilityManager` | Scroll, clic y zoom en otras apps |
+| 3 | Servicio de accesibilidad | Pantalla de consentimiento y luego `Settings.ACTION_ACCESSIBILITY_SETTINGS`; comprobar con la conexión del servicio | Scroll, clic, captura, esfera y cursor |
+
+Desde la Fase 3 no se pide "Mostrar sobre otras apps" (`SYSTEM_ALERT_WINDOW`): la esfera y el cursor son ventanas del servicio de accesibilidad.
+
+**Fase 4 (hecha el 2026-12-25).** `PermissionFlow` y `RestrictedSettings` (Kotlin puro, probados) deciden el paso actual, si se muestra el recorrido al abrir y si hay que explicar los ajustes restringidos (Android 13+ e instaladora que no es una tienda, como el instalador de paquetes al abrir un APK). `PermissionsScreen` sigue el diseño "Permisos": "Paso N de M", barra de progreso, el motivo antes de cada diálogo, la lista de pasos con Listo, Pendiente o No aceptada, y la pantalla final "Todo listo". La decisión de Accesibilidad, si las notificaciones se saltaron y si el recorrido terminó se guardan en `SharedPreferences` (`PermissionPrefs`).
 
 Permisos declarados en el manifiesto sin diálogo: `FOREGROUND_SERVICE`, `FOREGROUND_SERVICE_CAMERA`, `VIBRATE`. **No se declara `INTERNET`** (RNF-1).
 

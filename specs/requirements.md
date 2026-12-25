@@ -41,10 +41,10 @@ Formato: historia de usuario + criterios de aceptación en **EARS** (*Cuando… 
 
 *Como usuario, quiero que la app me guíe para dar los permisos necesarios, para entender por qué los pide.*
 
-1. Cuando el usuario abra la app por primera vez, el sistema debe mostrar la pantalla de Inicio con el estado de los permisos: Cámara, Mostrar sobre otras apps, Accesibilidad y Notificaciones (Android 13 o superior).
+1. Cuando el usuario abra la app por primera vez, el sistema debe mostrar el recorrido de permisos y luego la pantalla de Inicio con el estado de los permisos: Cámara, Notificaciones (Android 13 o superior) y Accesibilidad. (Desde la Fase 3 la esfera vive en el servicio de accesibilidad y ya no hace falta "Mostrar sobre otras apps".)
 2. Cuando el usuario toque un permiso pendiente, el sistema debe explicar en una frase para qué se usa y luego abrir el diálogo o la pantalla de Ajustes de Android correspondiente.
 3. Cuando el usuario vuelva a la app desde Ajustes, el sistema debe actualizar el estado de cada permiso sin reiniciar la app.
-4. Mientras falte el permiso de Cámara o el de Mostrar sobre otras apps, el sistema debe deshabilitar "Mostrar esfera" e indicar qué permiso falta.
+4. Mientras falte la Accesibilidad, la esfera no puede aparecer, y la tarjeta de la esfera en Inicio lo dice.
 5. Mientras falte el permiso de Accesibilidad, el sistema debe permitir encender la visión pero solo con los gestos que no lo necesitan (volumen), e indicarlo en Inicio.
 6. Si el sistema detecta que Android bloquea la activación de Accesibilidad por "ajustes restringidos" (app instalada desde un APK en Android 13+), entonces debe mostrar los pasos para permitirlos.
 

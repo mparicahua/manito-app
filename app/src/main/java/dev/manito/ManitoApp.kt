@@ -7,6 +7,7 @@ import dev.manito.core.ManitoController
 import dev.manito.gestures.EngineConfig
 import dev.manito.overlay.SpherePrefs
 import dev.manito.tile.ManitoTileService
+import dev.manito.ui.permissions.PermissionPrefs
 import dev.manito.vision.LandmarkRecorder
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -48,6 +49,8 @@ class AppContainer(
     val recorder = LandmarkRecorder(app, controller, scope)
 
     val spherePrefs = SpherePrefs(app)
+
+    val permissionPrefs = PermissionPrefs(app)
 
     init {
         // El botón del menú rápido refleja la visión aunque la cambie la esfera, la notificación o el apagado
