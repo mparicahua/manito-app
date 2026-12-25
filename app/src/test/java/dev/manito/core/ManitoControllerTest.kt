@@ -442,6 +442,31 @@ class ManitoControllerTest {
             assertThat(c.lastFrame.value?.hands).hasSize(1)
         }
 
+    @Test
+    fun `si se reconoce un scroll sin servicio de accesibilidad el registro lo dice`() =
+        runTest {
+            val c = controller()
+            c.turnOn()
+
+            feed(c, 300, y = 0.6f)
+            feed(c, 264, y = 0.6f, toY = 0.44f)
+
+            assertThat(c.log.value.first().text).contains("accesibilidad")
+        }
+
+    @Test
+    fun `un scroll enviado a la pantalla queda en el registro`() =
+        runTest {
+            val c = controller()
+            c.registerActions(actions)
+            c.turnOn()
+
+            feed(c, 300, y = 0.6f)
+            feed(c, 264, y = 0.6f, toY = 0.44f)
+
+            assertThat(c.log.value.first().text).startsWith("Sí").doesNotContain("práctica")
+        }
+
     private companion object {
         val OPEN =
             listOf(
