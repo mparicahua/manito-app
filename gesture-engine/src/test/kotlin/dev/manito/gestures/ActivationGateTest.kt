@@ -16,7 +16,7 @@ import org.junit.jupiter.params.provider.EnumSource
 
 /** Pruebas de la compuerta de activación (RF-16, T1.6), con la mano derecha y con la izquierda (T1.5). */
 class ActivationGateTest {
-    private val engine = GestureEngine(EngineConfig())
+    private val engine = GestureEngine(EngineConfig(scrollMode = ScrollMode.SWIPE))
 
     /** Mano abierta quieta 1,1 s: arma los gestos. */
     private fun armed(handedness: Handedness) = hand(Pose.OPEN_PALM, handedness).at(y = 0.6f, holdMs = 1_100)
@@ -90,7 +90,7 @@ class ActivationGateTest {
     @ParameterizedTest
     @EnumSource(Handedness::class)
     fun `con la ventana en 5 s se desarma a los 5 s`(handedness: Handedness) {
-        val engine = GestureEngine(EngineConfig(activationWindowMs = 5_000))
+        val engine = GestureEngine(EngineConfig(scrollMode = ScrollMode.SWIPE, activationWindowMs = 5_000))
         val script = armed(handedness)
 
         assertThat(engine.feed(script.hold(4_800))).containsExactly(Armed)
@@ -170,7 +170,7 @@ class ActivationGateTest {
     @ParameterizedTest
     @EnumSource(Handedness::class)
     fun `con la opción desactivada siempre está armada`(handedness: Handedness) {
-        val engine = GestureEngine(EngineConfig(requireActivationPose = false))
+        val engine = GestureEngine(EngineConfig(scrollMode = ScrollMode.SWIPE, requireActivationPose = false))
         val script =
             hand(Pose.OPEN_PALM, handedness)
                 .at(y = 0.6f)
@@ -183,7 +183,7 @@ class ActivationGateTest {
 
     @Test
     fun `con el ajuste Derecha una mano izquierda no arma`() {
-        val config = EngineConfig(handPreference = HandPreference.RIGHT)
+        val config = EngineConfig(scrollMode = ScrollMode.SWIPE, handPreference = HandPreference.RIGHT)
 
         assertThat(GestureEngine(config).processAll(armed(Handedness.LEFT))).isEmpty()
         assertThat(GestureEngine(config).processAll(armed(Handedness.RIGHT))).containsExactly(Armed)
@@ -191,7 +191,7 @@ class ActivationGateTest {
 
     @Test
     fun `con el ajuste Izquierda una mano derecha no arma`() {
-        val config = EngineConfig(handPreference = HandPreference.LEFT)
+        val config = EngineConfig(scrollMode = ScrollMode.SWIPE, handPreference = HandPreference.LEFT)
 
         assertThat(GestureEngine(config).processAll(armed(Handedness.RIGHT))).isEmpty()
         assertThat(GestureEngine(config).processAll(armed(Handedness.LEFT))).containsExactly(Armed)

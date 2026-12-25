@@ -4,6 +4,7 @@ import dev.manito.gestures.Direction
 import dev.manito.gestures.EngineConfig
 import dev.manito.gestures.GestureEngine
 import dev.manito.gestures.GestureEvent
+import dev.manito.gestures.ScrollMode
 import org.assertj.core.api.Assertions.assertThat
 import org.junit.jupiter.params.ParameterizedTest
 import org.junit.jupiter.params.provider.MethodSource
@@ -36,9 +37,9 @@ class FixturesTest {
     }
 
     private fun expectationFor(name: String): Pair<EngineConfig, List<String>> {
-        val armedConfig = EngineConfig(requireActivationPose = false)
+        val armedConfig = EngineConfig(scrollMode = ScrollMode.SWIPE, requireActivationPose = false)
         return when {
-            name.startsWith("armar_") -> EngineConfig() to listOf("Armed")
+            name.startsWith("armar_") -> EngineConfig(scrollMode = ScrollMode.SWIPE) to listOf("Armed")
             name.startsWith("scroll_arriba_") -> armedConfig to listOf("Scroll(UP)")
             name.startsWith("scroll_abajo_") -> armedConfig to listOf("Scroll(DOWN)")
             name.startsWith("puño_") || name.startsWith("puno_") -> armedConfig to listOf("TogglePause")

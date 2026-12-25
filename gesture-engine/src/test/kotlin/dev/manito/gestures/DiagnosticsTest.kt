@@ -19,7 +19,7 @@ import org.junit.jupiter.params.provider.EnumSource
  * con el último movimiento (aceptado, bloqueado o por qué no contó).
  */
 class DiagnosticsTest {
-    private val armedConfig = EngineConfig(requireActivationPose = false)
+    private val armedConfig = EngineConfig(scrollMode = ScrollMode.SWIPE, requireActivationPose = false)
 
     @Test
     fun `cuenta si ve la mano, cuál es y en qué postura`() {
@@ -92,7 +92,7 @@ class DiagnosticsTest {
 
     @Test
     fun `un scroll mientras está desarmado queda como bloqueado por estar desarmado`() {
-        val engine = GestureEngine(EngineConfig())
+        val engine = GestureEngine(EngineConfig(scrollMode = ScrollMode.SWIPE))
 
         assertThat(engine.processAll(hand(Pose.OPEN_PALM).at(y = 0.6f).moveUp(0.8f, overMs = 250))).isEmpty()
 

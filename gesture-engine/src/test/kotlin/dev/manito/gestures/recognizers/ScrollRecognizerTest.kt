@@ -4,6 +4,7 @@ import dev.manito.gestures.Direction
 import dev.manito.gestures.EngineConfig
 import dev.manito.gestures.GestureEngine
 import dev.manito.gestures.GestureEvent.Scroll
+import dev.manito.gestures.ScrollMode
 import dev.manito.gestures.Sensitivity
 import dev.manito.gestures.model.Handedness
 import dev.manito.gestures.testsupport.Pose
@@ -19,7 +20,7 @@ import org.junit.jupiter.params.provider.EnumSource
  * y debe dar el mismo resultado (RF-17.4, T1.5).
  */
 class ScrollRecognizerTest {
-    private val engine = GestureEngine(EngineConfig(requireActivationPose = false))
+    private val engine = GestureEngine(EngineConfig(scrollMode = ScrollMode.SWIPE, requireActivationPose = false))
 
     @ParameterizedTest
     @EnumSource(Handedness::class)
@@ -202,11 +203,11 @@ class ScrollRecognizerTest {
     fun `un movimiento más rápido da un scroll de más magnitud`(handedness: Handedness) {
         val slow =
             GestureEngine(
-                EngineConfig(requireActivationPose = false),
+                EngineConfig(scrollMode = ScrollMode.SWIPE, requireActivationPose = false),
             ).processAll(hand(Pose.OPEN_PALM, handedness).at(y = 0.6f).moveUp(0.8f, overMs = 400))
         val fast =
             GestureEngine(
-                EngineConfig(requireActivationPose = false),
+                EngineConfig(scrollMode = ScrollMode.SWIPE, requireActivationPose = false),
             ).processAll(hand(Pose.OPEN_PALM, handedness).at(y = 0.6f).moveUp(0.8f, overMs = 130))
 
         assertThat((fast.single() as Scroll).magnitude).isGreaterThan((slow.single() as Scroll).magnitude)
@@ -219,12 +220,20 @@ class ScrollRecognizerTest {
 
         assertThat(
             GestureEngine(
-                EngineConfig.forSensitivity(Sensitivity.HIGH).copy(requireActivationPose = false),
+                EngineConfig
+                    .forSensitivity(
+                        Sensitivity.HIGH,
+                    ).copy(scrollMode = ScrollMode.SWIPE)
+                    .copy(requireActivationPose = false),
             ).processAll(script),
         ).hasSize(1)
         assertThat(
             GestureEngine(
-                EngineConfig.forSensitivity(Sensitivity.MEDIUM).copy(requireActivationPose = false),
+                EngineConfig
+                    .forSensitivity(
+                        Sensitivity.MEDIUM,
+                    ).copy(scrollMode = ScrollMode.SWIPE)
+                    .copy(requireActivationPose = false),
             ).processAll(script),
         ).isEmpty()
     }
@@ -236,7 +245,11 @@ class ScrollRecognizerTest {
 
         assertThat(
             GestureEngine(
-                EngineConfig.forSensitivity(Sensitivity.LOW).copy(requireActivationPose = false),
+                EngineConfig
+                    .forSensitivity(
+                        Sensitivity.LOW,
+                    ).copy(scrollMode = ScrollMode.SWIPE)
+                    .copy(requireActivationPose = false),
             ).processAll(script),
         ).isEmpty()
     }

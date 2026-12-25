@@ -98,6 +98,18 @@ enum class Pose(
         },
     ),
 
+    /** Dedos mezclados (índice y anular extendidos): una postura que no es ningún gesto. */
+    MIXED(
+        POINTING.offsets.mapIndexed { i, point ->
+            when (i) {
+                14 -> 0.28f to -1.35f
+                15 -> 0.3f to -1.6f
+                16 -> 0.32f to -1.82f
+                else -> point
+            }
+        },
+    ),
+
     /** Gesto OK: la punta del pulgar toca la punta del índice y los otros tres dedos quedan extendidos. */
     OK(
         listOf(

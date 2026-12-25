@@ -148,9 +148,23 @@ class FeatureExtractorTest {
 
     @Test
     fun `sin gesto de MediaPipe y con dedos mezclados la postura es desconocida`() {
-        val (frame, hand) = first(hand(Pose.POINTING).canned(null).at(holdMs = 0))
+        val (frame, hand) = first(hand(Pose.MIXED).at(holdMs = 0))
 
         assertThat(extractor.extract(hand, frame.timestampMs).posture).isEqualTo(Posture.UNKNOWN)
+    }
+
+    @Test
+    fun `sin gesto de MediaPipe, solo el índice extendido es el índice arriba`() {
+        val (frame, hand) = first(hand(Pose.POINTING).canned(null).at(holdMs = 0))
+
+        assertThat(extractor.extract(hand, frame.timestampMs).posture).isEqualTo(Posture.POINTING_UP)
+    }
+
+    @Test
+    fun `sin gesto de MediaPipe, índice y medio extendidos son el símbolo de paz`() {
+        val (frame, hand) = first(hand(Pose.VICTORY).canned(null).at(holdMs = 0))
+
+        assertThat(extractor.extract(hand, frame.timestampMs).posture).isEqualTo(Posture.VICTORY)
     }
 
     @Test

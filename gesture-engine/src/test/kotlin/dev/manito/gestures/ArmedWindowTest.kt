@@ -29,7 +29,7 @@ class ArmedWindowTest {
     @ParameterizedTest
     @EnumSource(Handedness::class)
     fun `desarmada no hay fin de ventana`(handedness: Handedness) {
-        val engine = GestureEngine(EngineConfig())
+        val engine = GestureEngine(EngineConfig(scrollMode = ScrollMode.SWIPE))
         engine.timeOf(GestureEvent.Armed, hand(Pose.OPEN_PALM, handedness).at(holdMs = 300).all)
 
         assertThat(engine.diagnostics.armedUntilMs).isNull()
@@ -38,7 +38,7 @@ class ArmedWindowTest {
     @ParameterizedTest
     @EnumSource(Handedness::class)
     fun `al armar la ventana termina 10 s después`(handedness: Handedness) {
-        val engine = GestureEngine(EngineConfig())
+        val engine = GestureEngine(EngineConfig(scrollMode = ScrollMode.SWIPE))
         val script = hand(Pose.OPEN_PALM, handedness).at(y = 0.6f, holdMs = 1_100).hold(2_000)
 
         val armedAt = engine.timeOf(GestureEvent.Armed, script.all)
@@ -50,7 +50,7 @@ class ArmedWindowTest {
     @ParameterizedTest
     @EnumSource(Handedness::class)
     fun `un gesto que pasa alarga la ventana desde ese momento`(handedness: Handedness) {
-        val engine = GestureEngine(EngineConfig())
+        val engine = GestureEngine(EngineConfig(scrollMode = ScrollMode.SWIPE))
         val script =
             hand(
                 Pose.OPEN_PALM,
@@ -68,7 +68,7 @@ class ArmedWindowTest {
 
     @Test
     fun `en pausa no hay fin de ventana`() {
-        val engine = GestureEngine(EngineConfig())
+        val engine = GestureEngine(EngineConfig(scrollMode = ScrollMode.SWIPE))
         val script =
             hand(Pose.OPEN_PALM, Handedness.RIGHT)
                 .at(y = 0.6f, holdMs = 1_100)
@@ -83,7 +83,7 @@ class ArmedWindowTest {
 
     @Test
     fun `sin pose de activación está armada sin fin de ventana`() {
-        val engine = GestureEngine(EngineConfig(requireActivationPose = false))
+        val engine = GestureEngine(EngineConfig(scrollMode = ScrollMode.SWIPE, requireActivationPose = false))
         engine.timeOf(GestureEvent.Armed, hand(Pose.OPEN_PALM, Handedness.RIGHT).at(holdMs = 300).all)
 
         assertThat(engine.gateState).isEqualTo(ActivationGate.State.ARMED)
@@ -92,7 +92,7 @@ class ArmedWindowTest {
 
     @Test
     fun `la ventana configurada cambia el fin`() {
-        val engine = GestureEngine(EngineConfig(activationWindowMs = 5_000))
+        val engine = GestureEngine(EngineConfig(scrollMode = ScrollMode.SWIPE, activationWindowMs = 5_000))
         val script = hand(Pose.OPEN_PALM, Handedness.RIGHT).at(y = 0.6f, holdMs = 1_100)
 
         val armedAt = engine.timeOf(GestureEvent.Armed, script.all)

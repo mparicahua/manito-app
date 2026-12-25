@@ -31,7 +31,13 @@ class GestureEngineTest {
     @Test
     fun `con el scroll desactivado la mano abierta no hace scroll`() {
         val engine =
-            GestureEngine(EngineConfig(requireActivationPose = false, enabledGestures = setOf(GestureId.PAUSE)))
+            GestureEngine(
+                EngineConfig(
+                    scrollMode = ScrollMode.SWIPE,
+                    requireActivationPose = false,
+                    enabledGestures = setOf(GestureId.PAUSE),
+                ),
+            )
 
         assertThat(engine.processAll(hand(Pose.OPEN_PALM).at(y = 0.6f).moveUp(0.8f, overMs = 250))).isEmpty()
     }
@@ -39,14 +45,20 @@ class GestureEngineTest {
     @Test
     fun `con la pausa desactivada el puño no pausa`() {
         val engine =
-            GestureEngine(EngineConfig(requireActivationPose = false, enabledGestures = setOf(GestureId.SCROLL)))
+            GestureEngine(
+                EngineConfig(
+                    scrollMode = ScrollMode.SWIPE,
+                    requireActivationPose = false,
+                    enabledGestures = setOf(GestureId.SCROLL),
+                ),
+            )
 
         assertThat(engine.processAll(hand(Pose.FIST).at(holdMs = 1_500))).isEmpty()
     }
 
     @Test
     fun `en pausa solo pasa el puño que reanuda`() {
-        val engine = GestureEngine(EngineConfig(requireActivationPose = false))
+        val engine = GestureEngine(EngineConfig(scrollMode = ScrollMode.SWIPE, requireActivationPose = false))
         val script =
             hand(Pose.FIST)
                 .at(y = 0.6f, holdMs = 1_100)
@@ -62,11 +74,11 @@ class GestureEngineTest {
 
     @Test
     fun `cambiar la configuración en caliente aplica el umbral nuevo sin perder el armado`() {
-        val engine = GestureEngine(EngineConfig())
+        val engine = GestureEngine(EngineConfig(scrollMode = ScrollMode.SWIPE))
         val script = hand(Pose.OPEN_PALM).at(y = 0.6f, holdMs = 1_100)
         assertThat(engine.feed(script)).containsExactly(Armed)
 
-        engine.updateConfig(EngineConfig.forSensitivity(Sensitivity.HIGH))
+        engine.updateConfig(EngineConfig.forSensitivity(Sensitivity.HIGH).copy(scrollMode = ScrollMode.SWIPE))
 
         val events = engine.feed(script.moveUp(0.5f, overMs = 200))
         assertThat(events).hasSize(1)
@@ -76,11 +88,11 @@ class GestureEngineTest {
 
     @Test
     fun `apagar la pose de activación en caliente deja los gestos armados`() {
-        val engine = GestureEngine(EngineConfig())
+        val engine = GestureEngine(EngineConfig(scrollMode = ScrollMode.SWIPE))
         val script = hand(Pose.OPEN_PALM).at(y = 0.6f, holdMs = 300)
         assertThat(engine.feed(script)).isEmpty()
 
-        engine.updateConfig(EngineConfig(requireActivationPose = false))
+        engine.updateConfig(EngineConfig(scrollMode = ScrollMode.SWIPE, requireActivationPose = false))
 
         assertThat(engine.feed(script.moveUp(0.8f, overMs = 250))).hasSize(1)
     }
@@ -96,7 +108,8 @@ class GestureEngineTest {
                 .hold(1_200)
                 .all
 
-        assertThat(GestureEngine().processAll(frames)).isEqualTo(GestureEngine().processAll(frames))
-        assertThat(GestureEngine().processAll(frames)).hasSize(3)
+        val config = EngineConfig(scrollMode = ScrollMode.SWIPE)
+        assertThat(GestureEngine(config).processAll(frames)).isEqualTo(GestureEngine(config).processAll(frames))
+        assertThat(GestureEngine(config).processAll(frames)).hasSize(3)
     }
 }

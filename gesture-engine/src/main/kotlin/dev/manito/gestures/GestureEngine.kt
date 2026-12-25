@@ -7,6 +7,7 @@ import dev.manito.gestures.model.HandFrame
 import dev.manito.gestures.model.Handedness
 import dev.manito.gestures.recognizers.FistHoldRecognizer
 import dev.manito.gestures.recognizers.OkSignRecognizer
+import dev.manito.gestures.recognizers.PoseScrollRecognizer
 import dev.manito.gestures.recognizers.ScrollRecognizer
 
 /**
@@ -25,6 +26,7 @@ class GestureEngine(
     private var config = config
     private val extractor = FeatureExtractor(config)
     private val scroll = ScrollRecognizer(config)
+    private val poseScroll = PoseScrollRecognizer(config)
     private val fist = FistHoldRecognizer(config)
     private val ok = OkSignRecognizer(config)
     private val gate = ActivationGate(config)
@@ -46,7 +48,12 @@ class GestureEngine(
         val handedness = lockedHandedness
         val candidates = mutableListOf<GestureEvent>()
         if (GestureId.SCROLL in config.enabledGestures) {
-            scroll.process(features, frame.timestampMs)?.let(candidates::add)
+            val recognizer =
+                when (config.scrollMode) {
+                    ScrollMode.POSE -> poseScroll::process
+                    ScrollMode.SWIPE -> scroll::process
+                }
+            recognizer(features, frame.timestampMs)?.let(candidates::add)
         }
         if (GestureId.PAUSE in config.enabledGestures) {
             fist.process(features, frame.timestampMs)?.let(candidates::add)
@@ -56,6 +63,7 @@ class GestureEngine(
         }
         val inProgress =
             scroll.state != ScrollRecognizer.State.IDLE ||
+                poseScroll.state != PoseScrollRecognizer.State.IDLE ||
                 fist.state != FistHoldRecognizer.State.IDLE ||
                 ok.state != OkSignRecognizer.State.IDLE
         if (!inProgress) lockedHandedness = null
@@ -114,6 +122,7 @@ class GestureEngine(
         this.config = config
         extractor.config = config
         scroll.config = config
+        poseScroll.config = config
         fist.config = config
         ok.config = config
         gate.config = config

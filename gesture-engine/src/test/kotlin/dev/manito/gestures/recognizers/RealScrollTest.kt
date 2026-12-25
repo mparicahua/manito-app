@@ -5,6 +5,7 @@ import dev.manito.gestures.EngineConfig
 import dev.manito.gestures.GestureEngine
 import dev.manito.gestures.GestureEvent
 import dev.manito.gestures.GestureEvent.Scroll
+import dev.manito.gestures.ScrollMode
 import dev.manito.gestures.model.Handedness
 import dev.manito.gestures.testsupport.Pose
 import dev.manito.gestures.testsupport.hand
@@ -19,7 +20,7 @@ import org.junit.jupiter.params.provider.EnumSource
  * movimiento y la mano no siempre vuelve justo al punto de partida. Con las dos manos (RF-17.4).
  */
 class RealScrollTest {
-    private val engine = GestureEngine(EngineConfig(requireActivationPose = false))
+    private val engine = GestureEngine(EngineConfig(scrollMode = ScrollMode.SWIPE, requireActivationPose = false))
 
     private fun directions(events: List<GestureEvent>) = events.map { (it as Scroll).direction }
 
@@ -72,8 +73,7 @@ class RealScrollTest {
             hand(Pose.OPEN_PALM, handedness)
                 .at(y = 0.7f)
                 .moveUp(0.25f, overMs = 130)
-                .pose(Pose.POINTING)
-                .canned(null)
+                .pose(Pose.MIXED)
                 .moveUp(0.25f, overMs = 200)
                 .moveUp(0.25f, overMs = 200)
                 .pose(Pose.OPEN_PALM)

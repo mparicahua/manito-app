@@ -81,6 +81,8 @@ class FeatureExtractor(
         return when {
             extended.size >= OPEN_PALM_MIN_FINGERS -> Posture.OPEN_PALM
             longFingers.isEmpty() -> Posture.CLOSED_FIST
+            longFingers == POINTING_FINGERS -> Posture.POINTING_UP
+            longFingers == VICTORY_FINGERS -> Posture.VICTORY
             else -> Posture.UNKNOWN
         }
     }
@@ -89,6 +91,8 @@ class FeatureExtractor(
         const val MIN_HAND_SIZE = 1e-4f
         const val OPEN_PALM_MIN_FINGERS = 4
         val OK_FINGERS = setOf(Finger.MIDDLE, Finger.RING, Finger.PINKY)
+        val POINTING_FINGERS = setOf(Finger.INDEX)
+        val VICTORY_FINGERS = setOf(Finger.INDEX, Finger.MIDDLE)
 
         val PALM_POINTS =
             intArrayOf(
