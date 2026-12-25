@@ -12,7 +12,7 @@
 | Detección de la mano | **MediaPipe Tasks Vision** (`com.google.mediapipe:tasks-vision`), modelo `gesture_recognizer.task` incluido en `assets/` | Da en una sola pasada los 21 puntos de la mano y gestos ya entrenados (`Closed_Fist`, `Open_Palm`, `Pointing_Up`, `Thumb_Up`, `Thumb_Down`, `Victory`…). Funciona sin internet. |
 | Cámara | **CameraX** (`ImageAnalysis`) dentro de un servicio en primer plano de tipo `camera` | Es la forma soportada de usar la cámara cuando la app no está en pantalla. |
 | Ejecutar acciones en otras apps | **`AccessibilityService`** con `dispatchGesture` | Es la única API pública que permite tocar y desplazar en otras apps sin root. |
-| Esfera flotante | Ventana `TYPE_APPLICATION_OVERLAY` con permiso "Mostrar sobre otras apps" (`SYSTEM_ALERT_WINDOW`) | Además de dibujar la esfera, este permiso es el que permite abrir una pantalla de la app desde segundo plano (ver §6). |
+| Esfera flotante | Ventana `TYPE_ACCESSIBILITY_OVERLAY` dentro de `ManitoAccessibilityService` (cambio de la Fase 3, 2026-12-25) | No pide el permiso "Mostrar sobre otras apps" y dura lo mismo que el servicio que hace los gestos. Un servicio de accesibilidad conectado también puede abrir una pantalla de la app desde segundo plano (ver §6). Antes: `TYPE_APPLICATION_OVERLAY` con `SYSTEM_ALERT_WINDOW`; queda como respaldo si alguna versión de Android lo exige. |
 | Menú rápido | `TileService` (botón "Manito" en Quick Settings) | Segunda forma de encender y apagar la visión, sin depender de la esfera (RF-13). |
 | Interfaz de la app | Jetpack Compose + Material 3, tema oscuro con acento `#3DD9C1` | Moderno y rápido de iterar. |
 | Ajustes | Jetpack **DataStore** (Preferences) | Persistencia simple y reactiva (Flow). |
@@ -205,17 +205,17 @@ stateDiagram-v2
     Enfriamiento --> Inactivo: pasa el enfriamiento y la mano vuelve a la zona neutra
 ```
 
-**Scroll (RF-4):**
+**Scroll (RF-4):** (ajustado el 2026-12-25 tras la primera prueba en la tablet, donde muchos movimientos reales no contaban)
 - Postura: mano abierta (`Open_Palm` o ≥ 4 dedos extendidos) durante 3 fotogramas.
-- Se guarda la posición de inicio. Se activa cuando el desplazamiento vertical acumulado supera `scrollThreshold` (por defecto 0,6 tamaños de mano) **y** la velocidad vertical supera un mínimo **y** el ángulo está dentro de ±30° de la vertical.
-- Emite `Scroll(dirección, magnitud)`; la magnitud crece con la velocidad (más rápido = más distancia).
-- Enfriamiento de 400 ms. Para volver a disparar hay que regresar cerca de la posición de inicio (histéresis), así la mano que vuelve a su lugar no genera un scroll en sentido contrario.
-- Mientras la mano va lenta (velocidad vertical bajo el mínimo), el punto de inicio la acompaña: un desplazamiento lento que se acumula no termina en scroll. Al salir del enfriamiento con la mano todavía abierta, se vuelve a seguir desde ese punto sin reconfirmar la postura.
-- Si MediaPipe pierde la postura de mano abierta durante el movimiento (pasa con la mano en movimiento), el scroll la tolera hasta 250 ms (`postureGraceMs`) antes de empezar de nuevo.
+- El punto de partida acompaña a la mano mientras está **en reposo** (velocidad bajo `scrollRestVelocity`, 0,5 tamaños de mano por segundo). El desplazamiento se mide desde ahí, así cuenta el movimiento entero, también su arranque lento. Antes el punto de partida seguía a la mano mientras la velocidad suavizada no llegaba al mínimo, y se perdía el comienzo de cada movimiento.
+- Se activa cuando el desplazamiento vertical supera `scrollThreshold` (por defecto 0,6 tamaños de mano), **la velocidad vertical más alta del movimiento** llegó al mínimo (1 tamaño de mano por segundo) y el ángulo está dentro de ±35° de la vertical. Contar la velocidad más alta, y no la del último fotograma, deja pasar los movimientos que frenan al final.
+- Emite `Scroll(dirección, magnitud)`; la magnitud es esa velocidad más alta (más rápido = más distancia).
+- Enfriamiento de 400 ms. Para volver a disparar, la mano tiene que **descansar** cerca del punto de partida (histéresis): la mano que regresa, aunque se pase, no genera un scroll en sentido contrario. Si descansa 1,5 s (`scrollRestartRestMs`) en otro lugar, ese lugar pasa a ser el nuevo punto de partida, para que el scroll no quede trabado.
+- Ya confirmada la mano abierta, una postura que MediaPipe no sabe decir (desconocida, pasa con la mano en movimiento) no corta el scroll; otra postura se tolera hasta 300 ms (`postureGraceMs`) antes de empezar de nuevo.
 - Cada movimiento que no termina en scroll queda explicado en el diagnóstico del motor: muy inclinado (con el ángulo), corto (con la distancia) o lento; y un gesto que la compuerta no deja pasar, como bloqueado por estar desarmado o en pausa. La pantalla de práctica y Logcat lo muestran.
 - La velocidad y la magnitud se miden en tamaños de mano por segundo. La dirección es la de la mano (`UP` = la mano sube); el sentido del contenido (scroll natural o invertido, RF-4.2) lo aplica la app.
 
-**Navegación (RF-15):** el reconocedor de deslizamiento clasifica la dirección dominante del movimiento de la mano abierta: vertical → `Scroll`; horizontal hacia la izquierda → `NavBack`; horizontal hacia la derecha → `NavRecents` (izquierda y derecha desde el punto de vista del usuario, ya corregido el espejo de la cámara frontal). Mismos umbrales que el scroll pero con ±30° de la horizontal y enfriamiento de 800 ms. La pose 🤟 (`ILoveYou` de MediaPipe) sostenida 1 s → `NavHome`.
+**Navegación (RF-15):** el reconocedor de deslizamiento clasifica la dirección dominante del movimiento de la mano abierta: vertical → `Scroll`; horizontal hacia la izquierda → `NavBack`; horizontal hacia la derecha → `NavRecents` (izquierda y derecha desde el punto de vista del usuario, ya corregido el espejo de la cámara frontal). Mismos umbrales que el scroll pero con ±35° de la horizontal y enfriamiento de 800 ms. La pose 🤟 (`ILoveYou` de MediaPipe) sostenida 1 s → `NavHome`.
 
 **OK → captura (RF-18):** la postura OK se reconoce por los puntos (MediaPipe no tiene ese gesto entrenado): apertura de pinza ≤ 0,3 tamaños de mano y medio, anular y meñique extendidos. Sostenida 0,5 s → `OkSign`, una vez por gesto, con 1,5 s de enfriamiento. La app la ejecuta con `performGlobalAction(GLOBAL_ACTION_TAKE_SCREENSHOT)`. Prioridad: después de la pausa y antes del deslizamiento.
 
@@ -241,6 +241,8 @@ stateDiagram-v2
 | Ventana de activación | configurable por el usuario: 10 s por defecto (5–30 s) | | |
 | Enfriamiento de navegación | 1 000 ms | 800 ms | 600 ms |
 
+Además, para todas las sensibilidades: ángulo máximo del scroll ±35°, velocidad de reposo 0,5 y velocidad mínima 1 tamaño de mano por segundo, tolerancia de postura 300 ms, nuevo punto de partida tras 1,5 s quieta.
+
 Estos números son el punto de partida; se ajustan con las grabaciones reales (RF-12) y el protocolo de RNF-4.
 
 ### 5.4 Reglas de diseño del motor
@@ -255,7 +257,7 @@ Android pone tres reglas que afectan directamente a Manito:
 
 1. Desde Android 11, una app solo puede usar la cámara en segundo plano dentro de un servicio en primer plano declarado con `foregroundServiceType="camera"`.
 2. Desde Android 14, ese servicio además exige declarar `FOREGROUND_SERVICE_CAMERA`, y **no se puede crear mientras la app está en segundo plano**: la documentación pide llamar a `startForegroundService()` mientras la app tiene una pantalla (activity) visible, salvo excepciones (por ejemplo, tocar una notificación de la app). La esfera flotante **no** está en esa lista de excepciones, así que encender la cámara directamente desde la esfera fallaría con `SecurityException`.
-3. Sí está permitido que una app con el permiso "Mostrar sobre otras apps" **abra una activity desde segundo plano**.
+3. Sí está permitido **abrir una activity desde segundo plano** a una app con el permiso "Mostrar sobre otras apps" o con un servicio que el sistema mantiene enlazado, como su servicio de accesibilidad o su botón del menú rápido. Manito usa este último caso: la esfera vive en el servicio de accesibilidad.
 
 Solución: al tocar "Encender visión", la esfera abre `VisionStarterActivity`, una pantalla transparente y sin animación. Como esa pantalla está visible, inicia `VisionService` y se cierra enseguida. El usuario no la nota y sigue en la app que estaba usando.
 
@@ -268,7 +270,7 @@ sequenceDiagram
     participant C as CameraX + MediaPipe
 
     U->>E: toca "Encender visión"
-    E->>T: startActivity (permitido por SYSTEM_ALERT_WINDOW)
+    E->>T: startActivity (permitido: servicio de accesibilidad enlazado)
     T->>V: startForegroundService() con la pantalla visible
     T-->>T: finish() sin animación
     V->>V: startForeground(notificación, TYPE_CAMERA)
@@ -371,6 +373,19 @@ data class ManitoSettings(
 Pantallas (según el diseño de noviembre): **Inicio** (estado de la visión, botón mostrar esfera, lista de permisos), **Esfera en reposo**, **Menú de la esfera**, **Visión encendida** (esfera turquesa y, opcionalmente, una miniatura de la mano detectada dibujada con puntos, nunca la imagen), **Gestos** (lista con interruptores y modo Probar), **Ajustes**.
 
 Estilo: fondo oscuro, acento turquesa `#3DD9C1`, ámbar para pausa, tipografía Material 3. La esfera y el cursor se dibujan con `View` simples (más livianos que Compose dentro de una ventana flotante); el resto con Compose.
+
+**Esfera (Fase 3).** `SphereView` dibuja un `SphereLook` que calcula `SphereLooks` (Kotlin puro, probado en `:app` sin Android) a partir del estado, el diagnóstico del motor y la hora:
+
+| Estado | Cómo se ve |
+|--------|-----------|
+| Visión apagada | Gris semitransparente con una mano |
+| Encendiendo | Contorno turquesa tenue |
+| Mirando (desarmada) | Fondo oscuro con contorno turquesa y un ojo; un anillo late mientras ve la mano |
+| Armada | Turquesa con un anillo que se vacía y los segundos que quedan (`EngineDiagnostics.armedUntilMs`) |
+| En pausa | Ámbar con el icono de pausa |
+| Gesto reconocido | Durante 1 s, la flecha del scroll o la cámara del OK sobre turquesa; si lo vio desarmada o en pausa, gris con borde ámbar |
+
+Se actualiza 10 veces por segundo con la visión encendida y 2 con ella apagada. Su posición se guarda como borde y altura relativa (`SphereGeometry`), así sobrevive a la rotación.
 
 ## 11. Estrategia de pruebas (TDD)
 

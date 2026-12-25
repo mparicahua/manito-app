@@ -88,15 +88,15 @@ Código:
 ## Fase 3 — Esfera, notificación y botón del menú rápido
 
 Pruebas primero:
-- [ ] **T3.1** Pruebas de la lógica de la esfera sin vistas: cálculo de pegado al borde, posición guardada relativa (0..1) que sobrevive a la rotación. — **[Claude]** (RF-2)
-- [ ] **T3.2** Pruebas de la lógica del tile: estado del botón según `VisionState` y permisos (activo, inactivo, no disponible). — **[Claude]** (RF-13)
+- [x] **T3.1** Pruebas de la lógica de la esfera sin vistas (`SphereLooksTest`, `SphereGeometryTest`, y el fin de la ventana armada en el motor): cálculo de pegado al borde, posición guardada relativa (0..1) que sobrevive a la rotación. — **[Claude]** (RF-2)
+- [x] **T3.2** Pruebas de la lógica del tile (`TileLogicTest`): estado del botón según `VisionState` y permisos (activo, inactivo, no disponible). — **[Claude]** (RF-13)
 
 Código:
-- [ ] **T3.3** `VisionStarterActivity` transparente que inicia `VisionService` y se cierra. — Verificación crítica: desde Chrome, encender la visión con la esfera **no** lanza `SecurityException` en Android 14+. **[Mharco]** (design §6)
-- [ ] **T3.4** `SphereOverlay`: ventana `TYPE_APPLICATION_OVERLAY`, arrastrar, pegar al borde, menú (Encender/Apagar visión, Gestos, Ajustes, Ocultar esfera), colores por estado. — **[Mharco]** prueba en celular y tablet, vertical y horizontal. (RF-2)
-- [ ] **T3.5** Apagado automático sin mano, al apagar la pantalla y si otra app toma la cámara. — **[Claude]** pruebas de estados ya cubren la lógica; **[Mharco]** prueba los casos reales. (RF-3.4–3.6)
-- [ ] **T3.6** `ManitoTileService` en modo activo; `onClick` abre `VisionStarterActivity` con `startActivityAndCollapse()` (versión `PendingIntent` en Android 14+) o detiene el servicio; `unlockAndRun` si está bloqueado; `requestListeningState()` al cambiar el estado. — Verificación: encender y apagar desde el menú rápido con otra app abierta y con el teléfono bloqueado; el botón refleja cambios hechos desde la esfera. **[Mharco]** (RF-13)
-- [ ] **T3.7** Ofrecer añadir el botón al menú rápido con `requestAddTileService()` (Android 13+) tras el primer encendido exitoso. — **[Mharco]** (RF-13.7)
+- [ ] **T3.3** `VisionStarterActivity` transparente que inicia `VisionService` y se cierra. — Verificación crítica: desde Chrome, encender la visión con la esfera **no** lanza `SecurityException` en Android 14+. **[Mharco]** (design §6) — Código listo; falta probarlo en el celular o la tablet.
+- [ ] **T3.4** `SphereOverlay`: ventana `TYPE_ACCESSIBILITY_OVERLAY` (antes `TYPE_APPLICATION_OVERLAY`, ver design §1), arrastrar, pegar al borde, menú (Encender/Apagar visión, Probar gestos, Abrir Manito, Ocultar esfera; Gestos y Ajustes llegan con sus pantallas en la Fase 6), colores por estado. — **[Mharco]** prueba en celular y tablet, vertical y horizontal. (RF-2) — Código listo; falta probarlo en el celular o la tablet.
+- [ ] **T3.5** Apagado automático sin mano, al apagar la pantalla y si otra app toma la cámara. — **[Claude]** pruebas de estados ya cubren la lógica; **[Mharco]** prueba los casos reales. (RF-3.4–3.6) — Código listo; falta probarlo en el celular o la tablet.
+- [ ] **T3.6** `ManitoTileService` en modo activo; `onClick` abre `VisionStarterActivity` con `startActivityAndCollapse()` (versión `PendingIntent` en Android 14+) o detiene el servicio; `unlockAndRun` si está bloqueado; `requestListeningState()` al cambiar el estado. — Verificación: encender y apagar desde el menú rápido con otra app abierta y con el teléfono bloqueado; el botón refleja cambios hechos desde la esfera. **[Mharco]** (RF-13) — Código listo; falta probarlo en el celular o la tablet.
+- [ ] **T3.7** Ofrecer añadir el botón al menú rápido con `requestAddTileService()` (Android 13+) tras el primer encendido exitoso. — **[Mharco]** (RF-13.7) — Código listo; falta probarlo en el celular o la tablet.
 
 ## Fase 4 — Permisos, consentimiento e Inicio
 

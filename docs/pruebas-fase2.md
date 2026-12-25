@@ -1,4 +1,4 @@
-# Probar la Fase 2 en el celular
+# Probar las fases 2 y 3 en el celular o la tablet
 
 Guía para probar el prototipo del scroll en el POCO F5 Pro (o la tablet). Cubre las tareas **[Mharco]** de la
 Fase 2 en [specs/tasks.md](../specs/tasks.md): T2.3, T2.4, T2.5, T2.6, T2.7, T2.8 y T2.9.
@@ -112,8 +112,34 @@ Si la visión se corta sola con la pantalla encendida:
 
 Anota si hizo falta, para documentarlo.
 
+## 10. Esfera y botón del menú rápido (Fase 3: T3.3 a T3.7)
+
+Desde esta versión el APK del CI se firma siempre con la misma llave de depuración del proyecto. La primera vez hay
+que desinstalar la versión anterior (tenía otra firma); después cada APK nuevo se instala encima, sin volver a
+activar la accesibilidad ni los ajustes restringidos.
+
+1. Con la accesibilidad activa, aparece la **esfera** a la derecha (si no, en Manito toca **Mostrar esfera**).
+2. Arrástrala: al soltarla se pega al borde más cercano. Gira la tablet: debe quedar en el mismo borde y a la misma
+   altura relativa.
+3. Abre Chrome, toca la esfera y elige **Encender visión**. Prueba crítica de T3.3: la cámara se enciende sin que
+   Manito se abra ni se cierre con error. Si falla, anota el mensaje de Logcat (filtro `Manito` o `AndroidRuntime`).
+4. Mira la esfera mientras usas los gestos:
+   - **Gris con una mano:** visión apagada.
+   - **Contorno turquesa con un ojo:** te mira, pero los gestos están desarmados. El anillo late cuando ve tu mano.
+   - **Turquesa con un número:** armada; el número son los segundos que quedan y el anillo se vacía.
+   - **Flecha o cámara por 1 s:** reconoció un scroll o el OK. Si sale **gris con borde ámbar**, lo vio pero estaba
+     desarmada: arma con la mano abierta quieta 1 s.
+   - **Ámbar con pausa:** en pausa (puño 1 s para seguir).
+5. En el menú de la esfera: **Apagar visión**, **Probar gestos** (abre la pantalla de práctica), **Abrir Manito** y
+   **Ocultar esfera** (también apaga la visión).
+6. **Botón del menú rápido (T3.6, T3.7):** tras el primer encendido, Manito ofrece añadir el botón "Manito" al menú
+   rápido (Android 13+; también desde la tarjeta de Inicio). Bájalo con otra app abierta y tócalo: enciende la
+   visión; otra vez: la apaga. Debe cambiar también cuando apagas desde la esfera. Prueba con la pantalla bloqueada:
+   debe pedir desbloquear antes de encender.
+7. **Apagado automático (T3.5):** sin mano 2 minutos, la visión se apaga y la esfera vuelve a gris. Abre la cámara de
+   otra app con la visión encendida: Manito debe apagarse y decir "Otra app está usando la cámara".
+
 ## Qué no hay todavía
 
-- La esfera flotante y el botón del menú rápido (Fase 3): por ahora la visión se enciende desde la app.
 - La pantalla de consentimiento de accesibilidad completa (Fase 4).
 - La visión se apaga sola tras 2 minutos sin ver la mano, o al apagar la pantalla.

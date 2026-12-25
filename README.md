@@ -6,7 +6,7 @@ Controla tu Android con gestos de la mano, usando la cámara. Hecho en Kotlin co
 
 Manito sirve para cuando no puedes o no quieres tocar la pantalla: manos sucias o mojadas mientras cocinas, o el celular lejos en un soporte. Enciendes la visión desde una esfera flotante o desde el menú rápido de Android, armas los gestos con la mano abierta, y luego desplazas, tocas, vuelves atrás o subes el volumen con la mano.
 
-**Estado:** fase 2 en prueba. La app enciende la cámara desde un botón, MediaPipe ve la mano y el motor hace scroll en otras apps con el servicio de accesibilidad. Falta probarlo en el celular: [docs/pruebas-fase2.md](docs/pruebas-fase2.md).
+**Estado:** fase 3 en prueba. El scroll y la captura con el gesto OK ya funcionan en otras apps (probado en una Galaxy Tab S10 FE). Ahora hay una esfera flotante que muestra si Manito te mira, si los gestos están armados y qué gesto reconoció, y un botón "Manito" en el menú rápido de Android. Guía de prueba: [docs/pruebas-fase2.md](docs/pruebas-fase2.md).
 
 ## Ideas clave
 
@@ -72,10 +72,12 @@ flowchart TB
     CAN --> FE["Características<br/>tamaño, palma, dedos, velocidad"]
     FE --> SCR[Scroll]
     FE --> FIST[Puño]
+    FE --> OK[OK]
     SCR --> ARB["Árbitro<br/>un gesto por fotograma"]
     FIST --> ARB
+    OK --> ARB
     ARB --> GATE{"Compuerta de activación<br/>¿armado?"}
-    GATE -- Sí --> OUT["GestureEvent<br/>Scroll, TogglePause"]
+    GATE -- Sí --> OUT["GestureEvent<br/>Scroll, TogglePause, OkSign"]
     GATE -- No --> DROP[Se descarta]
     FE --> GATE
 ```
@@ -96,15 +98,43 @@ stateDiagram-v2
 
 ### Scroll
 
+El desplazamiento se mide desde donde la mano estaba quieta, así cuenta el movimiento entero aunque arranque despacio y frene al final.
+
 ```mermaid
 stateDiagram-v2
     [*] --> Inactivo
     Inactivo --> Candidato: mano abierta
     Candidato --> Siguiendo: 3 fotogramas seguidos
-    Siguiendo --> Enfriamiento: sube o baja 0,6 tamaños de mano,<br/>rápido y casi vertical → Scroll
-    Enfriamiento --> Siguiendo: pasaron 400 ms y la mano volvió al inicio
+    Siguiendo --> Siguiendo: mano quieta → el punto de partida la acompaña
+    Siguiendo --> Enfriamiento: sube o baja 0,6 tamaños de mano desde el reposo,<br/>con un momento rápido y casi vertical (±35°) → Scroll
+    Enfriamiento --> Siguiendo: pasaron 400 ms y la mano descansa cerca del inicio,<br/>o descansa 1,5 s en otro lugar
     Candidato --> Inactivo: se pierde la mano abierta
     Siguiendo --> Inactivo: se pierde la mano abierta
+```
+
+### La esfera
+
+La esfera flotante dice de un vistazo qué está pasando, también fuera de la app.
+
+```mermaid
+stateDiagram-v2
+    [*] --> Gris: visión apagada
+    Gris --> Mirando: Encender visión (esfera o menú rápido)
+    Mirando --> Armada: mano abierta quieta 1 s
+    Armada --> Gesto: scroll u OK reconocido
+    Gesto --> Armada: después de 1 s
+    Mirando --> GestoGris: gesto visto sin armar
+    GestoGris --> Mirando: después de 1 s
+    Armada --> Mirando: 10 s sin gestos
+    Armada --> Ambar: puño 1 s
+    Ambar --> Armada: puño 1 s
+    Mirando --> Gris: Apagar visión · 2 min sin mano · pantalla apagada
+
+    Mirando: Contorno turquesa con un ojo (late si ve la mano)
+    Armada: Turquesa con anillo y segundos que quedan
+    Gesto: Flecha o cámara sobre turquesa
+    GestoGris: Icono gris con borde ámbar
+    Ambar: Ámbar, en pausa
 ```
 
 ### Integración continua
@@ -118,7 +148,7 @@ flowchart LR
 
 | Módulo | Qué es |
 |--------|--------|
-| `app/` | Aplicación Android (Kotlin, Jetpack Compose): pantalla de Inicio, servicio de cámara (CameraX + MediaPipe), servicio de accesibilidad y grabador de gestos de depuración. Su lógica sin Android vive en `dev.manito.core` y se prueba en la JVM. |
+| `app/` | Aplicación Android (Kotlin, Jetpack Compose): pantalla de Inicio, servicio de cámara (CameraX + MediaPipe), servicio de accesibilidad con la esfera flotante, botón del menú rápido y grabador de gestos de depuración. Su lógica sin Android vive en `dev.manito.core` y se prueba en la JVM. |
 | `gesture-engine/` | Motor de gestos en Kotlin puro, sin Android: recibe los puntos de la mano y decide qué gesto es. Se desarrolla con TDD. |
 | `specs/` | Especificación: requisitos, diseño y plan de tareas. |
 

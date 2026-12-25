@@ -57,6 +57,7 @@ Formato: historia de usuario + criterios de aceptación en **EARS** (*Cuando… 
 3. Cuando el usuario toque la esfera, el sistema debe abrir un menú con: **Encender visión** (o **Apagar visión**), **Gestos**, **Ajustes** y **Ocultar esfera**.
 4. El sistema debe mostrar el estado en la esfera: en reposo (gris), visión encendida y desarmada (contorno turquesa `#3DD9C1`), armada (turquesa con anillo de tiempo restante, RF-16), mano detectada (pulso), en pausa (ámbar).
 5. Cuando el usuario elija "Ocultar esfera", el sistema debe quitarla y, si la visión estaba encendida, apagarla.
+6. Cuando el sistema reconozca un gesto, la esfera debe mostrar su icono durante 1 s (flecha del scroll, cámara del OK); si lo vio pero no actuó porque estaba desarmada o en pausa, debe mostrarlo distinto, para que el usuario sepa que lo entendió pero tiene que armar. (Añadido el 2026-12-25: fuera de la app no había forma de saber si Manito estaba armado o qué gesto vio.)
 
 ### RF-3 Encender y apagar la visión — MVP
 
@@ -183,7 +184,7 @@ Formato: historia de usuario + criterios de aceptación en **EARS** (*Cuando… 
 2. Cuando la visión esté apagada y el usuario toque el botón, el sistema debe encender la visión y cerrar el menú rápido.
 3. Cuando la visión esté encendida y el usuario toque el botón, el sistema debe apagarla.
 4. El botón debe mostrarse activo mientras la visión esté encendida e inactivo mientras esté apagada, también cuando el cambio venga de la esfera, la notificación o el apagado automático.
-5. Mientras falte el permiso de Cámara o el de Mostrar sobre otras apps, el botón debe mostrarse como no disponible.
+5. Mientras falte el permiso de Cámara, el botón debe mostrarse como no disponible. (Cambio del 2026-12-25: la esfera ya no usa el permiso de Mostrar sobre otras apps, ver design §1.)
 6. Si el teléfono está bloqueado, el sistema debe pedir desbloquearlo antes de encender la cámara.
 7. En Android 13 o superior, la pantalla de Inicio debe ofrecer añadir el botón al menú rápido con el diálogo del sistema; en versiones anteriores debe explicar cómo añadirlo a mano.
 8. El botón funciona aunque la esfera esté oculta; son dos formas de hacer lo mismo.

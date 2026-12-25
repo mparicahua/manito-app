@@ -8,6 +8,7 @@ import android.os.SystemClock
 import android.util.Size
 import android.view.Display
 import androidx.camera.core.CameraSelector
+import androidx.camera.core.CameraState
 import androidx.camera.core.ImageAnalysis
 import androidx.camera.core.ImageProxy
 import androidx.camera.core.resolutionselector.ResolutionSelector
@@ -86,7 +87,14 @@ class CameraSource(
                     analysis = imageAnalysis
                     displayManager.registerDisplayListener(displayListener, Handler(Looper.getMainLooper()))
                     cameraProvider.unbindAll()
-                    cameraProvider.bindToLifecycle(lifecycleOwner, CameraSelector.DEFAULT_FRONT_CAMERA, imageAnalysis)
+                    val camera = cameraProvider.bindToLifecycle(lifecycleOwner, CameraSelector.DEFAULT_FRONT_CAMERA, imageAnalysis)
+                    // Si otra app toma la cámara o falla, la visión se apaga con un aviso (RF-3.5).
+                    camera.cameraInfo.cameraState.observe(lifecycleOwner) { state ->
+                        val error = state.error ?: return@observe
+                        if (state.type == CameraState.Type.CLOSED || error.type == CameraState.ErrorType.CRITICAL) {
+                            onError(cameraErrorText(error.code))
+                        }
+                    }
                     onReady()
                 } catch (e: Exception) {
                     onError(e.message ?: "No se pudo abrir la cámara")
@@ -95,6 +103,14 @@ class CameraSource(
             ContextCompat.getMainExecutor(context),
         )
     }
+
+    private fun cameraErrorText(code: Int): String =
+        when (code) {
+            CameraState.ERROR_CAMERA_IN_USE, CameraState.ERROR_MAX_CAMERAS_IN_USE -> "Otra app está usando la cámara"
+            CameraState.ERROR_CAMERA_DISABLED -> "La cámara está desactivada en este dispositivo"
+            CameraState.ERROR_DO_NOT_DISTURB_MODE_ENABLED -> "El modo No molestar bloquea la cámara"
+            else -> "La cámara dejó de funcionar"
+        }
 
     fun stop() {
         displayManager.unregisterDisplayListener(displayListener)
