@@ -32,6 +32,9 @@ class GestureEngine(
 
     internal val scrollState: ScrollRecognizer.State get() = scroll.state
 
+    /** Lo que el motor ve y qué pasó con el último movimiento (pantalla de práctica). */
+    val diagnostics: EngineDiagnostics get() = TODO("diagnóstico: implementar después de las pruebas")
+
     /** Estado de la compuerta de activación (RF-16). */
     val gateState: ActivationGate.State get() = gate.state
 
