@@ -1,0 +1,38 @@
+# Catálogo de versiones de Manito (design.md §1).
+# Versiones estables más recientes al crear el proyecto (2026-12-24).
+[versions]
+androidGradlePlugin = "9.5.3"
+kotlin = "2.5.0"
+compileSdk = "37"
+# Compose 1.13 pide compilar contra la versión menor 37.1 o posterior.
+compileSdkMinor = "2"
+targetSdk = "37"
+minSdk = "26"
+androidx-core-ktx = "1.19.1"
+androidx-activity-compose = "1.13.0"
+androidx-compose-bom = "2026.12.00"
+junit5 = "5.14.5"
+assertj = "3.27.7"
+kover = "0.9.9"
+ktlintGradle = "15.0.1"
+ktlint = "1.8.0"
+
+[libraries]
+androidx-core-ktx = { module = "androidx.core:core-ktx", version.ref = "androidx-core-ktx" }
+androidx-activity-compose = { module = "androidx.activity:activity-compose", version.ref = "androidx-activity-compose" }
+androidx-compose-bom = { module = "androidx.compose:compose-bom", version.ref = "androidx-compose-bom" }
+androidx-compose-ui = { module = "androidx.compose.ui:ui" }
+androidx-compose-ui-tooling-preview = { module = "androidx.compose.ui:ui-tooling-preview" }
+androidx-compose-ui-tooling = { module = "androidx.compose.ui:ui-tooling" }
+androidx-compose-material3 = { module = "androidx.compose.material3:material3" }
+junit-bom = { module = "org.junit:junit-bom", version.ref = "junit5" }
+junit-jupiter = { module = "org.junit.jupiter:junit-jupiter" }
+junit-platform-launcher = { module = "org.junit.platform:junit-platform-launcher" }
+assertj-core = { module = "org.assertj:assertj-core", version.ref = "assertj" }
+
+[plugins]
+android-application = { id = "com.android.application", version.ref = "androidGradlePlugin" }
+kotlin-jvm = { id = "org.jetbrains.kotlin.jvm", version.ref = "kotlin" }
+kotlin-compose = { id = "org.jetbrains.kotlin.plugin.compose", version.ref = "kotlin" }
+kover = { id = "org.jetbrains.kotlinx.kover", version.ref = "kover" }
+ktlint = { id = "org.jlleitschuh.gradle.ktlint", version.ref = "ktlintGradle" }

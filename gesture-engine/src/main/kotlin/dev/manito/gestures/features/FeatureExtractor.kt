@@ -1,0 +1,137 @@
+package dev.manito.gestures.features
+
+import dev.manito.gestures.EngineConfig
+import dev.manito.gestures.model.CannedGestureType
+import dev.manito.gestures.model.Hand
+import dev.manito.gestures.model.HandLandmark
+import dev.manito.gestures.model.Landmark
+import kotlin.math.hypot
+
+/**
+ * Calcula las características de una mano por fotograma (design.md §5.1). Guarda estado solo para suavizar
+ * la velocidad; [reset] lo borra cuando se pierde la mano.
+ */
+class FeatureExtractor(
+    private val config: EngineConfig = EngineConfig(),
+) {
+    private var lastCenter: Point? = null
+    private var lastTimestampMs = 0L
+    private var velocity = Velocity.ZERO
+
+    fun extract(
+        hand: Hand,
+        timestampMs: Long,
+    ): HandFeatures {
+        val handSize = distance(hand[HandLandmark.WRIST], hand[HandLandmark.MIDDLE_MCP]).coerceAtLeast(MIN_HAND_SIZE)
+        val center = palmCenter(hand)
+        val extended = extendedFingers(hand)
+        updateVelocity(center, handSize, timestampMs)
+        return HandFeatures(
+            handSize = handSize,
+            palmCenter = center,
+            extendedFingers = extended,
+            pinchAperture = distance(hand[HandLandmark.THUMB_TIP], hand[HandLandmark.INDEX_TIP]) / handSize,
+            posture = posture(hand, extended),
+            velocity = velocity,
+        )
+    }
+
+    fun reset() {
+        lastCenter = null
+        velocity = Velocity.ZERO
+    }
+
+    private fun updateVelocity(
+        center: Point,
+        handSize: Float,
+        timestampMs: Long,
+    ) {
+        val previous = lastCenter
+        val dtMs = timestampMs - lastTimestampMs
+        if (previous == null) {
+            velocity = Velocity.ZERO
+        } else if (dtMs > 0) {
+            val seconds = dtMs / 1000f
+            val rawVx = (center.x - previous.x) / seconds / handSize
+            val rawVy = (center.y - previous.y) / seconds / handSize
+            val a = config.smoothingAlpha
+            velocity = Velocity(a * rawVx + (1 - a) * velocity.vx, a * rawVy + (1 - a) * velocity.vy)
+        } else {
+            // Misma marca de tiempo: no hay información nueva de movimiento.
+            return
+        }
+        lastCenter = center
+        lastTimestampMs = timestampMs
+    }
+
+    private fun posture(
+        hand: Hand,
+        extended: Set<Finger>,
+    ): Posture {
+        val canned = hand.cannedGesture
+        if (canned != null && canned.type != CannedGestureType.NONE && canned.score >= config.minGestureScore) {
+            return canned.type.toPosture()
+        }
+        val longFingers = extended - Finger.THUMB
+        return when {
+            extended.size >= OPEN_PALM_MIN_FINGERS -> Posture.OPEN_PALM
+            longFingers.isEmpty() -> Posture.CLOSED_FIST
+            else -> Posture.UNKNOWN
+        }
+    }
+
+    private companion object {
+        const val MIN_HAND_SIZE = 1e-4f
+        const val OPEN_PALM_MIN_FINGERS = 4
+
+        val PALM_POINTS =
+            intArrayOf(
+                HandLandmark.WRIST,
+                HandLandmark.INDEX_MCP,
+                HandLandmark.MIDDLE_MCP,
+                HandLandmark.RING_MCP,
+                HandLandmark.PINKY_MCP,
+            )
+
+        /** Por dedo: la punta y la articulación con la que se compara su distancia a la muñeca. */
+        val FINGER_JOINTS =
+            mapOf(
+                Finger.THUMB to (HandLandmark.THUMB_TIP to HandLandmark.THUMB_IP),
+                Finger.INDEX to (HandLandmark.INDEX_TIP to HandLandmark.INDEX_PIP),
+                Finger.MIDDLE to (HandLandmark.MIDDLE_TIP to HandLandmark.MIDDLE_PIP),
+                Finger.RING to (HandLandmark.RING_TIP to HandLandmark.RING_PIP),
+                Finger.PINKY to (HandLandmark.PINKY_TIP to HandLandmark.PINKY_PIP),
+            )
+
+        fun distance(
+            a: Landmark,
+            b: Landmark,
+        ): Float = hypot(a.x - b.x, a.y - b.y)
+
+        fun palmCenter(hand: Hand): Point =
+            Point(
+                x = PALM_POINTS.map { hand[it].x }.average().toFloat(),
+                y = PALM_POINTS.map { hand[it].y }.average().toFloat(),
+            )
+
+        /** Un dedo está extendido si su punta está más lejos de la muñeca que su articulación media. */
+        fun extendedFingers(hand: Hand): Set<Finger> {
+            val wrist = hand[HandLandmark.WRIST]
+            return FINGER_JOINTS
+                .filter { (_, joints) -> distance(wrist, hand[joints.first]) > distance(wrist, hand[joints.second]) }
+                .keys
+        }
+
+        fun CannedGestureType.toPosture(): Posture =
+            when (this) {
+                CannedGestureType.OPEN_PALM -> Posture.OPEN_PALM
+                CannedGestureType.CLOSED_FIST -> Posture.CLOSED_FIST
+                CannedGestureType.POINTING_UP -> Posture.POINTING_UP
+                CannedGestureType.THUMB_UP -> Posture.THUMB_UP
+                CannedGestureType.THUMB_DOWN -> Posture.THUMB_DOWN
+                CannedGestureType.VICTORY -> Posture.VICTORY
+                CannedGestureType.I_LOVE_YOU -> Posture.I_LOVE_YOU
+                CannedGestureType.NONE -> Posture.UNKNOWN
+            }
+    }
+}

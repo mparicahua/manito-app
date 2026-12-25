@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+  <string name="app_name">Manito</string>
+  <string name="home_title">Manito</string>
+  <string name="home_subtitle">Controla tu Android con gestos de la mano.</string>
+  <string name="home_status_off">Visión apagada</string>
+</resources>

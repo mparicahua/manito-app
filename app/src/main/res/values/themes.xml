@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+  <!-- Tema de la ventana antes de que dibuje Compose: fondo oscuro, sin barra de acción. -->
+  <style name="Theme.Manito" parent="android:Theme.Material.NoActionBar">
+    <item name="android:windowBackground">@color/manito_background</item>
+  </style>
+</resources>

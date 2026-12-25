@@ -1,0 +1,71 @@
+# Integración continua de Manito (design.md §12, RNF-12). Solo CI: no publica en ninguna tienda.
+name: CI
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: Pruebas, Lint, cobertura y APK
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+
+    steps:
+      - name: Descargar el código
+        uses: actions/checkout@v7
+
+      - name: Instalar JDK 17
+        uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Preparar Gradle (con caché)
+        uses: gradle/actions/setup-gradle@v6
+
+      - name: Pruebas unitarias y estilo (ktlint)
+        run: ./gradlew test ktlintCheck --stacktrace
+
+      - name: Lint de Android
+        run: ./gradlew lint --stacktrace
+
+      - name: Cobertura del motor de gestos (Kover, mínimo 80 %)
+        run: ./gradlew koverVerify koverXmlReport koverHtmlReport --stacktrace
+
+      - name: Compilar el APK de depuración
+        run: ./gradlew assembleDebug --stacktrace
+
+      - name: Subir el APK de depuración
+        uses: actions/upload-artifact@v7
+        with:
+          name: manito-debug-apk
+          path: app/build/outputs/apk/debug/*.apk
+          if-no-files-found: error
+
+      - name: Subir el reporte de cobertura
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: cobertura-gesture-engine
+          path: |
+            gesture-engine/build/reports/kover/
+          if-no-files-found: ignore
+
+      - name: Subir reportes de pruebas y Lint
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: reportes
+          path: |
+            **/build/reports/tests/
+            **/build/reports/lint-results-*.html
+            **/build/reports/ktlint/
+          if-no-files-found: ignore

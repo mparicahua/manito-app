@@ -75,7 +75,7 @@ Formato: historia de usuario + criterios de aceptación en **EARS** (*Cuando… 
 
 1. Mientras la visión esté encendida y no en pausa, cuando el usuario mueva la **mano abierta** verticalmente más que el umbral configurado, el sistema debe ejecutar un desplazamiento en esa dirección sobre la app en primer plano.
 2. La dirección por defecto debe ser "natural": mano hacia arriba = el contenido sube (como arrastrar con el dedo). En Ajustes se debe poder invertir.
-3. Cuando el movimiento termine, el sistema no debe ejecutar otro scroll hasta que pase el tiempo de enfriamiento (por defecto 400 ms) o la mano vuelva a la zona neutra.
+3. Cuando el movimiento termine, el sistema no debe ejecutar otro scroll hasta que pase el tiempo de enfriamiento (por defecto 400 ms) **y** la mano vuelva a la zona neutra (cerca de donde empezó el movimiento), para que la mano que regresa no haga un scroll en sentido contrario.
 4. Si la mano se mueve en diagonal, el sistema solo debe ejecutar el scroll cuando el componente vertical domine (ángulo dentro de ±30° de la vertical).
 5. El sistema debe ejecutar el scroll en menos de 300 ms desde que termina el movimiento (percentil 95).
 
