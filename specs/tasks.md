@@ -116,12 +116,12 @@ Código:
 Orden de prioridad acordado: primero la pinza (clic), luego la navegación, luego el volumen.
 
 Pruebas primero:
-- [ ] **T5.1** Pruebas de `PointerRecognizer` y del filtro One Euro: el cursor sigue al índice; temblor pequeño se filtra; la zona activa llega a los bordes. — **[Claude]** (RF-7)
-- [ ] **T5.2** Pruebas de `PinchRecognizer`: cerrar y abrir en < 600 ms → `Tap` en la posición congelada; histéresis 0,25/0,40; pinza larga → nada; toque sobre la esfera → descartado. — **[Claude]** (RF-7)
+- [x] **T5.1** (adelantado el 2026-12-25 como `CursorRecognizer` con la pose "te quiero", `CursorTest`) Pruebas de `PointerRecognizer` y del filtro One Euro: el cursor sigue al índice; temblor pequeño se filtra; la zona activa llega a los bordes. — **[Claude]** (RF-7)
+- [x] **T5.2** (hecho como clic de gatillo con el pulgar en vez de la pinza; falta descartar el toque sobre la esfera) Pruebas de `PinchRecognizer`: cerrar y abrir en < 600 ms → `Tap` en la posición congelada; histéresis 0,25/0,40; pinza larga → nada; toque sobre la esfera → descartado. — **[Claude]** (RF-7)
 
 Código:
-- [ ] **T5.3** Implementar `PointerRecognizer` y `PinchRecognizer`. — **[Claude]**
-- [ ] **T5.4** `CursorOverlay` (no recibe toques) y `GestureDispatcher.tap()`. — **[Mharco]** pulsa botones en una app real. (RF-7)
+- [x] **T5.3** Implementar `PointerRecognizer` y `PinchRecognizer`. (Hecho como `CursorRecognizer`.) — **[Claude]**
+- [ ] **T5.4** `CursorOverlay` (no recibe toques) y `GestureDispatcher.tap()`. — **[Mharco]** pulsa botones en una app real. (RF-7) — Código listo (`CursorOverlay`, `GestureDispatcher.tap()`); falta probarlo en la tablet.
 - [ ] **T5.5** Pruebas de navegación (RF-15, RF-17): mano derecha hacia la izquierda → `NavBack`, hacia la derecha → `NavRecents`; mano izquierda espejada: hacia la derecha → `NavBack`, hacia la izquierda → `NavRecents`; con "según la pantalla", izquierda → `NavBack` con las dos manos; deslizamiento vertical → solo `Scroll`; 🤟 1 s → `NavHome`; enfriamiento de 800 ms tras una navegación; sin Accesibilidad no se emiten. — **[Claude]**
 - [ ] **T5.6** Ampliar el reconocedor de deslizamiento a horizontal, `HomePoseRecognizer`, y `GestureDispatcher` con `performGlobalAction`. — **[Claude]** código, **[Mharco]** prueba Volver, Inicio y Recientes. (RF-15)
 - [ ] **T5.7** Pruebas de `ThumbRecognizer`: pulgar arriba 500 ms → un paso; sostenido 2 s → 4 pasos; pulgar abajo igual. Luego implementarlo y `VolumeController` con `AudioManager`. — **[Claude]** pruebas, **[Mharco]** en el celular. (RF-6)

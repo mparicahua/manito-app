@@ -52,6 +52,7 @@ class SphereView(
             R.drawable.ic_sphere_arrow_up,
             R.drawable.ic_sphere_arrow_down,
             R.drawable.ic_sphere_camera,
+            R.drawable.ic_sphere_tap,
             R.drawable.ic_sphere_pause,
             R.drawable.ic_sphere_close,
         ).associateWith { ContextCompat.getDrawable(context, it)?.mutate() }
@@ -135,6 +136,7 @@ class SphereView(
                         SphereIcon.ARROW_UP -> R.drawable.ic_sphere_arrow_up
                         SphereIcon.ARROW_DOWN -> R.drawable.ic_sphere_arrow_down
                         SphereIcon.CAMERA -> R.drawable.ic_sphere_camera
+                        SphereIcon.TAP -> R.drawable.ic_sphere_tap
                     }
                 if (look.done) {
                     circle(canvas, cx, cy, outer - 1 * density, HALO)

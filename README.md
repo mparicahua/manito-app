@@ -6,7 +6,7 @@ Controla tu Android con gestos de la mano, usando la cámara. Hecho en Kotlin co
 
 Manito sirve para cuando no puedes o no quieres tocar la pantalla: manos sucias o mojadas mientras cocinas, o el celular lejos en un soporte. Enciendes la visión desde una esfera flotante o desde el menú rápido de Android, armas los gestos con la mano abierta, y luego desplazas, tocas, vuelves atrás o subes el volumen con la mano.
 
-**Estado:** fase 3 en prueba. El scroll y la captura con el gesto OK ya funcionan en otras apps (probado en una Galaxy Tab S10 FE). El scroll ahora es con poses quietas (índice arriba sube, paz baja). Hay una esfera flotante que muestra si Manito te mira, si los gestos están armados y qué gesto reconoció, y un botón "Manito" en el menú rápido de Android. Guía de prueba: [docs/pruebas-fase2.md](docs/pruebas-fase2.md).
+**Estado:** fase 3 en prueba. El scroll y la captura con el gesto OK ya funcionan en otras apps (probado en una Galaxy Tab S10 FE). El scroll ahora es con poses quietas (índice arriba sube, paz baja) y hay cursor con clic de gatillo (pose "te quiero"). Hay una esfera flotante que muestra si Manito te mira, si los gestos están armados y qué gesto reconoció, y un botón "Manito" en el menú rápido de Android. Guía de prueba: [docs/pruebas-fase2.md](docs/pruebas-fase2.md).
 
 ## Ideas clave
 
@@ -73,11 +73,13 @@ flowchart TB
     FE --> SCR[Scroll]
     FE --> FIST[Puño]
     FE --> OK[OK]
+    FE --> CUR[Cursor y clic]
     SCR --> ARB["Árbitro<br/>un gesto por fotograma"]
     FIST --> ARB
     OK --> ARB
+    CUR --> ARB
     ARB --> GATE{"Compuerta de activación<br/>¿armado?"}
-    GATE -- Sí --> OUT["GestureEvent<br/>Scroll, TogglePause, OkSign"]
+    GATE -- Sí --> OUT["GestureEvent<br/>Scroll, TogglePause, OkSign,<br/>CursorMoved, CursorClick"]
     GATE -- No --> DROP[Se descarta]
     FE --> GATE
 ```
@@ -122,6 +124,21 @@ stateDiagram-v2
     Enfriamiento --> Siguiendo: pasaron 400 ms y la mano descansa cerca del inicio,<br/>o descansa 1,5 s en otro lugar
     Candidato --> Inactivo: se pierde la mano abierta
     Siguiendo --> Inactivo: se pierde la mano abierta
+```
+
+### Cursor y clic
+
+Con la pose **"te quiero"** (pulgar, índice y meñique arriba) aparece un cursor que sigue la punta del índice. Para hacer clic, pegas el pulgar al costado de la mano y lo sueltas, como un gatillo: el índice no se mueve, así el clic cae donde apuntas.
+
+```mermaid
+stateDiagram-v2
+    [*] --> SinCursor
+    SinCursor --> Cursor: pose te quiero (3 fotogramas)
+    Cursor --> Cursor: el índice se mueve → el cursor lo sigue (filtro One Euro)
+    Cursor --> Gatillo: pulgar pegado → el cursor se congela
+    Gatillo --> Cursor: pulgar suelto antes de 0,8 s → clic
+    Gatillo --> Cursor: pulgar suelto después → nada
+    Cursor --> SinCursor: deja la pose o sale del cuadro
 ```
 
 ### La esfera

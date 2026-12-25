@@ -176,7 +176,7 @@ Todo se normaliza por el **tamaño de la mano** (distancia muñeca → base del 
 
 ### 5.2 Reconocedores
 
-Cada gesto es una pequeña **máquina de estados** independiente. Encima de ellos, `GestureEngine` tiene una **compuerta de activación** (RF-16) y un árbitro que resuelve conflictos con prioridades: Pausa > Pinza/Clic > Puntero > Deslizamiento (scroll y navegación) > Inicio (🤟) > Volumen.
+Cada gesto es una pequeña **máquina de estados** independiente. Encima de ellos, `GestureEngine` tiene una **compuerta de activación** (RF-16) y un árbitro que resuelve conflictos con prioridades: Pausa > OK > Clic y esconder el cursor > Cursor > Deslizamiento (scroll y navegación) > Inicio > Volumen.
 
 **Compuerta de activación (RF-16).** Es una máquina de estados del motor, por encima de los reconocedores. Mientras está desarmada, los reconocedores siguen calculando (para que la esfera muestre "mano detectada") pero sus eventos se descartan, salvo `Armed`. El tiempo sale de `timestampMs`, así que se prueba sin esperas reales.
 
@@ -223,9 +223,9 @@ stateDiagram-v2
 
 **Pausa (RF-5):** puño (`Closed_Fist`) sostenido 1 s → `TogglePause`. Enfriamiento de 1,5 s para que no se active y desactive seguido.
 
-**Puntero (RF-7):** índice extendido (`Pointing_Up` o solo el índice extendido) → `PointerMoved` con la punta del índice (punto 8), filtrada con un filtro *One Euro* (suaviza el temblor sin agregar mucho retraso). Se usa una zona activa central de la imagen (por ejemplo, del 15 % al 85 %) mapeada a toda la pantalla, para llegar a los bordes sin sacar la mano del cuadro.
+**Cursor (RF-7, hecho el 2026-12-25):** `CursorRecognizer`. Pose "te quiero" (`ILoveYou` de MediaPipe, o índice y meñique extendidos con medio y anular doblados) durante 3 fotogramas → `CursorMoved(x, y, pressed)` en cada fotograma con la punta del índice (punto 8) en la vista del usuario, sin espejar la mano izquierda, filtrada con un filtro *One Euro* (corte mínimo 1 Hz, beta 5). La app estira la zona central de la imagen (15 %–85 %) a toda la pantalla (`CursorZone`) y dibuja el cursor en una ventana de accesibilidad que no recibe toques (`CursorOverlay`). Al dejar la pose (más de 300 ms) o perder la mano → `CursorHidden`. Mover el cursor no queda como "último gesto" en el diagnóstico, para no llenar el registro.
 
-**Pinza / clic (RF-7):** con el puntero activo, la apertura de pinza baja de 0,25 → cerrada; sube de 0,40 → abierta (histéresis). Cerrar y abrir en menos de 600 ms → `Tap` en la última posición del puntero, congelada al cerrar la pinza (al juntar dedos la punta del índice se mueve).
+**Clic con gatillo (RF-7):** con el cursor visible, el pulgar cuenta como pegado cuando su punta queda a menos de 0,4 tamaños de mano de la base del índice (punto 5) y como suelto sobre 0,55 (histéresis). Al pegarlo el cursor se congela; al soltarlo antes de 800 ms → `CursorClick` en la posición congelada. La app lo hace con un trazo de 60 ms de `dispatchGesture`. En la pantalla de práctica el toque solo se hace sobre el botón de prueba. Se descartó la pinza porque se confunde con el gesto OK.
 
 **Volumen (RF-6):** `Thumb_Up` / `Thumb_Down` sostenido 500 ms → un paso, y luego uno cada 500 ms mientras se mantenga.
 

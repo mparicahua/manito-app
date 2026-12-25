@@ -75,6 +75,7 @@ class MainActivity : ComponentActivity() {
                         onTurnOn = ::turnOn,
                         onBack = { showPractice(false) },
                         onTextArea = container.controller::setPracticeArea,
+                        onTapArea = container.controller::setPracticeTapArea,
                         modifier = Modifier.safeDrawingPadding(),
                     )
                 } else {

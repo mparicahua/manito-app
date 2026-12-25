@@ -12,6 +12,8 @@ import android.util.Log
 import android.view.Display
 import dev.manito.core.GestureActions
 import dev.manito.core.ScreenArea
+import dev.manito.core.TapResult
+import dev.manito.overlay.CursorOverlay
 import dev.manito.core.Swipe
 import dev.manito.core.SwipePlanner
 
@@ -25,9 +27,82 @@ class GestureDispatcher(
     private val onResult: (Boolean) -> Unit,
     /** Cuenta si Android tomó la captura de pantalla. */
     private val onScreenshot: (Boolean) -> Unit,
+    /** Cuenta cómo terminó el toque del cursor. */
+    private val onTap: (TapResult) -> Unit = {},
 ) : GestureActions {
     private val main = Handler(Looper.getMainLooper())
     private var busySinceMs: Long? = null
+    private val cursor = CursorOverlay(service)
+
+    override fun showCursor(
+        x: Float,
+        y: Float,
+        pressed: Boolean,
+    ) {
+        main.post {
+            val (width, height) = screenSize()
+            cursor.show(x * width, y * height, pressed)
+        }
+    }
+
+    override fun hideCursor() {
+        main.post { cursor.hide() }
+    }
+
+    /** Toque corto donde apunta el cursor (RF-7). Con [area], solo si el punto cae dentro (botón de prueba). */
+    override fun tap(
+        x: Float,
+        y: Float,
+        area: ScreenArea?,
+    ) {
+        main.post {
+            val (width, height) = screenSize()
+            val px = x * width
+            val py = y * height
+            if (area != null && (px < area.left || px > area.right || py < area.top || py > area.bottom)) {
+                Log.i(TAG, "Clic fuera del botón de prueba: (${px.toInt()}, ${py.toInt()})")
+                onTap(TapResult.OUTSIDE_TEST_BUTTON)
+                return@post
+            }
+            // Una línea de 1 px: un trazo de un solo punto puede contar como vacío.
+            val path =
+                Path().apply {
+                    moveTo(px, py)
+                    lineTo(px + 1f, py)
+                }
+            val gesture =
+                GestureDescription
+                    .Builder()
+                    .addStroke(GestureDescription.StrokeDescription(path, 0, TAP_MS))
+                    .build()
+            Log.i(TAG, "Toque en (${px.toInt()}, ${py.toInt()}), pantalla ${width}x$height")
+            val accepted =
+                service.dispatchGesture(
+                    gesture,
+                    object : AccessibilityService.GestureResultCallback() {
+                        override fun onCompleted(gestureDescription: GestureDescription?) {
+                            Log.i(TAG, "Toque completado")
+                            onTap(TapResult.DONE)
+                        }
+
+                        override fun onCancelled(gestureDescription: GestureDescription?) {
+                            Log.w(TAG, "Android canceló el toque")
+                            onTap(TapResult.FAILED)
+                        }
+                    },
+                    main,
+                )
+            if (!accepted) {
+                Log.w(TAG, "Android rechazó el toque")
+                onTap(TapResult.FAILED)
+            }
+        }
+    }
+
+    /** Quita el cursor al desconectarse el servicio. */
+    fun close() {
+        main.post { cursor.hide() }
+    }
 
     override fun screenshot() {
         main.post {
@@ -119,5 +194,6 @@ class GestureDispatcher(
     private companion object {
         const val TAG = "Manito"
         const val STUCK_MS = 1_000L
+        const val TAP_MS = 60L
     }
 }

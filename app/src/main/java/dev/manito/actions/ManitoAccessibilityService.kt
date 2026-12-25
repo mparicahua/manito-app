@@ -16,10 +16,13 @@ class ManitoAccessibilityService : AccessibilityService() {
     private val container get() = (application as ManitoApp).container
     private val controller get() = container.controller
     private var sphere: SphereOverlay? = null
+    private var dispatcher: GestureDispatcher? = null
 
     override fun onServiceConnected() {
         super.onServiceConnected()
-        controller.registerActions(GestureDispatcher(this, controller::onScrollDispatched, controller::onScreenshotResult))
+        val actions = GestureDispatcher(this, controller::onScrollDispatched, controller::onScreenshotResult, controller::onTapResult)
+        dispatcher = actions
+        controller.registerActions(actions)
         sphere = SphereOverlay(this, container).also { it.start() }
     }
 
@@ -40,6 +43,8 @@ class ManitoAccessibilityService : AccessibilityService() {
 
     private fun disconnect() {
         controller.registerActions(null)
+        dispatcher?.close()
+        dispatcher = null
         sphere?.stop()
         sphere = null
     }

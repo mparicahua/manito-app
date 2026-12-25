@@ -151,6 +151,19 @@ El scroll ya no es moviendo la mano: es con poses quietas.
 4. Si se mueve a saltos o deja deslizamientos sin hacer, mira en Logcat (filtro `Manito`) si salen líneas "Deslizamiento
    descartado" y mándame una captura.
 
+## 12. Cursor y clic (cambio del 2026-12-25)
+
+1. Arma con la mano abierta quieta 1 s.
+2. Haz la pose **"te quiero"**: pulgar, índice y meñique arriba; medio y anular doblados. Aparece un anillo
+   turquesa en la punta del índice y lo sigue. Mueve la mano para llevarlo a los bordes.
+3. **Clic:** pega el pulgar al costado de la mano (el anillo se rellena y se queda quieto) y suéltalo. Toca donde
+   estaba el anillo, y la esfera muestra un círculo.
+4. En Probar gestos, el clic solo toca el **botón de prueba**: lleva el cursor encima y haz el gatillo; el contador
+   de clics debe subir. Fuera del botón, el registro dice que cayó fuera.
+5. Fuera de la app, prueba tocar un enlace en Chrome o un botón de cualquier app.
+6. Si el cursor tiembla mucho o el clic no sale, mándame una captura de Probar gestos (la casilla Postura debe decir
+   "Te quiero (cursor)").
+
 ## Qué no hay todavía
 
 - La pantalla de consentimiento de accesibilidad completa (Fase 4).

@@ -105,16 +105,18 @@ El scroll por movimiento de la mano abierta queda como opción (`ScrollMode.SWIP
 2. Mientras el usuario mantenga el **pulgar abajo**, el sistema debe bajarlo un paso cada 500 ms.
 3. Cuando cambie el volumen, el sistema debe mostrar el indicador de volumen de Android.
 
-### RF-7 Cursor y clic (pinza) — v1
+### RF-7 Cursor y clic (gatillo) — v1, adelantado el 2026-12-25
 
-*Como usuario, quiero señalar con el índice para mover un cursor y juntar pulgar e índice para tocar donde está el cursor.*
+*Como usuario, quiero apuntar con la mano para mover un cursor y hacer clic donde apunto.*
 
-> Pendiente (2026-12-25): el índice arriba ahora es el scroll hacia arriba (RF-4). Antes de la Fase 5 hay que decidir qué gesto mueve el cursor.
+> Decidido el 2026-12-25 con Mharco: el índice solo ya es el scroll hacia arriba (RF-4), así que el cursor usa la pose **"te quiero"** de lengua de señas, y el clic es un **gatillo** con el pulgar en vez de la pinza, que se confundía con el gesto OK de la captura.
 
-1. Cuando el usuario señale con el **índice extendido**, el sistema debe mostrar un cursor que siga la punta del índice, suavizado para evitar temblores.
-2. Cuando el usuario junte la punta del pulgar y la del índice (pinza) y las separe en menos de 600 ms, el sistema debe ejecutar un toque en la posición del cursor.
+1. Cuando el usuario haga la pose **"te quiero"** (pulgar, índice y meñique extendidos; medio y anular doblados), el sistema debe mostrar un cursor que siga la punta del índice, suavizado para evitar temblores (filtro One Euro). La zona central de la imagen (15 %–85 %) se estira a toda la pantalla.
+2. Cuando el usuario pegue el pulgar al costado de la mano y lo suelte en menos de 800 ms, el sistema debe ejecutar un toque donde estaba el cursor al pegarlo. Mientras el pulgar está pegado el cursor queda quieto, así el clic cae donde apunta.
 3. El cursor no debe recibir toques ni tapar la interacción con la app de debajo.
-4. Si el cursor está sobre la esfera, el sistema no debe ejecutar el toque.
+4. Cuando el usuario deje la pose, el cursor debe desaparecer.
+5. Como los demás gestos, solo actúa armado y no en pausa; mover el cursor reinicia la ventana de activación.
+6. (Pendiente) Si el cursor está sobre la esfera, el sistema no debería ejecutar el toque.
 
 ### RF-8 Zoom — Después
 
@@ -144,7 +146,7 @@ El scroll por movimiento de la mano abierta queda como opción (`ScrollMode.SWIP
 
 1. Cuando el usuario deslice la **mano abierta horizontalmente hacia la izquierda** (más que el umbral y con el componente horizontal dominante), el sistema debe ejecutar **Volver**.
 2. Cuando el usuario deslice la **mano abierta horizontalmente hacia la derecha**, el sistema debe abrir **Apps recientes**.
-3. Cuando el usuario mantenga la pose **🤟 (índice, meñique y pulgar extendidos)** durante 1 s, el sistema debe ir a **Inicio**.
+3. Cuando el usuario mantenga la pose **🤟 (índice, meñique y pulgar extendidos)** durante 1 s, el sistema debe ir a **Inicio**. (Pendiente, 2026-12-25: esa pose ahora es el cursor, RF-7; hay que elegir otra para Inicio.)
 4. Estas tres acciones necesitan el permiso de Accesibilidad; sin él, el motor no debe reconocerlas.
 5. Después de una acción de navegación, el sistema no debe ejecutar otra durante el enfriamiento (por defecto 800 ms), porque cambiar de pantalla mueve la mano sin querer.
 6. La asignación de poses es inicial y se revisa con las pruebas en el celular; la pantalla Gestos debe mostrar qué pose hace qué.

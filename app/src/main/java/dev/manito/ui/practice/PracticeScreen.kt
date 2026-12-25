@@ -20,6 +20,10 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
@@ -57,6 +61,7 @@ fun PracticeScreen(
     onBack: () -> Unit,
     onTextArea: (ScreenArea?) -> Unit,
     modifier: Modifier = Modifier,
+    onTapArea: (ScreenArea?) -> Unit = {},
 ) {
     val visionOn = state.vision == VisionState.ACTIVE || state.vision == VisionState.PAUSED
     // La pantalla en sí no se desplaza: solo el texto de prueba recibe el scroll de Manito.
@@ -91,7 +96,10 @@ fun PracticeScreen(
                 modifier = Modifier.fillMaxWidth().weight(1f),
                 horizontalArrangement = Arrangement.spacedBy(12.dp),
             ) {
-                HandView(frame, Modifier.weight(0.4f).fillMaxHeight())
+                Column(Modifier.weight(0.4f).fillMaxHeight(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    HandView(frame, Modifier.fillMaxWidth().weight(1f))
+                    TapTestButton(onTapArea)
+                }
                 PracticeText(onTextArea, Modifier.weight(0.6f).fillMaxHeight())
             }
         }
@@ -133,6 +141,33 @@ private fun PracticeText(
     }
 }
 
+/**
+ * Botón para probar el clic del cursor (RF-7): en la pantalla de práctica el toque del gatillo solo se hace si el
+ * cursor está sobre este botón. Cuenta los clics que recibe.
+ */
+@Composable
+private fun TapTestButton(onTapArea: (ScreenArea?) -> Unit) {
+    val view = LocalView.current
+    var clicks by remember { mutableIntStateOf(0) }
+    DisposableEffect(Unit) { onDispose { onTapArea(null) } }
+    Button(
+        onClick = { clicks++ },
+        modifier =
+            Modifier.fillMaxWidth().onGloballyPositioned { coordinates ->
+                val origin = IntArray(2).also { view.rootView.getLocationOnScreen(it) }
+                val bounds = coordinates.boundsInWindow()
+                onTapArea(
+                    ScreenArea(
+                        left = bounds.left + origin[0],
+                        top = bounds.top + origin[1],
+                        right = bounds.right + origin[0],
+                        bottom = bounds.bottom + origin[1],
+                    ),
+                )
+            },
+    ) { Text(stringResource(R.string.practice_tap_button, clicks)) }
+}
+
 @Composable
 private fun StatusRow(
     diagnostics: EngineDiagnostics,
@@ -156,6 +191,7 @@ private fun StatusRow(
                             Posture.CLOSED_FIST -> R.string.posture_fist
                             Posture.POINTING_UP -> R.string.posture_pointing
                             Posture.VICTORY -> R.string.posture_victory
+                            Posture.I_LOVE_YOU -> R.string.posture_cursor
                             Posture.OK -> R.string.posture_ok
                             else -> R.string.posture_other
                         },
