@@ -19,7 +19,7 @@
 
 Objetivo: un proyecto que compila, con un módulo de lógica pura y el CI corriendo desde el primer commit de código.
 
-- [x] **T0.1** Crear el proyecto Android en Kotlin: módulo `:app` (Compose, `minSdk 26`, `targetSdk` y `compileSdk` = API estable más reciente), paquete `dev.manito`, catálogo de versiones `gradle/libs.versions.toml`, `.gitignore` de Android. — Verificación: `./gradlew assembleDebug` pasa. **[Claude + CI]**, **[Mharco]** abre el proyecto en Android Studio y lo instala por USB.
+- [x] **T0.1** Crear el proyecto Android en Kotlin: módulo `:app` (Compose, `minSdk 28` (antes 26; MediaPipe lo exige), `targetSdk` y `compileSdk` = API estable más reciente), paquete `dev.manito`, catálogo de versiones `gradle/libs.versions.toml`, `.gitignore` de Android. — Verificación: `./gradlew assembleDebug` pasa. **[Claude + CI]**, **[Mharco]** abre el proyecto en Android Studio y lo instala por USB.
 - [x] **T0.2** Crear el módulo `:gesture-engine` (Kotlin/JVM puro, sin Android) con JUnit 5 y una prueba trivial. `:app` depende de él. — Verificación: `./gradlew :gesture-engine:test` pasa. **[Claude]** (RNF-11)
 - [x] **T0.3** Añadir Kover a `:gesture-engine` con regla `minBound(80)` y ktlint o detekt. — Verificación: `./gradlew koverVerify` corre; una prueba borrada a propósito hace fallar el umbral. **[Claude]** (RNF-12, RNF-13)
 - [x] **T0.4** Crear `.github/workflows/ci.yml`: checkout → JDK 17 → setup-gradle con caché → `test` → `lint` → `koverVerify` + `koverXmlReport` → `assembleDebug` → subir APK debug y reporte de cobertura como artefactos. En cada push y pull request. — Verificación: el workflow pasa en GitHub y el APK se puede descargar del run. **[Claude + CI]** (RNF-12)

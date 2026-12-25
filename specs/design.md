@@ -20,7 +20,7 @@
 | Inyección de dependencias | Manual (un `AppContainer`) | El proyecto es pequeño; Hilt se puede añadir si crece. |
 | Concurrencia | Corrutinas y `StateFlow` | Un único estado observable compartido por servicios y UI. |
 
-Versiones: se fijan en `gradle/libs.versions.toml` al crear el proyecto (Fase 0), tomando la versión estable más reciente de cada librería. `minSdk = 26` (Android 8.0), `targetSdk` y `compileSdk` = API estable más reciente.
+Versiones: se fijan en `gradle/libs.versions.toml` al crear el proyecto (Fase 0), tomando la versión estable más reciente de cada librería. `minSdk = 28` (Android 9; MediaPipe Tasks 1.4 no admite menos), `targetSdk` y `compileSdk` = API estable más reciente.
 
 ## 2. Vista general
 

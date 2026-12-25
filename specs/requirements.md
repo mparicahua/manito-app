@@ -199,7 +199,7 @@ Formato: historia de usuario + criterios de aceptación en **EARS** (*Cuando… 
 | RNF-3 | Rendimiento | Latencia gesto→acción ≤ 300 ms (p95) en el celular de pruebas. La interfaz de la app que está debajo no debe perder fluidez. |
 | RNF-4 | Precisión | Con la mano moviéndose libremente frente a la cámara sin intención de controlar, como máximo 1 acción accidental cada 5 minutos. Al menos 9 de cada 10 intentos de scroll deben reconocerse. Se mide con el protocolo de [tasks.md](tasks.md). |
 | RNF-5 | Distancia e iluminación | Funcionar con la mano entre 0,3 m y 1,2 m de la cámara, con luz de interior normal. |
-| RNF-6 | Compatibilidad | Android 8.0 (API 26) como mínimo; compilar contra la API estable más reciente. Probado en un celular y en una tablet, en vertical y horizontal. |
+| RNF-6 | Compatibilidad | Android 9 (API 28) como mínimo, porque MediaPipe Tasks lo exige; compilar contra la API estable más reciente. Probado en un celular y en una tablet, en vertical y horizontal. |
 | RNF-7 | Transparencia | Mientras la cámara esté encendida, debe haber una notificación visible (Android además muestra su propio indicador de cámara desde Android 12). |
 | RNF-8 | Accesibilidad de la propia app | Textos con contraste suficiente, etiquetas para lectores de pantalla y botones de al menos 48 dp. |
 | RNF-9 | Idioma | Interfaz en español; todos los textos en `strings.xml` para poder traducir después. |
