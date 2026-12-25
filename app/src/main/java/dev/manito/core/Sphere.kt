@@ -13,6 +13,8 @@ enum class SphereIcon {
     ARROW_DOWN,
     CAMERA,
     TAP,
+    VOLUME_UP,
+    VOLUME_DOWN,
 }
 
 /** Lo que dibuja la esfera (RF-2.4, diseño "Estados de la esfera"). */

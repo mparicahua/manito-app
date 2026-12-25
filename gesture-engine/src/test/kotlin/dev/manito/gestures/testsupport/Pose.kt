@@ -121,6 +121,18 @@ enum class Pose(
         },
     ),
 
+    /** Tres dedos: índice, medio y anular extendidos; meñique y pulgar recogidos. Controla el volumen (RF-8). */
+    THREE(
+        VICTORY.offsets.mapIndexed { i, point ->
+            when (i) {
+                14 -> 0.28f to -1.35f
+                15 -> 0.3f to -1.6f
+                16 -> 0.32f to -1.82f
+                else -> point
+            }
+        },
+    ),
+
     /** Dedos mezclados (índice y anular extendidos): una postura que no es ningún gesto. */
     MIXED(
         POINTING.offsets.mapIndexed { i, point ->

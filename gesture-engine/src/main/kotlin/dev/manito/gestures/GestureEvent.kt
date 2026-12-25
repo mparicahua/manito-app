@@ -57,4 +57,9 @@ sealed interface GestureEvent {
 
     /** Se dejó la pose "te quiero": el cursor desaparece. */
     data object CursorHidden : GestureEvent
+
+    /** Un paso de volumen (RF-8): con tres dedos, la mano subió ([Direction.UP]) o bajó un tramo. */
+    data class Volume(
+        val direction: Direction,
+    ) : GestureEvent
 }

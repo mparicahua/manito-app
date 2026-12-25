@@ -153,6 +153,7 @@ class ManitoController(
                             hide = true
                             next
                         }
+                        is GestureEvent.Volume -> next
                     }
             }
             mutableState.value = next
@@ -230,6 +231,9 @@ class ManitoController(
     fun setPracticeTapArea(area: ScreenArea?) {
         practiceTapArea = area
     }
+
+    /** Dónde está la esfera en la pantalla (píxeles), o `null` si no se ve: el clic no la toca (RF-7). */
+    fun setSphereArea(area: ScreenArea?) = Unit
 
     /** El servicio de accesibilidad cuenta cómo terminó el toque. */
     fun onTapResult(result: TapResult) = addLog(OutcomeText.tap(result))

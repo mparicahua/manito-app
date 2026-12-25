@@ -16,6 +16,7 @@ object GestureArbiter {
             GestureEvent.CursorHidden -> 2
             is GestureEvent.CursorMoved -> 3
             is GestureEvent.Scroll -> 4
+            is GestureEvent.Volume -> 5
             GestureEvent.Armed, GestureEvent.Disarmed -> Int.MAX_VALUE
         }
 }

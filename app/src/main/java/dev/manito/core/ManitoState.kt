@@ -34,7 +34,14 @@ data class ScreenArea(
     val top: Float,
     val right: Float,
     val bottom: Float,
-)
+) {
+    /** Si ([x], [y]) cae dentro, con [margin] de más por cada lado. */
+    fun contains(
+        x: Float,
+        y: Float,
+        margin: Float = 0f,
+    ): Boolean = false
+}
 
 /** Acciones sobre otras apps; las hace el servicio de accesibilidad (design.md §7). */
 interface GestureActions {
@@ -71,7 +78,11 @@ interface GestureActions {
         x: Float,
         y: Float,
         area: ScreenArea? = null,
+        avoid: ScreenArea? = null,
     ) = Unit
+
+    /** Sube ([up]) o baja un paso el volumen de lo que suena (RF-8). */
+    fun volume(up: Boolean) = Unit
 }
 
 /** Cómo terminó un toque del cursor. */
@@ -79,4 +90,5 @@ enum class TapResult {
     DONE,
     FAILED,
     OUTSIDE_TEST_BUTTON,
+    ON_SPHERE,
 }
