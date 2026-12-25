@@ -51,7 +51,11 @@ class ArmedWindowTest {
     @EnumSource(Handedness::class)
     fun `un gesto que pasa alarga la ventana desde ese momento`(handedness: Handedness) {
         val engine = GestureEngine(EngineConfig())
-        val script = hand(Pose.OPEN_PALM, handedness).at(y = 0.6f, holdMs = 1_100).hold(3_000).moveUp(0.8f, overMs = 250)
+        val script =
+            hand(
+                Pose.OPEN_PALM,
+                handedness,
+            ).at(y = 0.6f, holdMs = 1_100).hold(3_000).moveUp(0.8f, overMs = 250)
 
         var scrollAt: Long? = null
         for (frame in script.all) {

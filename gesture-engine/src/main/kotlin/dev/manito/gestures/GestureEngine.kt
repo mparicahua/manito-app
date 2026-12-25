@@ -70,6 +70,7 @@ class GestureEngine(
                 posture = features?.posture,
                 gate = gate.state,
                 lastOutcome = outcomeOf(chosen, events, gateBefore, frame.timestampMs) ?: diagnostics.lastOutcome,
+                armedUntilMs = gate.armedUntilMs,
             )
         return events
     }

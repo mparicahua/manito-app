@@ -34,6 +34,20 @@ class ActivationGate(
     private var lastActivityMs = 0L
 
     /**
+     * Hasta cuándo siguen armados los gestos si no llega otro, en el reloj de los fotogramas. `null` si no está
+     * armada o si no hay ventana porque la pose de activación está apagada (RF-16.5).
+     */
+    val armedUntilMs: Long?
+        get() =
+            if (state == State.ARMED &&
+                config.requireActivationPose
+            ) {
+                lastActivityMs + config.activationWindowMs
+            } else {
+                null
+            }
+
+    /**
      * Procesa un fotograma: [features] de la mano (o `null` si no hay) y el [gesture] que eligió el árbitro.
      * Devuelve lo que sale del motor: `Armed`, `Disarmed` y los gestos que pasan.
      */
