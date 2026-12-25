@@ -160,6 +160,14 @@ Formato: historia de usuario + criterios de aceptación en **EARS** (*Cuando… 
 5. Los gestos laterales (RF-15) se **espejan** con la mano izquierda: el movimiento hacia afuera de la mano hace la misma acción con las dos (mano derecha hacia la derecha o mano izquierda hacia la izquierda = Apps recientes; hacia adentro = Volver). En Ajustes se debe poder cambiar a "según la pantalla" (izquierda siempre es Volver).
 6. Si la confianza de lateralidad que da MediaPipe es baja, el sistema debe conservar la última mano reconocida durante el gesto en curso, para no cambiar de sentido a mitad de un movimiento.
 
+### RF-18 Gesto OK → captura de pantalla — prueba (añadido 2026-12-25)
+
+*Como usuario, quiero hacer el gesto OK (pulgar con índice) para tomar una captura, y así probar que Manito puede actuar sobre el sistema.*
+
+1. Cuando el usuario mantenga el **gesto OK** (punta del pulgar tocando la punta del índice, los otros tres dedos extendidos) durante 0,5 s estando armado, el sistema debe tomar una captura de pantalla con la acción global de accesibilidad.
+2. El gesto OK no debe confundirse con el puño (RF-5) ni con la pinza para hacer clic (RF-7), en la que los otros dedos van recogidos.
+3. Como los demás gestos, se puede desactivar (RF-9) y no actúa desarmado ni en pausa.
+
 ### RF-12 Herramienta de grabación de gestos (solo en compilación de depuración) — MVP
 
 *Como desarrollador, quiero grabar secuencias reales de puntos de la mano para usarlas como pruebas del motor de gestos.*

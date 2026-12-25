@@ -217,6 +217,8 @@ stateDiagram-v2
 
 **Navegación (RF-15):** el reconocedor de deslizamiento clasifica la dirección dominante del movimiento de la mano abierta: vertical → `Scroll`; horizontal hacia la izquierda → `NavBack`; horizontal hacia la derecha → `NavRecents` (izquierda y derecha desde el punto de vista del usuario, ya corregido el espejo de la cámara frontal). Mismos umbrales que el scroll pero con ±30° de la horizontal y enfriamiento de 800 ms. La pose 🤟 (`ILoveYou` de MediaPipe) sostenida 1 s → `NavHome`.
 
+**OK → captura (RF-18):** la postura OK se reconoce por los puntos (MediaPipe no tiene ese gesto entrenado): apertura de pinza ≤ 0,3 tamaños de mano y medio, anular y meñique extendidos. Sostenida 0,5 s → `OkSign`, una vez por gesto, con 1,5 s de enfriamiento. La app la ejecuta con `performGlobalAction(GLOBAL_ACTION_TAKE_SCREENSHOT)`. Prioridad: después de la pausa y antes del deslizamiento.
+
 **Pausa (RF-5):** puño (`Closed_Fist`) sostenido 1 s → `TogglePause`. Enfriamiento de 1,5 s para que no se active y desactive seguido.
 
 **Puntero (RF-7):** índice extendido (`Pointing_Up` o solo el índice extendido) → `PointerMoved` con la punta del índice (punto 8), filtrada con un filtro *One Euro* (suaviza el temblor sin agregar mucho retraso). Se usa una zona activa central de la imagen (por ejemplo, del 15 % al 85 %) mapeada a toda la pantalla, para llegar a los bordes sin sacar la mano del cuadro.

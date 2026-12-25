@@ -5,7 +5,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -19,15 +19,21 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.boundsInWindow
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import dev.manito.R
 import dev.manito.core.LogEntry
 import dev.manito.core.ManitoState
+import dev.manito.core.ScreenArea
 import dev.manito.core.VisionState
 import dev.manito.gestures.ActivationGate
 import dev.manito.gestures.EngineDiagnostics
@@ -49,32 +55,80 @@ fun PracticeScreen(
     log: List<LogEntry>,
     onTurnOn: () -> Unit,
     onBack: () -> Unit,
+    onTextArea: (ScreenArea?) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val visionOn = state.vision == VisionState.ACTIVE || state.vision == VisionState.PAUSED
+    // La pantalla en sí no se desplaza: solo el texto de prueba recibe el scroll de Manito.
     Surface(modifier = modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
         Column(
-            modifier = Modifier.verticalScroll(rememberScrollState()).padding(24.dp),
-            verticalArrangement = Arrangement.spacedBy(16.dp),
+            modifier = Modifier.padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
                 OutlinedButton(onClick = onBack) { Text(stringResource(R.string.practice_back)) }
+                Text(
+                    stringResource(R.string.practice_title),
+                    style = MaterialTheme.typography.headlineSmall,
+                    color = MaterialTheme.colorScheme.primary,
+                )
+            }
+            Text(stringResource(R.string.practice_intro), style = MaterialTheme.typography.bodyMedium)
+            if (!visionOn) {
+                Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Text(stringResource(R.string.practice_vision_off), color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Button(onClick = onTurnOn) { Text(stringResource(R.string.home_turn_on)) }
+                }
             }
             Text(
-                stringResource(R.string.practice_title),
-                style = MaterialTheme.typography.headlineMedium,
-                color = MaterialTheme.colorScheme.primary,
+                stringResource(R.string.practice_how),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
-            Text(stringResource(R.string.practice_intro), color = MaterialTheme.colorScheme.onBackground)
-            if (!visionOn) {
-                Text(stringResource(R.string.practice_vision_off), color = MaterialTheme.colorScheme.onSurfaceVariant)
-                Button(onClick = onTurnOn) { Text(stringResource(R.string.home_turn_on)) }
-            }
-            Text(stringResource(R.string.practice_how), color = MaterialTheme.colorScheme.onSurfaceVariant)
             StatusRow(diagnostics, visionOn)
-            LastAnswer(log.firstOrNull())
-            HandView(frame)
-            LogCard(log)
+            LastAnswer(log)
+            Row(
+                modifier = Modifier.fillMaxWidth().weight(1f),
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                HandView(frame, Modifier.weight(0.4f).fillMaxHeight())
+                PracticeText(onTextArea, Modifier.weight(0.6f).fillMaxHeight())
+            }
+        }
+    }
+}
+
+/**
+ * Texto largo que se desplaza con el deslizamiento real del servicio de accesibilidad (el mismo que llega a
+ * Chrome). Cuenta su posición en la pantalla para que el trazo caiga sobre él.
+ */
+@Composable
+private fun PracticeText(
+    onTextArea: (ScreenArea?) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val view = LocalView.current
+    DisposableEffect(Unit) { onDispose { onTextArea(null) } }
+    Card(
+        modifier =
+            modifier.onGloballyPositioned { coordinates ->
+                val origin = IntArray(2).also { view.rootView.getLocationOnScreen(it) }
+                val bounds = coordinates.boundsInWindow()
+                onTextArea(
+                    ScreenArea(
+                        left = bounds.left + origin[0],
+                        top = bounds.top + origin[1],
+                        right = bounds.right + origin[0],
+                        bottom = bounds.bottom + origin[1],
+                    ),
+                )
+            },
+    ) {
+        Column(Modifier.verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            Text(stringResource(R.string.practice_text_title), style = MaterialTheme.typography.titleMedium)
+            PRACTICE_PARAGRAPHS.forEachIndexed { i, paragraph ->
+                Text("${i + 1}. $paragraph", style = MaterialTheme.typography.bodyMedium)
+            }
         }
     }
 }
@@ -101,6 +155,7 @@ private fun StatusRow(
                             Posture.OPEN_PALM -> R.string.posture_open
                             Posture.CLOSED_FIST -> R.string.posture_fist
                             Posture.POINTING_UP -> R.string.posture_pointing
+                            Posture.OK -> R.string.posture_ok
                             else -> R.string.posture_other
                         },
                     )
@@ -147,11 +202,11 @@ private fun StatusTile(
 }
 
 @Composable
-private fun LastAnswer(entry: LogEntry?) {
+private fun LastAnswer(log: List<LogEntry>) {
     Card(modifier = Modifier.fillMaxWidth()) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             Text(stringResource(R.string.practice_last), style = MaterialTheme.typography.labelLarge)
-            val text = entry?.text ?: stringResource(R.string.practice_waiting)
+            val text = log.firstOrNull()?.text ?: stringResource(R.string.practice_waiting)
             val color =
                 when {
                     text.startsWith("Sí") -> ManitoTurquoise
@@ -159,37 +214,29 @@ private fun LastAnswer(entry: LogEntry?) {
                     else -> MaterialTheme.colorScheme.onSurface
                 }
             Text(text, style = MaterialTheme.typography.titleMedium, color = color)
+            // Las líneas anteriores muestran, por ejemplo, si Android hizo el deslizamiento o tomó la captura.
+            log.drop(1).take(3).forEach {
+                Text("• ${it.text}", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
         }
     }
 }
 
 /** Dibuja los 21 puntos de la mano con sus huesos, en la vista del usuario (como un espejo). */
 @Composable
-private fun HandView(frame: HandFrame?) {
+private fun HandView(
+    frame: HandFrame?,
+    modifier: Modifier = Modifier,
+) {
     val bones = HAND_BONES
     val hand = frame?.hands?.firstOrNull()
     Canvas(
-        modifier =
-            Modifier
-                .fillMaxWidth()
-                .aspectRatio(3f / 4f)
-                .background(MaterialTheme.colorScheme.surfaceVariant, RoundedCornerShape(16.dp)),
+        modifier = modifier.background(MaterialTheme.colorScheme.surfaceVariant, RoundedCornerShape(16.dp)),
     ) {
         if (hand == null) return@Canvas
         val points = hand.landmarks.map { Offset(it.x * size.width, it.y * size.height) }
         bones.forEach { (a, b) -> drawLine(ManitoTurquoise.copy(alpha = 0.6f), points[a], points[b], strokeWidth = 6f) }
         points.forEach { drawCircle(ManitoTurquoise, radius = 10f, center = it) }
-    }
-}
-
-@Composable
-private fun LogCard(log: List<LogEntry>) {
-    if (log.isEmpty()) return
-    Card(modifier = Modifier.fillMaxWidth()) {
-        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            Text(stringResource(R.string.practice_log), style = MaterialTheme.typography.labelLarge)
-            log.forEach { Text("• ${it.text}", style = MaterialTheme.typography.bodySmall) }
-        }
     }
 }
 
@@ -201,3 +248,10 @@ private val HAND_BONES =
         9 to 13, 13 to 14, 14 to 15, 15 to 16,
         13 to 17, 0 to 17, 17 to 18, 18 to 19, 19 to 20,
     )
+
+private val PRACTICE_PARAGRAPHS =
+    List(30) {
+        "Lorem ipsum dolor sit amet, consectetur adipiscing elit. Sed do eiusmod tempor incididunt ut labore et " +
+            "dolore magna aliqua. Ut enim ad minim veniam, quis nostrud exercitation ullamco laboris nisi ut aliquip " +
+            "ex ea commodo consequat."
+    }

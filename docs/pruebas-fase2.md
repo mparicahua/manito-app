@@ -39,8 +39,12 @@ En Inicio toca **Probar gestos**. Esta pantalla te dice en vivo:
   tienes hacia arriba), la imagen está girada: avísame con una captura.
 - Un registro con lo último que pasó.
 
-Mientras estás en esta pantalla la página no se mueve: solo se prueba. Al salir de Manito (botón Inicio o Volver)
-el modo práctica se apaga y el scroll vuelve a llegar a las otras apps. Lo mismo queda en Logcat con la etiqueta
+- Un **texto de prueba** que se mueve con el mismo deslizamiento que Manito manda a Chrome. Si el texto se mueve
+  aquí, el camino hasta Chrome funciona. El resto de la pantalla queda quieto.
+- El **gesto OK** (punta del pulgar con la punta del índice, los otros tres dedos estirados) medio segundo toma una
+  captura de pantalla. Es otro camino de la accesibilidad, útil para comparar si el scroll falla.
+
+Al salir de Manito (botón Inicio o Volver) el modo práctica se apaga y el scroll vuelve a llegar a las otras apps. Lo mismo queda en Logcat con la etiqueta
 `Manito`.
 
 ## 5. Scroll en Chrome (T2.6, primer demo)

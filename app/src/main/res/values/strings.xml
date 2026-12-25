@@ -39,10 +39,9 @@
 
   <string name="home_practice">Probar gestos</string>
   <string name="practice_title">Probar gestos</string>
-  <string name="practice_intro">Aquí Manito te dice si entendió tu gesto. La pantalla no se mueve mientras pruebas.</string>
-  <string name="practice_how">1. Muestra la mano abierta, quieta y de frente, 1 s, para armar.
-2. Muévela recta hacia arriba o hacia abajo, más o menos el largo de tu mano.
-3. Vuelve la mano a su sitio antes del siguiente.</string>
+  <string name="practice_intro">Aquí Manito te dice si entendió tu gesto. El scroll mueve solo el texto de prueba, con el mismo deslizamiento que llega a Chrome.</string>
+  <string name="practice_how">1. Mano abierta, quieta y de frente 1 s: arma los gestos.\n2. Muévela recta arriba o abajo, como el largo de tu mano: mueve el texto.\n3. Gesto OK (pulgar con índice) medio segundo: captura de pantalla.\n4. Puño 1 s: pausa.</string>
+  <string name="practice_text_title">Texto de prueba</string>
   <string name="practice_see_hand">¿Te veo?</string>
   <string name="practice_posture">Postura</string>
   <string name="practice_gestures">Gestos</string>
@@ -56,6 +55,7 @@
   <string name="posture_open">Mano abierta</string>
   <string name="posture_fist">Puño</string>
   <string name="posture_pointing">Índice arriba</string>
+  <string name="posture_ok">OK</string>
   <string name="posture_other">Otra</string>
   <string name="gate_armed">Armados</string>
   <string name="gate_disarmed">Desarmados</string>

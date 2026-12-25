@@ -11,6 +11,7 @@ import android.os.SystemClock
 import android.util.Log
 import android.view.Display
 import dev.manito.core.GestureActions
+import dev.manito.core.ScreenArea
 import dev.manito.core.Swipe
 import dev.manito.core.SwipePlanner
 
@@ -22,13 +23,25 @@ class GestureDispatcher(
     private val service: AccessibilityService,
     /** Cuenta si Android hizo el deslizamiento (para el registro y la notificación). */
     private val onResult: (Boolean) -> Unit,
+    /** Cuenta si Android tomó la captura de pantalla. */
+    private val onScreenshot: (Boolean) -> Unit,
 ) : GestureActions {
     private val main = Handler(Looper.getMainLooper())
     private var busySinceMs: Long? = null
 
+    override fun screenshot() {
+        main.post {
+            // Camino distinto a dispatchGesture: ayuda a saber si el servicio de accesibilidad actúa.
+            val ok = service.performGlobalAction(AccessibilityService.GLOBAL_ACTION_TAKE_SCREENSHOT)
+            Log.i(TAG, "Captura de pantalla pedida: ${if (ok) "Android la aceptó" else "Android la rechazó"}")
+            onScreenshot(ok)
+        }
+    }
+
     override fun scroll(
         swipeUp: Boolean,
         magnitude: Float,
+        area: ScreenArea?,
     ) {
         main.post {
             val since = busySinceMs
@@ -41,7 +54,7 @@ class GestureDispatcher(
                 Log.w(TAG, "El deslizamiento anterior no terminó en ${STUCK_MS} ms; sigo")
             }
             val (width, height) = screenSize()
-            val swipe = SwipePlanner.plan(swipeUp, magnitude, width, height)
+            val swipe = SwipePlanner.plan(swipeUp, magnitude, width, height, area)
             send(swipe, width, height)
         }
     }

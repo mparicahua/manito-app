@@ -61,6 +61,7 @@ class MainActivity : ComponentActivity() {
                         log = log,
                         onTurnOn = ::turnOn,
                         onBack = { showPractice(false) },
+                        onTextArea = container.controller::setPracticeArea,
                         modifier = Modifier.safeDrawingPadding(),
                     )
                 } else {
