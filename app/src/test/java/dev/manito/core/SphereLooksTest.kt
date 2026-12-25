@@ -147,4 +147,13 @@ class SphereLooksTest {
 
         assertThat(look(on.copy(armed = true), click)).isEqualTo(SphereLook.Gesture(SphereIcon.TAP, done = true))
     }
+
+    @Test
+    fun `el volumen muestra su icono hacia arriba o hacia abajo`() {
+        val up = EngineDiagnostics(lastOutcome = GestureOutcome.Accepted(GestureEvent.Volume(Direction.UP), 49_900))
+        val down = EngineDiagnostics(lastOutcome = GestureOutcome.Accepted(GestureEvent.Volume(Direction.DOWN), 49_900))
+
+        assertThat(look(on.copy(armed = true), up)).isEqualTo(SphereLook.Gesture(SphereIcon.VOLUME_UP, done = true))
+        assertThat(look(on.copy(armed = true), down)).isEqualTo(SphereLook.Gesture(SphereIcon.VOLUME_DOWN, done = true))
+    }
 }

@@ -196,6 +196,7 @@ private fun StatusRow(
                             Posture.VICTORY -> R.string.posture_victory
                             Posture.I_LOVE_YOU -> R.string.posture_cursor
                             Posture.OK -> R.string.posture_ok
+                            Posture.THREE_FINGERS -> R.string.posture_volume
                             else -> R.string.posture_other
                         },
                     )

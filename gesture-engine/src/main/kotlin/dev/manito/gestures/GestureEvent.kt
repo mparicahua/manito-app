@@ -7,8 +7,7 @@ enum class Direction {
 }
 
 /**
- * Lo que el motor emite (design.md §4). El puntero, la pinza, la navegación, el volumen y el zoom llegan en las
- * Fases 5 y 6.
+ * Lo que el motor emite (design.md §4). La navegación (Volver, Inicio, Recientes) y el zoom llegan más adelante.
  */
 sealed interface GestureEvent {
     /**
@@ -57,4 +56,9 @@ sealed interface GestureEvent {
 
     /** Se dejó la pose "te quiero": el cursor desaparece. */
     data object CursorHidden : GestureEvent
+
+    /** Un paso de volumen (RF-8): con tres dedos, la mano subió ([Direction.UP]) o bajó un tramo. */
+    data class Volume(
+        val direction: Direction,
+    ) : GestureEvent
 }

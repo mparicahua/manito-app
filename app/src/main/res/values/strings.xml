@@ -40,7 +40,7 @@
   <string name="home_practice">Probar gestos</string>
   <string name="practice_title">Probar gestos</string>
   <string name="practice_intro">Aquí Manito te dice si entendió tu gesto. El scroll mueve solo el texto de prueba, con el mismo deslizamiento que llega a Chrome.</string>
-  <string name="practice_how">1. Mano abierta, quieta y de frente 1 s: arma los gestos.\n2. Índice arriba: sube el texto; símbolo de paz (índice y medio): lo baja. Si sostienes la pose, desliza otra vez cada segundo.\n3. \"Te quiero\" (pulgar, índice y meñique arriba): aparece el cursor en la punta del índice. Pega el pulgar al costado de la mano y suéltalo: clic. Aquí el clic solo toca el botón de prueba.\n4. Gesto OK (pulgar con índice) medio segundo: captura de pantalla.\n5. Puño 1 s: pausa.</string>
+  <string name="practice_how">1. Mano abierta, quieta y de frente 1 s: arma los gestos.\n2. Índice arriba: sube el texto; símbolo de paz (índice y medio): lo baja. Si sostienes la pose, desliza otra vez cada segundo.\n3. \"Te quiero\" (pulgar, índice y meñique arriba): aparece el cursor en la punta del índice. Pega el pulgar al costado de la mano y suéltalo: clic. Aquí el clic solo toca el botón de prueba.\n4. Tres dedos (índice, medio y anular arriba): sube la mano para subir el volumen y bájala para bajarlo, un paso por cada tercio de mano.\n5. Gesto OK (pulgar con índice) medio segundo: captura de pantalla.\n6. Puño 1 s: pausa.</string>
   <string name="practice_tap_button">Botón de prueba\nclics: %1$d</string>
   <string name="practice_text_title">Texto de prueba</string>
   <string name="practice_see_hand">¿Te veo?</string>
@@ -59,12 +59,13 @@
   <string name="posture_victory">Paz</string>
   <string name="posture_cursor">Te quiero (cursor)</string>
   <string name="posture_ok">OK</string>
+  <string name="posture_volume">Tres dedos (volumen)</string>
   <string name="posture_other">Otra</string>
   <string name="gate_armed">Armados</string>
   <string name="gate_disarmed">Desarmados</string>
   <string name="gate_paused">En pausa</string>
 
-  <string name="accessibility_description">Manito convierte tus gestos frente a la cámara en acciones en otras apps: scroll con el índice arriba o la paz, clic con el cursor y captura con el gesto OK. No lee el contenido de la pantalla, no guarda nada y no envía datos.</string>
+  <string name="accessibility_description">Manito convierte tus gestos frente a la cámara en acciones en otras apps: scroll con el índice arriba o la paz, clic con el cursor, captura con el gesto OK y volumen con tres dedos. No lee el contenido de la pantalla, no guarda nada y no envía datos.</string>
 
   <!-- Esfera flotante (RF-2) -->
   <string name="sphere_off">Esfera de Manito: visión apagada. Toca para abrir el menú.</string>
@@ -113,11 +114,11 @@
   <string name="perm_accessibility_short">Accesibilidad</string>
   <string name="perm_accessibility_title">Deja que tus gestos muevan la pantalla</string>
   <string name="perm_accessibility_allows_title">Qué permite</string>
-  <string name="perm_accessibility_allows">Que Manito haga toques, desplazamientos y capturas de pantalla en otras apps cuando tú haces un gesto frente a la cámara.</string>
+  <string name="perm_accessibility_allows">Que Manito haga toques, desplazamientos, capturas de pantalla y cambios de volumen en otras apps cuando tú haces un gesto frente a la cámara.</string>
   <string name="perm_accessibility_never_title">Qué no hace</string>
   <string name="perm_accessibility_never">No lee lo que hay en tu pantalla, no guarda lo que haces y no envía ningún dato. Manito no tiene acceso a internet.</string>
   <string name="perm_accessibility_for_title">Para qué se usa</string>
-  <string name="perm_accessibility_for">Solo para ejecutar tus gestos: el scroll, el clic del cursor y la captura. Sin este permiso Manito ve tu mano pero no puede actuar en otras apps.</string>
+  <string name="perm_accessibility_for">Solo para ejecutar tus gestos: el scroll, el clic del cursor, la captura y el volumen. Sin este permiso Manito ve tu mano pero no puede actuar en otras apps.</string>
   <string name="perm_accessibility_how">En Ajustes, entra a Accesibilidad → Apps instaladas (o Apps descargadas), toca Manito y actívalo.</string>
   <string name="perm_restricted_hint">Si Android dice que es un ajuste restringido: Ajustes → Apps → Manito → ⋮ (arriba a la derecha) → Permitir ajustes restringidos, y vuelve a activarlo.</string>
   <string name="perm_accessibility_accept">Acepto, ir a Ajustes</string>

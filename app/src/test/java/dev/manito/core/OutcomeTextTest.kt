@@ -105,4 +105,17 @@ class OutcomeTextTest {
 
         assertThat(text).contains("clic").contains("desarmados")
     }
+
+    @Test
+    fun `el volumen dice sí y si sube o baja`() {
+        assertThat(OutcomeText.describe(GestureOutcome.Accepted(GestureEvent.Volume(Direction.UP), 0)))
+            .startsWith("Sí")
+            .contains("sube el volumen")
+        assertThat(OutcomeText.describe(GestureOutcome.Accepted(GestureEvent.Volume(Direction.DOWN), 0))).contains("baja el volumen")
+    }
+
+    @Test
+    fun `un clic sobre la esfera no toca y lo explica`() {
+        assertThat(OutcomeText.tap(TapResult.ON_SPHERE)).contains("esfera")
+    }
 }

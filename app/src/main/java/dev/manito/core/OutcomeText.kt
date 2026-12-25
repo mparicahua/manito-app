@@ -35,6 +35,7 @@ object OutcomeText {
             TapResult.DONE -> "Toque enviado a la pantalla."
             TapResult.FAILED -> "Android no hizo el toque: revisa que la accesibilidad de Manito siga activa."
             TapResult.OUTSIDE_TEST_BUTTON -> "El clic cayó fuera del botón de prueba: apunta al botón y vuelve a probar."
+            TapResult.ON_SPHERE -> "No toqué: el cursor estaba sobre la esfera de Manito. Para abrir su menú, tócala con el dedo."
         }
 
     fun dispatched(success: Boolean): String =
@@ -62,6 +63,7 @@ object OutcomeText {
                 if (practice) "Sí: clic. En práctica solo toca si el cursor está sobre el botón de prueba." else "Sí: clic donde apunta el cursor."
             is GestureEvent.CursorMoved -> "Cursor en pantalla."
             GestureEvent.CursorHidden -> "Cursor escondido."
+            is GestureEvent.Volume -> if (event.direction == Direction.UP) "Sí: sube el volumen." else "Sí: baja el volumen."
         }
 
     private fun rejected(rejection: ScrollRejection): String =
@@ -81,6 +83,7 @@ object OutcomeText {
             GestureEvent.TogglePause -> "el puño"
             GestureEvent.OkSign -> "el gesto OK"
             is GestureEvent.CursorClick -> "el clic"
+            is GestureEvent.Volume -> "el volumen"
             GestureEvent.Armed, GestureEvent.Disarmed, is GestureEvent.CursorMoved, GestureEvent.CursorHidden -> "un gesto"
         }
 }

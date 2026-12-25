@@ -227,7 +227,9 @@ stateDiagram-v2
 
 **Clic con gatillo (RF-7):** con el cursor visible, el pulgar cuenta como pegado cuando su punta queda a menos de 0,4 tamaños de mano de la base del índice (punto 5) y como suelto sobre 0,55 (histéresis). Al pegarlo el cursor se congela; al soltarlo antes de 800 ms → `CursorClick` en la posición congelada. La app lo hace con un trazo de 60 ms de `dispatchGesture`. En la pantalla de práctica el toque solo se hace sobre el botón de prueba. Se descartó la pinza porque se confunde con el gesto OK.
 
-**Volumen (RF-6):** `Thumb_Up` / `Thumb_Down` sostenido 500 ms → un paso, y luego uno cada 500 ms mientras se mantenga.
+**Volumen (RF-6, cambiado el 2026-12-25):** `VolumeRecognizer`. La postura `THREE_FINGERS` (índice, medio y anular extendidos) se deduce de los puntos antes de mirar el gesto de MediaPipe, que suele decir paz; solo cede ante una mano abierta con el pulgar fuera que MediaPipe da por segura, para no romper el armado. Tras 300 ms con la pose se toma la altura de la palma; cada 0,3 tamaños de mano hacia arriba o hacia abajo emite `Volume(UP/DOWN)` y mueve el punto de partida. La app llama a `AudioManager.adjustStreamVolume(STREAM_MUSIC, …, FLAG_SHOW_UI)`.
+
+**Clic sobre la esfera (RF-7.6):** `SphereOverlay` le dice al controlador dónde está la esfera cada vez que la coloca; el toque lleva ese rectángulo y `GestureDispatcher` no toca si el punto cae dentro o a 12 dp.
 
 **Zoom (RF-8, después):** dos manos abiertas; se emite `Zoom(factor)` con la razón entre la distancia actual y la inicial de los centros de las palmas.
 

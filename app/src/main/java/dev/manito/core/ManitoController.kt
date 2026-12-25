@@ -92,7 +92,9 @@ class ManitoController(
         val pendingCursor: GestureEvent.CursorMoved?
         val pendingTap: GestureEvent.CursorClick?
         val pendingHide: Boolean
+        val pendingVolume: List<Boolean>
         val tapArea: ScreenArea?
+        val avoidArea: ScreenArea?
         val scrollArea: ScreenArea?
         val target: GestureActions?
         synchronized(lock) {
@@ -106,6 +108,7 @@ class ManitoController(
             var cursor: GestureEvent.CursorMoved? = null
             var tap: GestureEvent.CursorClick? = null
             var hide = false
+            val volume = mutableListOf<Boolean>()
             // En práctica el scroll va solo al texto de prueba; si no se ve, no se desliza nada.
             val area = if (practiceMode) practiceArea else null
             val canScroll = !practiceMode || area != null
@@ -116,7 +119,7 @@ class ManitoController(
             mutableDiagnostics.value = diagnostics
             mutableLastFrame.value = frame
             diagnostics.lastOutcome?.takeIf { it !== previousOutcome }?.let {
-                if (!isRepeatedStep(it)) addLog(OutcomeText.describe(it, practiceMode))
+                if (!isRepeatedStep(it) && !isRepeatedVolume(it)) addLog(OutcomeText.describe(it, practiceMode))
             }
             for (event in events) {
                 next =
@@ -153,6 +156,10 @@ class ManitoController(
                             hide = true
                             next
                         }
+                        is GestureEvent.Volume -> {
+                            if (next.vision == VisionState.ACTIVE) volume += event.direction == Direction.UP
+                            next
+                        }
                     }
             }
             mutableState.value = next
@@ -160,13 +167,15 @@ class ManitoController(
             pendingScreenshot = screenshot
             pendingCursor = cursor
             pendingHide = hide
+            pendingVolume = volume
+            avoidArea = sphereArea
             // En práctica el toque solo vale sobre el botón de prueba; sin el botón a la vista no se toca nada.
             val testButton = if (practiceMode) practiceTapArea else null
             pendingTap = tap?.takeIf { !practiceMode || testButton != null }
             tapArea = testButton
             scrollArea = area
             target = actions
-            if ((scroll != null || screenshot || tap != null) && target == null) {
+            if ((scroll != null || screenshot || tap != null || volume.isNotEmpty()) && target == null) {
                 addLog("El gesto no llegó a la pantalla: el servicio de accesibilidad de Manito no está conectado.")
             }
         }
@@ -184,8 +193,9 @@ class ManitoController(
         if (pendingHide) target?.hideCursor()
         pendingTap?.let {
             val (x, y) = CursorZone.toScreen(it.x, it.y)
-            target?.tap(x, y, tapArea)
+            target?.tap(x, y, tapArea, avoidArea)
         }
+        pendingVolume.forEach { up -> target?.volume(up) }
     }
 
     /** El servicio de accesibilidad se conecta (con sus acciones) o se desconecta (`null`). */
@@ -231,6 +241,13 @@ class ManitoController(
         practiceTapArea = area
     }
 
+    /** Dónde está la esfera en la pantalla (píxeles), o `null` si no se ve: el clic no la toca (RF-7). */
+    fun setSphereArea(area: ScreenArea?) {
+        sphereArea = area
+    }
+
+    @Volatile private var sphereArea: ScreenArea? = null
+
     /** El servicio de accesibilidad cuenta cómo terminó el toque. */
     fun onTapResult(result: TapResult) = addLog(OutcomeText.tap(result))
 
@@ -256,6 +273,18 @@ class ManitoController(
         lastStepAtMs = outcome.timestampMs
         lastStepDirection = event.direction
         if (repeated) quietDispatches++
+        return repeated
+    }
+
+    // Serie de pasos de volumen: solo el primero de cada sentido queda en el registro.
+    private var lastVolumeAtMs = Long.MIN_VALUE / 2
+    private var lastVolumeDirection: Direction? = null
+
+    private fun isRepeatedVolume(outcome: GestureOutcome): Boolean {
+        val event = (outcome as? GestureOutcome.Accepted)?.event as? GestureEvent.Volume ?: return false
+        val repeated = event.direction == lastVolumeDirection && outcome.timestampMs - lastVolumeAtMs <= STEP_RUN_GAP_MS
+        lastVolumeAtMs = outcome.timestampMs
+        lastVolumeDirection = event.direction
         return repeated
     }
 

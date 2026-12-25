@@ -13,6 +13,7 @@ enum class GestureId {
     CURSOR,
     PAUSE,
     SCREENSHOT,
+    VOLUME,
 }
 
 /** Cómo se hace el scroll (RF-4). */
@@ -78,7 +79,7 @@ data class EngineConfig(
     val handednessMinScore: Float = 0.6f,
     /** Gestos activados; los demás no emiten nada (RF-9). */
     val enabledGestures: Set<GestureId> =
-        setOf(GestureId.SCROLL, GestureId.CURSOR, GestureId.PAUSE, GestureId.SCREENSHOT),
+        setOf(GestureId.SCROLL, GestureId.CURSOR, GestureId.PAUSE, GestureId.SCREENSHOT, GestureId.VOLUME),
     /** Distancia punta del pulgar ↔ base del índice (tamaños de mano) bajo la que el pulgar cuenta como pegado (gatillo). */
     val thumbPressMax: Float = 0.4f,
     /** Distancia sobre la que el pulgar vuelve a contar como suelto (histéresis). */
@@ -89,6 +90,10 @@ data class EngineConfig(
     val cursorMinCutoff: Float = 1.0f,
     /** Filtro One Euro del cursor: cuánto sube el corte con la velocidad (más alto, menos retraso al moverse rápido). */
     val cursorBeta: Float = 5.0f,
+    /** Tiempo con los tres dedos antes de tomar el punto de partida del volumen (RF-8). */
+    val volumeHoldMs: Long = 300,
+    /** Cuánto subir o bajar la mano (tamaños de mano) por cada paso de volumen. */
+    val volumeStep: Float = 0.3f,
     /** Tiempo con el gesto OK para pedir una captura (RF-18). */
     val okHoldMs: Long = 500,
     /** Tiempo mínimo entre dos capturas. */
