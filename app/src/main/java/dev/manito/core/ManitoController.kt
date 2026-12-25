@@ -89,6 +89,10 @@ class ManitoController(
     fun onHandFrame(frame: HandFrame) {
         val pendingScroll: GestureEvent.Scroll?
         val pendingScreenshot: Boolean
+        val pendingCursor: GestureEvent.CursorMoved?
+        val pendingTap: GestureEvent.CursorClick?
+        val pendingHide: Boolean
+        val tapArea: ScreenArea?
         val scrollArea: ScreenArea?
         val target: GestureActions?
         synchronized(lock) {
@@ -99,6 +103,9 @@ class ManitoController(
             if (hasHand) lastHandAtMs = now()
             var scroll: GestureEvent.Scroll? = null
             var screenshot = false
+            var cursor: GestureEvent.CursorMoved? = null
+            var tap: GestureEvent.CursorClick? = null
+            var hide = false
             // En práctica el scroll va solo al texto de prueba; si no se ve, no se desliza nada.
             val area = if (practiceMode) practiceArea else null
             val canScroll = !practiceMode || area != null
@@ -115,9 +122,14 @@ class ManitoController(
                 next =
                     when (event) {
                         GestureEvent.Armed -> next.copy(armed = true)
-                        GestureEvent.Disarmed -> next.copy(armed = false)
-                        GestureEvent.TogglePause ->
+                        GestureEvent.Disarmed -> {
+                            hide = true
+                            next.copy(armed = false)
+                        }
+                        GestureEvent.TogglePause -> {
+                            hide = true
                             next.copy(vision = if (next.vision == VisionState.PAUSED) VisionState.ACTIVE else VisionState.PAUSED)
+                        }
                         GestureEvent.OkSign -> {
                             if (next.vision == VisionState.ACTIVE) screenshot = true
                             next
@@ -126,15 +138,35 @@ class ManitoController(
                             if (next.vision == VisionState.ACTIVE && canScroll) scroll = event
                             next
                         }
-                        else -> next
+                        is GestureEvent.CursorMoved -> {
+                            if (next.vision == VisionState.ACTIVE) {
+                                cursor = event
+                                hide = false
+                            }
+                            next
+                        }
+                        is GestureEvent.CursorClick -> {
+                            if (next.vision == VisionState.ACTIVE) tap = event
+                            next
+                        }
+                        GestureEvent.CursorHidden -> {
+                            hide = true
+                            next
+                        }
                     }
             }
             mutableState.value = next
             pendingScroll = scroll
             pendingScreenshot = screenshot
+            pendingCursor = cursor
+            pendingHide = hide
+            // En práctica el toque solo vale sobre el botón de prueba; sin el botón a la vista no se toca nada.
+            val testButton = if (practiceMode) practiceTapArea else null
+            pendingTap = tap?.takeIf { !practiceMode || testButton != null }
+            tapArea = testButton
             scrollArea = area
             target = actions
-            if ((scroll != null || screenshot) && target == null) {
+            if ((scroll != null || screenshot || tap != null) && target == null) {
                 addLog("El gesto no llegó a la pantalla: el servicio de accesibilidad de Manito no está conectado.")
             }
         }
@@ -145,6 +177,15 @@ class ManitoController(
             target?.scroll(swipeUp = swipeUp, magnitude = it.magnitude, area = scrollArea, steady = it.steady)
         }
         if (pendingScreenshot) target?.screenshot()
+        pendingCursor?.let {
+            val (x, y) = CursorZone.toScreen(it.x, it.y)
+            target?.showCursor(x, y, it.pressed)
+        }
+        if (pendingHide) target?.hideCursor()
+        pendingTap?.let {
+            val (x, y) = CursorZone.toScreen(it.x, it.y)
+            target?.tap(x, y, tapArea)
+        }
     }
 
     /** El servicio de accesibilidad se conecta (con sus acciones) o se desconecta (`null`). */
@@ -183,9 +224,15 @@ class ManitoController(
         practiceArea = area
     }
 
-    fun setPracticeTapArea(area: ScreenArea?) = Unit
+    @Volatile private var practiceTapArea: ScreenArea? = null
 
-    fun onTapResult(result: TapResult) = Unit
+    /** Dónde está el botón de prueba del clic en la pantalla de práctica, o `null` si no se ve. */
+    fun setPracticeTapArea(area: ScreenArea?) {
+        practiceTapArea = area
+    }
+
+    /** El servicio de accesibilidad cuenta cómo terminó el toque. */
+    fun onTapResult(result: TapResult) = addLog(OutcomeText.tap(result))
 
     /** El servicio de accesibilidad cuenta si Android tomó la captura. */
     fun onScreenshotResult(success: Boolean) = addLog(OutcomeText.screenshot(success))
@@ -229,6 +276,7 @@ class ManitoController(
         error: String?,
     ) {
         if (mutableState.value.vision == VisionState.OFF) return
+        actions?.hideCursor()
         autoOffJob?.cancel()
         autoOffJob = null
         mutableState.update {
@@ -258,6 +306,22 @@ class ManitoController(
                 }
             }
     }
+}
+
+/**
+ * La zona central de la imagen (del 15 % al 85 %) se estira a toda la pantalla, para llegar a los bordes con el cursor
+ * sin sacar la mano del cuadro (design.md §5.2, puntero).
+ */
+object CursorZone {
+    const val START = 0.15f
+    const val END = 0.85f
+
+    fun toScreen(
+        x: Float,
+        y: Float,
+    ): Pair<Float, Float> = stretch(x) to stretch(y)
+
+    private fun stretch(value: Float) = ((value - START) / (END - START)).coerceIn(0f, 1f)
 }
 
 /** Una línea del registro de la pantalla de práctica. */

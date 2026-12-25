@@ -30,6 +30,13 @@ object OutcomeText {
     fun screenshot(success: Boolean): String =
         if (success) "Android tomó la captura de pantalla." else "Android no tomó la captura de pantalla."
 
+    fun tap(result: TapResult): String =
+        when (result) {
+            TapResult.DONE -> "Toque enviado a la pantalla."
+            TapResult.FAILED -> "Android no hizo el toque: revisa que la accesibilidad de Manito siga activa."
+            TapResult.OUTSIDE_TEST_BUTTON -> "El clic cayó fuera del botón de prueba: apunta al botón y vuelve a probar."
+        }
+
     fun dispatched(success: Boolean): String =
         if (success) {
             "Scroll enviado a la pantalla."
@@ -51,7 +58,10 @@ object OutcomeText {
             GestureEvent.Disarmed -> "Gestos desarmados: pasó el tiempo sin gestos."
             GestureEvent.TogglePause -> "Reconocí el puño: pausa o reanudación."
             GestureEvent.OkSign -> "Sí: gesto OK, pido una captura de pantalla."
-            else -> ""
+            is GestureEvent.CursorClick ->
+                if (practice) "Sí: clic. En práctica solo toca si el cursor está sobre el botón de prueba." else "Sí: clic donde apunta el cursor."
+            is GestureEvent.CursorMoved -> "Cursor en pantalla."
+            GestureEvent.CursorHidden -> "Cursor escondido."
         }
 
     private fun rejected(rejection: ScrollRejection): String =
@@ -70,7 +80,7 @@ object OutcomeText {
             is GestureEvent.Scroll -> "un scroll"
             GestureEvent.TogglePause -> "el puño"
             GestureEvent.OkSign -> "el gesto OK"
-            GestureEvent.Armed, GestureEvent.Disarmed -> "un gesto"
-            else -> "un gesto"
+            is GestureEvent.CursorClick -> "el clic"
+            GestureEvent.Armed, GestureEvent.Disarmed, is GestureEvent.CursorMoved, GestureEvent.CursorHidden -> "un gesto"
         }
 }

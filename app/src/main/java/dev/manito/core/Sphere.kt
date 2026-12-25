@@ -96,6 +96,7 @@ object SphereLooks {
             when (event) {
                 is GestureEvent.Scroll -> if (event.direction == Direction.UP) SphereIcon.ARROW_UP else SphereIcon.ARROW_DOWN
                 GestureEvent.OkSign -> SphereIcon.CAMERA
+                is GestureEvent.CursorClick -> SphereIcon.TAP
                 else -> return null
             }
         return SphereLook.Gesture(icon, done)
