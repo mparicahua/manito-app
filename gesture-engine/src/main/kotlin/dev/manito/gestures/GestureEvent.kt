@@ -7,8 +7,7 @@ enum class Direction {
 }
 
 /**
- * Lo que el motor emite (design.md §4). El puntero, la pinza, la navegación, el volumen y el zoom llegan en las
- * Fases 5 y 6.
+ * Lo que el motor emite (design.md §4). La navegación (Volver, Inicio, Recientes) y el zoom llegan más adelante.
  */
 sealed interface GestureEvent {
     /**

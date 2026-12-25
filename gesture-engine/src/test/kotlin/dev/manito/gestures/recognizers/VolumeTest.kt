@@ -61,7 +61,10 @@ class VolumeTest {
 
     @Test
     fun `subir y luego bajar cambia el sentido sin volver a empezar`() {
-        val script = hand(Pose.THREE).at(holdMs = 500).moveUp(0.65f, overMs = 400).moveUp(-0.65f, overMs = 400).hold(200)
+        val script =
+            hand(
+                Pose.THREE,
+            ).at(holdMs = 500).moveUp(0.65f, overMs = 400).moveUp(-0.65f, overMs = 400).hold(200)
 
         val directions = volumes(engine.processAll(script)).map { it.direction }
 
@@ -71,7 +74,12 @@ class VolumeTest {
     @Test
     fun `el movimiento antes de confirmar la pose no cuenta`() {
         // La mano llega subiendo con los tres dedos: el punto de partida se toma cuando la pose ya está confirmada.
-        val script = hand(Pose.THREE).at(holdMs = 0).moveUp(0.25f, overMs = 200).hold(400).moveUp(0.35f, overMs = 300)
+        val script =
+            hand(Pose.THREE)
+                .at(holdMs = 0)
+                .moveUp(0.25f, overMs = 200)
+                .hold(400)
+                .moveUp(0.35f, overMs = 300)
 
         assertThat(volumes(engine.processAll(script))).hasSize(1)
     }

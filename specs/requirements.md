@@ -99,11 +99,15 @@ El scroll por movimiento de la mano abierta queda como opción (`ScrollMode.SWIP
 
 ### RF-6 Volumen — v1
 
-*Como usuario, quiero subir o bajar el volumen con el pulgar.*
+*Como usuario, quiero subir o bajar el volumen con la mano.*
 
-1. Mientras el usuario mantenga el **pulgar arriba**, el sistema debe subir el volumen multimedia un paso cada 500 ms.
-2. Mientras el usuario mantenga el **pulgar abajo**, el sistema debe bajarlo un paso cada 500 ms.
+> Decidido el 2026-12-25 con Mharco: en vez del pulgar, **tres dedos** levantados (índice, medio y anular) y mover la mano. La mano abierta ya es la pose de activación y la paz (dos dedos) es el scroll hacia abajo.
+
+1. Con los gestos armados y la pose de **tres dedos** sostenida 300 ms, el sistema debe tomar la altura de la mano como punto de partida.
+2. Cada vez que la mano suba un tercio de su tamaño desde el punto de partida, el sistema debe subir el volumen multimedia un paso; cada vez que baje, bajarlo un paso. El punto de partida avanza con cada paso.
 3. Cuando cambie el volumen, el sistema debe mostrar el indicador de volumen de Android.
+4. Los tres dedos no deben hacer scroll ni armar los gestos, aunque MediaPipe los lea como paz o como mano abierta.
+5. Cada paso de volumen reinicia la ventana de activación (RF-16).
 
 ### RF-7 Cursor y clic (gatillo) — v1, adelantado el 2026-12-25
 
@@ -116,7 +120,7 @@ El scroll por movimiento de la mano abierta queda como opción (`ScrollMode.SWIP
 3. El cursor no debe recibir toques ni tapar la interacción con la app de debajo.
 4. Cuando el usuario deje la pose, el cursor debe desaparecer.
 5. Como los demás gestos, solo actúa armado y no en pausa; mover el cursor reinicia la ventana de activación.
-6. (Pendiente) Si el cursor está sobre la esfera, el sistema no debería ejecutar el toque.
+6. Si el cursor está sobre la esfera (o a menos de 12 dp de ella), el sistema no debe ejecutar el toque, y el registro lo explica. El menú de la esfera se abre con el dedo.
 
 ### RF-8 Zoom — Después
 

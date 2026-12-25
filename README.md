@@ -6,7 +6,7 @@ Controla tu Android con gestos de la mano, usando la cámara. Hecho en Kotlin co
 
 Manito sirve para cuando no puedes o no quieres tocar la pantalla: manos sucias o mojadas mientras cocinas, o el celular lejos en un soporte. Enciendes la visión desde una esfera flotante o desde el menú rápido de Android, armas los gestos con la mano abierta, y luego desplazas, tocas, vuelves atrás o subes el volumen con la mano.
 
-**Estado:** fase 4 en prueba: recorrido de permisos con explicación y consentimiento de accesibilidad, como pide Google Play. Antes, fase 3: El scroll y la captura con el gesto OK ya funcionan en otras apps (probado en una Galaxy Tab S10 FE). El scroll ahora es con poses quietas (índice arriba sube, paz baja) y hay cursor con clic de gatillo (pose "te quiero"). Hay una esfera flotante que muestra si Manito te mira, si los gestos están armados y qué gesto reconoció, y un botón "Manito" en el menú rápido de Android. Guía de prueba: [docs/pruebas-fase2.md](docs/pruebas-fase2.md).
+**Estado:** fase 5 en prueba: volumen con tres dedos (índice, medio y anular) subiendo o bajando la mano, y el clic del cursor ya no toca la esfera. Fase 4 en main: recorrido de permisos con explicación y consentimiento de accesibilidad, como pide Google Play. Antes, fase 3: El scroll y la captura con el gesto OK ya funcionan en otras apps (probado en una Galaxy Tab S10 FE). El scroll ahora es con poses quietas (índice arriba sube, paz baja) y hay cursor con clic de gatillo (pose "te quiero"). Hay una esfera flotante que muestra si Manito te mira, si los gestos están armados y qué gesto reconoció, y un botón "Manito" en el menú rápido de Android. Guía de prueba: [docs/pruebas-fase2.md](docs/pruebas-fase2.md).
 
 ## Ideas clave
 
@@ -141,6 +141,22 @@ stateDiagram-v2
     Cursor --> SinCursor: deja la pose o sale del cuadro
 ```
 
+Si el cursor está encima de la esfera, el gatillo no toca: el menú de la esfera se abre con el dedo.
+
+### Volumen
+
+Con **tres dedos** arriba (índice, medio y anular) Manito toma la altura de la mano; subirla un tercio de su tamaño sube el volumen un paso, y bajarla lo baja. No se confunde con la paz (dos dedos, scroll) ni con la mano abierta (armar).
+
+```mermaid
+stateDiagram-v2
+    [*] --> Inactivo
+    Inactivo --> Esperando: tres dedos
+    Esperando --> Siguiendo: 0,3 s con la pose → punto de partida
+    Siguiendo --> Siguiendo: sube 1/3 de mano → volumen +1
+    Siguiendo --> Siguiendo: baja 1/3 de mano → volumen −1
+    Siguiendo --> Inactivo: deja la pose más de 0,3 s o sale del cuadro
+```
+
 ### La esfera
 
 La esfera flotante dice de un vistazo qué está pasando, también fuera de la app.
@@ -150,7 +166,7 @@ stateDiagram-v2
     [*] --> Gris: visión apagada
     Gris --> Mirando: Encender visión (esfera o menú rápido)
     Mirando --> Armada: mano abierta quieta 1 s
-    Armada --> Gesto: paso de scroll u OK reconocido
+    Armada --> Gesto: paso de scroll, volumen, clic u OK reconocido
     Gesto --> Armada: después de 1 s
     Mirando --> GestoGris: gesto visto sin armar
     GestoGris --> Mirando: después de 1 s

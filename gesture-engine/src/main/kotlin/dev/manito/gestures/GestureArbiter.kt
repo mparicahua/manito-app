@@ -2,8 +2,8 @@ package dev.manito.gestures
 
 /**
  * Árbitro de prioridades (design.md §5.2): si en un mismo fotograma hay más de un gesto candidato, gana el de
- * mayor prioridad. Orden: Pausa > Pinza/Clic > Puntero > Deslizamiento > Inicio > Volumen. Hoy solo existen la
- * pausa y el deslizamiento; los demás se suman aquí en la Fase 5.
+ * mayor prioridad. Orden: Pausa > OK > Clic > Cursor > Scroll > Volumen. Inicio, Volver y Recientes se suman aquí
+ * cuando se elijan sus poses.
  */
 object GestureArbiter {
     fun choose(candidates: List<GestureEvent>): GestureEvent? = candidates.minByOrNull(::priority)

@@ -75,10 +75,17 @@ class FeatureExtractor(
         // MediaPipe no tiene un gesto OK entrenado (suele decir mano abierta o nada): se mira primero en los puntos.
         if (pinch <= config.okMaxAperture && extended.containsAll(OK_FINGERS)) return Posture.OK
         val canned = hand.cannedGesture
+        val longFingers = extended - Finger.THUMB
+        // MediaPipe tampoco tiene tres dedos: suele decir paz. Se mira en los puntos, salvo una mano abierta con el
+        // pulgar fuera que MediaPipe da por segura (el meñique puede leerse doblado y no hay que romper el armado).
+        val trustedOpenPalm =
+            canned?.type == CannedGestureType.OPEN_PALM &&
+                canned.score >= config.minGestureScore &&
+                Finger.THUMB in extended
+        if (longFingers == THREE_FINGERS && !trustedOpenPalm) return Posture.THREE_FINGERS
         if (canned != null && canned.type != CannedGestureType.NONE && canned.score >= config.minGestureScore) {
             return canned.type.toPosture()
         }
-        val longFingers = extended - Finger.THUMB
         return when {
             extended.size >= OPEN_PALM_MIN_FINGERS -> Posture.OPEN_PALM
             longFingers.isEmpty() -> Posture.CLOSED_FIST
@@ -96,6 +103,7 @@ class FeatureExtractor(
         val POINTING_FINGERS = setOf(Finger.INDEX)
         val VICTORY_FINGERS = setOf(Finger.INDEX, Finger.MIDDLE)
         val I_LOVE_YOU_FINGERS = setOf(Finger.INDEX, Finger.PINKY)
+        val THREE_FINGERS = setOf(Finger.INDEX, Finger.MIDDLE, Finger.RING)
 
         val PALM_POINTS =
             intArrayOf(

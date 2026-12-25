@@ -40,7 +40,7 @@ data class ScreenArea(
         x: Float,
         y: Float,
         margin: Float = 0f,
-    ): Boolean = false
+    ): Boolean = x >= left - margin && x <= right + margin && y >= top - margin && y <= bottom + margin
 }
 
 /** Acciones sobre otras apps; las hace el servicio de accesibilidad (design.md §7). */

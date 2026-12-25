@@ -137,6 +137,8 @@ class SphereView(
                         SphereIcon.ARROW_DOWN -> R.drawable.ic_sphere_arrow_down
                         SphereIcon.CAMERA -> R.drawable.ic_sphere_camera
                         SphereIcon.TAP -> R.drawable.ic_sphere_tap
+                        SphereIcon.VOLUME_UP -> R.drawable.ic_sphere_volume_up
+                        SphereIcon.VOLUME_DOWN -> R.drawable.ic_sphere_volume_down
                     }
                 if (look.done) {
                     circle(canvas, cx, cy, outer - 1 * density, HALO)

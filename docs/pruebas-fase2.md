@@ -184,6 +184,17 @@ Borrar datos) o desinstala e instala de nuevo.
 6. En Inicio, la tarjeta **Permisos** muestra cada permiso con Listo, Pendiente o No aceptada, y se actualiza al volver
    de Ajustes.
 
+## 14. Volumen con tres dedos y clic fuera de la esfera (Fase 5)
+
+1. Pon un video (por ejemplo en TikTok o YouTube) y arma los gestos con la mano abierta.
+2. Levanta **tres dedos** (índice, medio y anular; el meñique doblado) y quédate quieto un momento.
+3. Sube la mano despacio: el volumen sube un paso por cada tercio de mano y aparece el control de volumen de Android.
+   Bájala: el volumen baja. La esfera muestra un altavoz.
+4. Con la paz (dos dedos) sigue bajando la página: no cambia el volumen. Con los tres dedos quietos no pasa nada.
+5. En **Probar gestos**, la postura dice "Tres dedos (volumen)". Ahí el volumen también cambia, para que lo pruebes.
+6. Saca el cursor con "te quiero", ponlo encima de la esfera y haz el gatillo: no toca, y el registro dice que el
+   cursor estaba sobre la esfera. El menú de la esfera se sigue abriendo con el dedo.
+
 ## Qué no hay todavía
 
 - La visión se apaga sola tras 2 minutos sin ver la mano, o al apagar la pantalla.
