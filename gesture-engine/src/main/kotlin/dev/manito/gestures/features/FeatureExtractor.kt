@@ -33,6 +33,7 @@ class FeatureExtractor(
             extendedFingers = extended,
             pinchAperture = pinch,
             palmWidth = distance(hand[HandLandmark.INDEX_MCP], hand[HandLandmark.PINKY_MCP]) / handSize,
+            thumbGap = distance(hand[HandLandmark.THUMB_TIP], hand[HandLandmark.INDEX_MCP]) / handSize,
             posture = posture(hand, extended, pinch),
             velocity = velocity,
         )
@@ -83,6 +84,7 @@ class FeatureExtractor(
             longFingers.isEmpty() -> Posture.CLOSED_FIST
             longFingers == POINTING_FINGERS -> Posture.POINTING_UP
             longFingers == VICTORY_FINGERS -> Posture.VICTORY
+            longFingers == I_LOVE_YOU_FINGERS -> Posture.I_LOVE_YOU
             else -> Posture.UNKNOWN
         }
     }
@@ -93,6 +95,7 @@ class FeatureExtractor(
         val OK_FINGERS = setOf(Finger.MIDDLE, Finger.RING, Finger.PINKY)
         val POINTING_FINGERS = setOf(Finger.INDEX)
         val VICTORY_FINGERS = setOf(Finger.INDEX, Finger.MIDDLE)
+        val I_LOVE_YOU_FINGERS = setOf(Finger.INDEX, Finger.PINKY)
 
         val PALM_POINTS =
             intArrayOf(

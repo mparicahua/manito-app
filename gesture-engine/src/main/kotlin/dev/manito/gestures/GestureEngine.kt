@@ -2,9 +2,12 @@ package dev.manito.gestures
 
 import dev.manito.gestures.features.FeatureExtractor
 import dev.manito.gestures.features.HandFeatures
+import dev.manito.gestures.features.Point
 import dev.manito.gestures.model.Hand
 import dev.manito.gestures.model.HandFrame
+import dev.manito.gestures.model.HandLandmark
 import dev.manito.gestures.model.Handedness
+import dev.manito.gestures.recognizers.CursorRecognizer
 import dev.manito.gestures.recognizers.FistHoldRecognizer
 import dev.manito.gestures.recognizers.OkSignRecognizer
 import dev.manito.gestures.recognizers.PoseScrollRecognizer
@@ -27,6 +30,10 @@ class GestureEngine(
     private val extractor = FeatureExtractor(config)
     private val scroll = ScrollRecognizer(config)
     private val poseScroll = PoseScrollRecognizer(config)
+    private val cursor = CursorRecognizer(config)
+
+    /** Punta del índice de la mano elegida en la vista del usuario, para el cursor. */
+    private var indexTip: Point? = null
     private val fist = FistHoldRecognizer(config)
     private val ok = OkSignRecognizer(config)
     private val gate = ActivationGate(config)
@@ -61,9 +68,13 @@ class GestureEngine(
         if (GestureId.SCREENSHOT in config.enabledGestures) {
             ok.process(features, frame.timestampMs)?.let(candidates::add)
         }
+        if (GestureId.CURSOR in config.enabledGestures) {
+            cursor.process(features, indexTip, frame.timestampMs)?.let(candidates::add)
+        }
         val inProgress =
             scroll.state != ScrollRecognizer.State.IDLE ||
                 poseScroll.state != PoseScrollRecognizer.State.IDLE ||
+                cursor.state != CursorRecognizer.State.IDLE ||
                 fist.state != FistHoldRecognizer.State.IDLE ||
                 ok.state != OkSignRecognizer.State.IDLE
         if (!inProgress) lockedHandedness = null
@@ -90,6 +101,8 @@ class GestureEngine(
         timestampMs: Long,
     ): GestureOutcome? {
         val rejection = scroll.takeRejection()
+        // El cursor se mueve en cada fotograma: eso no es un gesto que contar, el clic sí.
+        val chosen = chosen?.takeUnless { it is GestureEvent.CursorMoved || it == GestureEvent.CursorHidden }
         return when {
             chosen != null && chosen in events -> {
                 GestureOutcome.Accepted(chosen, timestampMs)
@@ -123,6 +136,7 @@ class GestureEngine(
         extractor.config = config
         scroll.config = config
         poseScroll.config = config
+        cursor.config = config
         fist.config = config
         ok.config = config
         gate.config = config
@@ -134,10 +148,12 @@ class GestureEngine(
         if (selected == null) {
             extractor.reset()
             lockedHandedness = null
+            indexTip = null
             return null
         }
         val (hand, handedness) = selected
         lockedHandedness = handedness
+        indexTip = hand.landmarks[HandLandmark.INDEX_TIP].let { Point(it.x, it.y) }
         return extractor.extract(HandCanonicalizer.canonicalize(hand, handedness), frame.timestampMs)
     }
 
