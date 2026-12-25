@@ -87,6 +87,8 @@ class ManitoController(
     /** Un fotograma de la mano desde HandTracker. */
     fun onHandFrame(frame: HandFrame) {
         val pendingScroll: GestureEvent.Scroll?
+        val pendingScreenshot: Boolean
+        val scrollArea: ScreenArea?
         val target: GestureActions?
         synchronized(lock) {
             val vision = mutableState.value.vision
@@ -95,6 +97,10 @@ class ManitoController(
             val hasHand = frame.hands.isNotEmpty()
             if (hasHand) lastHandAtMs = now()
             var scroll: GestureEvent.Scroll? = null
+            var screenshot = false
+            // En práctica el scroll va solo al texto de prueba; si no se ve, no se desliza nada.
+            val area = if (practiceMode) practiceArea else null
+            val canScroll = !practiceMode || area != null
             var next = mutableState.value.copy(handDetected = hasHand)
             val previousOutcome = engine.diagnostics.lastOutcome
             val events = engine.process(frame)
@@ -111,22 +117,30 @@ class ManitoController(
                         GestureEvent.Disarmed -> next.copy(armed = false)
                         GestureEvent.TogglePause ->
                             next.copy(vision = if (next.vision == VisionState.PAUSED) VisionState.ACTIVE else VisionState.PAUSED)
-                        GestureEvent.OkSign -> next
+                        GestureEvent.OkSign -> {
+                            if (next.vision == VisionState.ACTIVE) screenshot = true
+                            next
+                        }
                         is GestureEvent.Scroll -> {
-                            if (next.vision == VisionState.ACTIVE && !practiceMode) scroll = event
+                            if (next.vision == VisionState.ACTIVE && canScroll) scroll = event
                             next
                         }
                     }
             }
             mutableState.value = next
             pendingScroll = scroll
+            pendingScreenshot = screenshot
+            scrollArea = area
             target = actions
-            if (scroll != null && target == null) {
-                addLog("El scroll no llegó a la pantalla: el servicio de accesibilidad de Manito no está conectado.")
+            if ((scroll != null || screenshot) && target == null) {
+                addLog("El gesto no llegó a la pantalla: el servicio de accesibilidad de Manito no está conectado.")
             }
         }
         // La acción se ejecuta fuera del bloqueo: el servicio de accesibilidad puede tardar.
-        pendingScroll?.let { target?.scroll(swipeUp = (it.direction == Direction.UP) == naturalScroll, magnitude = it.magnitude) }
+        pendingScroll?.let {
+            target?.scroll(swipeUp = (it.direction == Direction.UP) == naturalScroll, magnitude = it.magnitude, area = scrollArea)
+        }
+        if (pendingScreenshot) target?.screenshot()
     }
 
     /** El servicio de accesibilidad se conecta (con sus acciones) o se desconecta (`null`). */
@@ -158,11 +172,15 @@ class ManitoController(
         practiceMode = enabled
     }
 
+    @Volatile private var practiceArea: ScreenArea? = null
+
     /** Dónde está el texto de prueba en la pantalla de práctica, o `null` si no se ve. */
-    fun setPracticeArea(area: ScreenArea?): Unit = TODO("práctica")
+    fun setPracticeArea(area: ScreenArea?) {
+        practiceArea = area
+    }
 
     /** El servicio de accesibilidad cuenta si Android tomó la captura. */
-    fun onScreenshotResult(success: Boolean): Unit = TODO("RF-18")
+    fun onScreenshotResult(success: Boolean) = addLog(OutcomeText.screenshot(success))
 
     /** El servicio de accesibilidad cuenta si Android hizo el deslizamiento o lo canceló. */
     fun onScrollDispatched(success: Boolean) = addLog(OutcomeText.dispatched(success))

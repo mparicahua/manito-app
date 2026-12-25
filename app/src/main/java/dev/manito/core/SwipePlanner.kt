@@ -25,10 +25,11 @@ object SwipePlanner {
         heightPx: Int,
         area: ScreenArea? = null,
     ): Swipe {
-        if (area != null) TODO("práctica: implementar después de las pruebas")
-        val x = widthPx / 2f
-        val half = heightPx * LENGTH_FRACTION / 2f
-        val center = heightPx / 2f
+        val x = area?.let { (it.left + it.right) / 2f } ?: (widthPx / 2f)
+        val fullLength = heightPx * LENGTH_FRACTION
+        val length = area?.let { minOf(fullLength, (it.bottom - it.top) * AREA_FRACTION) } ?: fullLength
+        val half = length / 2f
+        val center = area?.let { (it.top + it.bottom) / 2f } ?: (heightPx / 2f)
         val (startY, endY) = if (swipeUp) (center + half) to (center - half) else (center - half) to (center + half)
         // Mano lenta (1,5 tamaños/s o menos) → 250 ms; mano rápida (5 o más) → 150 ms.
         val speed = ((magnitude - SLOW_HAND) / (FAST_HAND - SLOW_HAND)).coerceIn(0f, 1f)
@@ -36,6 +37,8 @@ object SwipePlanner {
         return Swipe(x, startY, x, endY, duration)
     }
 
+    /** Dentro de un área, el trazo ocupa como mucho el 70 % de su alto, para no salirse. */
+    private const val AREA_FRACTION = 0.7f
     private const val SLOW_HAND = 1.5f
     private const val FAST_HAND = 5f
 }

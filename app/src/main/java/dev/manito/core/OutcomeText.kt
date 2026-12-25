@@ -27,7 +27,8 @@ object OutcomeText {
             is GestureOutcome.Rejected -> rejected(outcome.rejection)
         }
 
-    fun screenshot(success: Boolean): String = TODO("RF-18")
+    fun screenshot(success: Boolean): String =
+        if (success) "Android tomó la captura de pantalla." else "Android no tomó la captura de pantalla."
 
     fun dispatched(success: Boolean): String =
         if (success) {
@@ -43,13 +44,13 @@ object OutcomeText {
         when (event) {
             is GestureEvent.Scroll -> {
                 val where = if (event.direction == Direction.UP) "arriba" else "abajo"
-                val suffix = if (practice) " (en práctica la pantalla no se mueve)" else ""
+                val suffix = if (practice) " Se desliza el texto de prueba." else ""
                 "Sí: scroll hacia $where.$suffix"
             }
             GestureEvent.Armed -> "Gestos armados: tienes unos segundos para hacer un gesto."
             GestureEvent.Disarmed -> "Gestos desarmados: pasó el tiempo sin gestos."
             GestureEvent.TogglePause -> "Reconocí el puño: pausa o reanudación."
-            GestureEvent.OkSign -> TODO("RF-18")
+            GestureEvent.OkSign -> "Sí: gesto OK, pido una captura de pantalla."
         }
 
     private fun rejected(rejection: ScrollRejection): String =
