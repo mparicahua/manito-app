@@ -22,7 +22,7 @@ import kotlin.math.tan
  *   para que la mano que regresa no haga un scroll contrario.
  */
 class ScrollRecognizer(
-    private val config: EngineConfig = EngineConfig(),
+    var config: EngineConfig = EngineConfig(),
 ) {
     enum class State {
         /** Sin mano abierta. */
@@ -44,7 +44,6 @@ class ScrollRecognizer(
     private var confirmedFrames = 0
     private var anchor = Point(0f, 0f)
     private var emittedAtMs = 0L
-    private val maxSlope = tan(Math.toRadians(config.scrollMaxAngleDegrees.toDouble())).toFloat()
 
     /** Procesa un fotograma; [features] es `null` si no hay mano. Devuelve el scroll si se completó. */
     fun process(
@@ -103,6 +102,7 @@ class ScrollRecognizer(
         val dx = (features.palmCenter.x - anchor.x) / features.handSize
         val dy = (features.palmCenter.y - anchor.y) / features.handSize
         val farEnough = abs(dy) >= config.scrollThreshold
+        val maxSlope = tan(Math.toRadians(config.scrollMaxAngleDegrees.toDouble())).toFloat()
         val vertical = abs(dx) <= abs(dy) * maxSlope
         val sameDirection = (dy < 0) == (vy < 0)
         if (!farEnough || !vertical || !sameDirection) return null

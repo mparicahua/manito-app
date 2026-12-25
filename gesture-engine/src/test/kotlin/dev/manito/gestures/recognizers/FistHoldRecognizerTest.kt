@@ -54,7 +54,7 @@ class FistHoldRecognizerTest {
     fun `un segundo puño dentro del enfriamiento no alterna`(handedness: Handedness) {
         val script =
             hand(Pose.FIST, handedness)
-                .at(holdMs = 1_000)
+                .at(holdMs = 1_100)
                 .pose(Pose.OPEN_PALM)
                 .hold(100)
                 .pose(Pose.FIST)

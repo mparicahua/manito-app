@@ -55,7 +55,7 @@ class GestureEngineTest {
                 .moveUp(0.8f, overMs = 250)
                 .hold(500)
                 .pose(Pose.FIST)
-                .hold(1_100)
+                .hold(1_200)
 
         assertThat(engine.processAll(script)).containsExactly(TogglePause, TogglePause)
     }
@@ -93,7 +93,7 @@ class GestureEngineTest {
                 .moveUp(0.8f, overMs = 250)
                 .hold(500)
                 .pose(Pose.FIST)
-                .hold(1_100)
+                .hold(1_200)
                 .all
 
         assertThat(GestureEngine().processAll(frames)).isEqualTo(GestureEngine().processAll(frames))

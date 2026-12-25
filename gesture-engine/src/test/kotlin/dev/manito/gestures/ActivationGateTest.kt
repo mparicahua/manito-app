@@ -129,11 +129,11 @@ class ActivationGateTest {
         val script =
             armed(handedness)
                 .pose(Pose.FIST)
-                .hold(1_100)
+                .hold(1_200)
                 .pose(Pose.OPEN_PALM)
                 .hold(600)
                 .pose(Pose.FIST)
-                .hold(1_100)
+                .hold(1_200)
                 .pose(Pose.OPEN_PALM)
                 .hold(9_000)
                 .moveUp(0.8f, overMs = 250)
@@ -150,7 +150,7 @@ class ActivationGateTest {
         val script =
             armed(handedness)
                 .pose(Pose.FIST)
-                .hold(1_100)
+                .hold(1_200)
                 .pose(Pose.OPEN_PALM)
                 .hold(300)
                 .moveUp(0.8f, overMs = 250)

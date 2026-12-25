@@ -1,55 +1,77 @@
 package dev.manito.gestures
 
 import dev.manito.gestures.features.FeatureExtractor
+import dev.manito.gestures.features.HandFeatures
 import dev.manito.gestures.model.Hand
 import dev.manito.gestures.model.HandFrame
 import dev.manito.gestures.model.Handedness
+import dev.manito.gestures.recognizers.FistHoldRecognizer
 import dev.manito.gestures.recognizers.ScrollRecognizer
 
 /**
  * Motor de gestos: recibe un [HandFrame] por fotograma y devuelve los [GestureEvent] reconocidos.
  * Es determinista: con la misma secuencia de fotogramas siempre da los mismos eventos (design.md §5.4).
  *
- * Por fotograma: elige la mano según el ajuste "Mano para los gestos" (RF-17), la lleva a la mano canónica
- * derecha, calcula sus características y se las pasa a los reconocedores.
- *
- * En este paso solo reconoce el scroll. La compuerta de activación, la pausa y el árbitro de prioridades
- * (T1.4, T1.6, T1.7) se suman en el siguiente.
+ * Por fotograma:
+ * 1. elige la mano según el ajuste "Mano para los gestos" (RF-17) y la lleva a la mano canónica derecha;
+ * 2. calcula sus características y se las pasa a cada reconocedor activado (RF-9);
+ * 3. el árbitro elige un solo gesto si hay varios candidatos;
+ * 4. la compuerta de activación decide si el gesto pasa (RF-16) y lleva la pausa (RF-5).
  */
 class GestureEngine(
-    private val config: EngineConfig = EngineConfig(),
+    config: EngineConfig = EngineConfig(),
 ) {
+    private var config = config
     private val extractor = FeatureExtractor(config)
     private val scroll = ScrollRecognizer(config)
+    private val fist = FistHoldRecognizer(config)
+    private val gate = ActivationGate(config)
 
     /** Lateralidad fijada mientras hay un gesto en curso (RF-17.6); `null` si no hay ninguno. */
     private var lockedHandedness: Handedness? = null
 
     internal val scrollState: ScrollRecognizer.State get() = scroll.state
 
+    /** Estado de la compuerta de activación (RF-16). */
+    val gateState: ActivationGate.State get() = gate.state
+
     fun process(frame: HandFrame): List<GestureEvent> {
-        val selected = selectHand(frame.hands)
-        if (selected == null) {
-            // Sin mano: todo vuelve a inactivo (design.md §5.4).
-            extractor.reset()
-            scroll.reset()
-            lockedHandedness = null
-            return emptyList()
+        val features = featuresOf(frame)
+        val candidates = mutableListOf<GestureEvent>()
+        if (GestureId.SCROLL in config.enabledGestures) {
+            scroll.process(features, frame.timestampMs)?.let(candidates::add)
         }
-        val (hand, handedness) = selected
-        val features = extractor.extract(HandCanonicalizer.canonicalize(hand, handedness), frame.timestampMs)
-        val event = scroll.process(features, frame.timestampMs)
-        lockedHandedness = if (scroll.state == ScrollRecognizer.State.IDLE) null else handedness
-        return listOfNotNull(event)
+        if (GestureId.PAUSE in config.enabledGestures) {
+            fist.process(features, frame.timestampMs)?.let(candidates::add)
+        }
+        val inProgress = scroll.state != ScrollRecognizer.State.IDLE || fist.state != FistHoldRecognizer.State.IDLE
+        if (!inProgress) lockedHandedness = null
+        return gate.process(features, frame.timestampMs, GestureArbiter.choose(candidates))
     }
 
     fun processAll(frames: Iterable<HandFrame>): List<GestureEvent> = frames.flatMap { process(it) }
 
-    /** Estado de la compuerta de activación (RF-16). */
-    val gateState: ActivationGate.State get() = TODO("T1.8: implementar después de las pruebas")
-
     /** Cambia la configuración en caliente, sin perder el estado (armado, pausa) ni reiniciar la cámara (RF-10.2). */
-    fun updateConfig(config: EngineConfig): Unit = TODO("T1.8: implementar después de las pruebas")
+    fun updateConfig(config: EngineConfig) {
+        this.config = config
+        extractor.config = config
+        scroll.config = config
+        fist.config = config
+        gate.config = config
+    }
+
+    /** Características de la mano elegida, o `null` si no hay mano (y entonces todo vuelve a inactivo). */
+    private fun featuresOf(frame: HandFrame): HandFeatures? {
+        val selected = selectHand(frame.hands)
+        if (selected == null) {
+            extractor.reset()
+            lockedHandedness = null
+            return null
+        }
+        val (hand, handedness) = selected
+        lockedHandedness = handedness
+        return extractor.extract(HandCanonicalizer.canonicalize(hand, handedness), frame.timestampMs)
+    }
 
     /** Elige la mano del fotograma y la lateralidad con que se trata. */
     private fun selectHand(hands: List<Hand>): Pair<Hand, Handedness>? {

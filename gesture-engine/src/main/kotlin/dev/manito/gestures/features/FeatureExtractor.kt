@@ -12,7 +12,7 @@ import kotlin.math.hypot
  * la velocidad; [reset] lo borra cuando se pierde la mano.
  */
 class FeatureExtractor(
-    private val config: EngineConfig = EngineConfig(),
+    var config: EngineConfig = EngineConfig(),
 ) {
     private var lastCenter: Point? = null
     private var lastTimestampMs = 0L
@@ -31,7 +31,7 @@ class FeatureExtractor(
             palmCenter = center,
             extendedFingers = extended,
             pinchAperture = distance(hand[HandLandmark.THUMB_TIP], hand[HandLandmark.INDEX_TIP]) / handSize,
-            palmWidth = 0f, // T1.8: implementar después de las pruebas
+            palmWidth = distance(hand[HandLandmark.INDEX_MCP], hand[HandLandmark.PINKY_MCP]) / handSize,
             posture = posture(hand, extended),
             velocity = velocity,
         )
