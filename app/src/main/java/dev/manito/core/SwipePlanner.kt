@@ -7,7 +7,7 @@ data class Swipe(
     val endX: Float,
     val endY: Float,
     val durationMs: Long,
-    /** Paso suave de la pose: al final el dedo se queda quieto un momento, para que la página no siga sola. */
+    /** Deslizamiento de la pose quieta: largo y con impulso, igual que un dedo que pasa de página o de video. */
     val steady: Boolean = false,
 )
 
@@ -19,7 +19,7 @@ object SwipePlanner {
     const val LENGTH_FRACTION = 0.35f
     const val SLOW_MS = 250L
     const val FAST_MS = 150L
-    const val STEADY_MS = 240L
+    const val STEADY_MS = 300L
 
     fun plan(
         swipeUp: Boolean,
@@ -46,9 +46,12 @@ object SwipePlanner {
     /** Dentro de un área, el trazo ocupa como mucho el 70 % de su alto, para no salirse. */
     private const val AREA_FRACTION = 0.7f
 
-    /** El paso suave de la pose recorre el 20 % del alto (la mitad del área), sin impulso. */
-    private const val STEADY_FRACTION = 0.2f
-    private const val STEADY_AREA_FRACTION = 0.5f
+    /**
+     * El deslizamiento de la pose recorre el 55 % del alto (el 70 % del área), centrado: TikTok y apps parecidas solo
+     * pasan al siguiente video con un deslizamiento largo; uno corto lo hace rebotar a su sitio.
+     */
+    private const val STEADY_FRACTION = 0.55f
+    private const val STEADY_AREA_FRACTION = 0.7f
     private const val SLOW_HAND = 1.5f
     private const val FAST_HAND = 5f
 }

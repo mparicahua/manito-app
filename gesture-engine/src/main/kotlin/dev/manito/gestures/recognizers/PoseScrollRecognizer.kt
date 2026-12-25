@@ -8,7 +8,7 @@ import dev.manito.gestures.features.Posture
 
 /**
  * Scroll con poses quietas (RF-4, cambio del 2026-12-25): el índice arriba sube la página y el símbolo de paz la
- * baja. El primer paso llega tras [EngineConfig.poseScrollHoldMs] con la pose y después uno cada
+ * baja. El primer deslizamiento llega tras [EngineConfig.poseScrollHoldMs] con la pose y después uno cada
  * [EngineConfig.poseScrollRepeatMs] mientras se sostiene. Un cambio breve de postura (MediaPipe duda) se tolera
  * [EngineConfig.postureGraceMs].
  */

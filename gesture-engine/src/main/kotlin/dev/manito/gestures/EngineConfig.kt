@@ -45,8 +45,11 @@ data class EngineConfig(
     val scrollMode: ScrollMode = ScrollMode.POSE,
     /** Tiempo con la pose de scroll antes del primer paso. */
     val poseScrollHoldMs: Long = 300,
-    /** Cada cuánto da otro paso mientras se sostiene la pose. */
-    val poseScrollRepeatMs: Long = 350,
+    /**
+     * Cada cuánto hace otro deslizamiento mientras se sostiene la pose. Un segundo deja ver el resultado y, en una app
+     * de videos, pasa uno a la vez.
+     */
+    val poseScrollRepeatMs: Long = 1_000,
     /** Desplazamiento vertical que dispara un scroll (RF-4.1). */
     val scrollThreshold: Float = 0.6f,
     /** Velocidad vertical que el movimiento tiene que alcanzar en algún momento para contar como scroll. */

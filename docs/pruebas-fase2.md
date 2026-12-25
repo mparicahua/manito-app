@@ -144,10 +144,11 @@ activar la accesibilidad ni los ajustes restringidos.
 El scroll ya no es moviendo la mano: es con poses quietas.
 
 1. Arma con la mano abierta quieta 1 s (la esfera se pone turquesa con el número).
-2. **Índice arriba:** la página sube. **Paz (índice y medio):** la página baja. Mientras sostienes la pose sigue
-   desplazando, a pasos cortos cada 0,35 s; al soltarla se detiene.
+2. **Índice arriba:** la página sube. **Paz (índice y medio):** la página baja. Cada pose hace un deslizamiento
+   largo, como el dedo; mientras la sostienes hace otro cada segundo, y al soltarla se detiene. En TikTok, la paz
+   debe pasar al siguiente video (uno por segundo si la sostienes).
 3. Pruébalo primero en Probar gestos (la casilla Postura dice "Índice arriba" o "Paz") y luego en Chrome.
-4. Si se mueve a saltos o deja pasos sin hacer, mira en Logcat (filtro `Manito`) si salen líneas "Deslizamiento
+4. Si se mueve a saltos o deja deslizamientos sin hacer, mira en Logcat (filtro `Manito`) si salen líneas "Deslizamiento
    descartado" y mándame una captura.
 
 ## Qué no hay todavía

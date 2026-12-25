@@ -77,7 +77,7 @@ Formato: historia de usuario + criterios de aceptación en **EARS** (*Cuando… 
 **Cambio del 2026-12-25 (pedido de Mharco tras probar en la tablet):** el scroll por movimiento lo entendía mal, así que el scroll por defecto pasa a ser con **poses quietas**:
 
 - **Índice arriba** sostenido: la página sube (se ve lo de arriba). **Símbolo de paz** (índice y medio) sostenido: la página baja.
-- El primer paso llega a los 0,3 s con la pose y luego uno cada 0,35 s mientras se sostiene, como un desplazamiento continuo. Cada paso es un arrastre corto que termina con el dedo quieto, para que la página no salga disparada.
+- El primer deslizamiento llega a los 0,3 s con la pose y luego uno por segundo mientras se sostiene. Cada uno es largo y con impulso, como un dedo (55 % del alto en 0,3 s): en Chrome avanza suave y en TikTok o apps parecidas pasa un video entero, uno por segundo. (Antes eran pasos cortos cada 0,35 s: en Chrome se veían como saltitos y TikTok rebotaba el video a su sitio.)
 - Como todos los gestos, solo actúa armado y no en pausa. Cada paso reinicia la ventana de activación, así que sostener la pose no desarma.
 - No se usa la mano derecha contra la izquierda para el sentido: la cámara a veces confunde cuál es cuál.
 - **Decisión pendiente:** el índice arriba estaba pensado para mover el cursor (RF-7). Antes de la Fase 5 hay que elegir otro gesto para el cursor o para el scroll.

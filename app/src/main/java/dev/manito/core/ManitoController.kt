@@ -263,5 +263,5 @@ data class LogEntry(
 
 const val LOG_SIZE = 10
 
-/** Dos pasos de la pose más separados que esto empiezan otra serie en el registro. */
-private const val STEP_RUN_GAP_MS = 1_000L
+/** Dos deslizamientos de la pose más separados que esto empiezan otra serie en el registro. */
+private const val STEP_RUN_GAP_MS = 1_500L

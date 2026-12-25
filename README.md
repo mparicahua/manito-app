@@ -98,14 +98,14 @@ stateDiagram-v2
 
 ### Scroll
 
-Por defecto el scroll es con poses quietas: **índice arriba** sube la página y el **símbolo de paz** la baja. Mientras sostienes la pose sigue desplazando a pasos cortos y suaves.
+Por defecto el scroll es con poses quietas: **índice arriba** sube la página y el **símbolo de paz** la baja. Cada pose hace un deslizamiento largo, como el dedo (en TikTok pasa un video), y mientras la sostienes hace otro cada segundo.
 
 ```mermaid
 stateDiagram-v2
     [*] --> Inactivo
     Inactivo --> Esperando: índice arriba o paz
-    Esperando --> Desplazando: 0,3 s con la pose → primer paso
-    Desplazando --> Desplazando: cada 0,35 s → otro paso
+    Esperando --> Desplazando: 0,3 s con la pose → deslizamiento largo
+    Desplazando --> Desplazando: cada 1 s → otro deslizamiento
     Esperando --> Inactivo: otra postura más de 0,3 s
     Desplazando --> Inactivo: otra postura más de 0,3 s
 ```
