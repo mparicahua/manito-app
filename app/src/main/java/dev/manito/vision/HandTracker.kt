@@ -1,6 +1,7 @@
 package dev.manito.vision
 
 import android.content.Context
+import android.graphics.Bitmap
 import android.os.SystemClock
 import android.util.Log
 import androidx.camera.core.ImageProxy
@@ -20,6 +21,9 @@ import dev.manito.gestures.model.HandFrame
  * Envoltura de MediaPipe `GestureRecognizer` en modo `LIVE_STREAM` (design.md §4, T2.5). Traduce cada resultado a
  * un [HandFrame] con los puntos en la vista del usuario y registra en Logcat (etiqueta `Manito`) los fotogramas por
  * segundo, la latencia y la lateralidad, para medirlos en el celular (T2.8).
+ *
+ * Para no cargar el dispositivo: usa la CPU de MediaPipe (XNNPACK), que no compite con la interfaz por la GPU, y
+ * reutiliza el mismo bitmap en cada fotograma en vez de crear uno nuevo 15 veces por segundo.
  */
 class HandTracker(
     context: Context,
@@ -29,6 +33,8 @@ class HandTracker(
     @Volatile private var rotationDegrees = 0
 
     @Volatile private var lastTimestampMs = 0L
+    private var reusableBitmap: Bitmap? = null
+    private val mapperCache = mutableMapOf<Int, HandFrameFactory>()
     private var statsWindowStart = 0L
     private var statsFrames = 0
     private var statsLatencySum = 0L
@@ -40,7 +46,7 @@ class HandTracker(
         val bitmap =
             try {
                 rotationDegrees = image.imageInfo.rotationDegrees
-                image.toBitmap()
+                copyToBitmap(image)
             } finally {
                 image.close()
             }
@@ -54,13 +60,25 @@ class HandTracker(
         recognizer.close()
     }
 
-    private fun createRecognizer(context: Context): GestureRecognizer =
-        try {
-            GestureRecognizer.createFromOptions(context, options(Delegate.GPU))
-        } catch (e: Exception) {
-            Log.w(TAG, "GPU no disponible para MediaPipe, uso CPU: ${e.message}")
-            GestureRecognizer.createFromOptions(context, options(Delegate.CPU))
-        }
+    /**
+     * Copia la imagen a un bitmap que se reutiliza. MediaPipe copia los píxeles al recibir el fotograma, y el
+     * análisis corre en un solo hilo, así que el mismo bitmap sirve para el siguiente.
+     */
+    private fun copyToBitmap(image: ImageProxy): Bitmap {
+        val plane = image.planes.first()
+        if (plane.rowStride != image.width * plane.pixelStride) return image.toBitmap()
+        val bitmap =
+            reusableBitmap?.takeIf { it.width == image.width && it.height == image.height }
+                ?: Bitmap.createBitmap(image.width, image.height, Bitmap.Config.ARGB_8888).also { reusableBitmap = it }
+        plane.buffer.rewind()
+        bitmap.copyPixelsFromBuffer(plane.buffer)
+        return bitmap
+    }
+
+    private fun createRecognizer(context: Context): GestureRecognizer {
+        Log.i(TAG, "MediaPipe usa la CPU")
+        return GestureRecognizer.createFromOptions(context, options(Delegate.CPU))
+    }
 
     private fun options(delegate: Delegate) =
         GestureRecognizer.GestureRecognizerOptions
@@ -96,7 +114,7 @@ class HandTracker(
                     gestureScore = gesture?.score() ?: 0f,
                 )
             }
-        val factory = HandFrameFactory(CoordinateMapper(rotationDegrees, mirrored = true))
+        val factory = mapperCache.getOrPut(rotationDegrees) { HandFrameFactory(CoordinateMapper(rotationDegrees, mirrored = true)) }
         val frame = factory.create(result.timestampMs(), raws)
         logStats(result.timestampMs(), frame)
         onFrame(frame)

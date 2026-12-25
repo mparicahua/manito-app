@@ -44,6 +44,7 @@ fun HomeScreen(
     onTurnOn: () -> Unit,
     onTurnOff: () -> Unit,
     onOpenAccessibility: () -> Unit,
+    onPractice: () -> Unit,
     modifier: Modifier = Modifier,
     recorder: RecorderUi? = null,
 ) {
@@ -63,6 +64,7 @@ fun HomeScreen(
                 color = MaterialTheme.colorScheme.onBackground,
             )
             VisionCard(state, cameraDenied, onTurnOn, onTurnOff)
+            Button(onClick = onPractice, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.home_practice)) }
             AccessibilityCard(state.accessibilityReady, onOpenAccessibility)
             recorder?.let { RecorderCard(it, visionOn = state.vision == VisionState.ACTIVE || state.vision == VisionState.PAUSED) }
         }
@@ -180,6 +182,7 @@ private fun HomeScreenPreview() {
             onTurnOn = {},
             onTurnOff = {},
             onOpenAccessibility = {},
+            onPractice = {},
             recorder = RecorderUi(LandmarkRecorder.State.Idle) {},
         )
     }

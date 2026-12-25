@@ -145,7 +145,7 @@ La regla de dependencias: `:app` depende de `:gesture-engine`; `:gesture-engine`
 5. **GestureEngine.process(frame)** devuelve cero o más `GestureEvent` (`Armed`, `Disarmed`, `Scroll(dir, magnitud)`, `NavBack`, `NavHome`, `NavRecents`, `TogglePause`, `PointerMoved(x, y)`, `Tap`, `VolumeStep(dir)`, `Zoom(factor)`, `HandPresence(bool)`).
 6. **ManitoController** decide qué hacer con cada evento según el estado (pausa, gestos activados) y llama a `GestureDispatcher` o `VolumeController`.
 
-Configuración inicial de MediaPipe: `numHands = 1` (2 solo cuando el zoom esté activado), confianzas de detección, presencia y seguimiento en 0,5 (valores por defecto de la librería, ajustables por la sensibilidad). Delegado: GPU con respaldo a CPU si falla la inicialización. Como referencia, Google publica ~17 ms por fotograma en CPU para este reconocedor en un Pixel 6.
+Configuración inicial de MediaPipe: `numHands = 1` (2 solo cuando el zoom esté activado), confianzas de detección, presencia y seguimiento en 0,5 (valores por defecto de la librería, ajustables por la sensibilidad). Delegado: CPU (XNNPACK). La primera prueba en una tablet mostró el equipo lento con la visión encendida; la GPU compite con la interfaz y las demás apps, así que se usa la CPU y se reutiliza el bitmap de cada fotograma. La rotación de `ImageAnalysis` sigue a la de la pantalla (las tablets son horizontales de forma natural). Como referencia, Google publica ~17 ms por fotograma en CPU para este reconocedor en un Pixel 6.
 
 ## 5. Motor de gestos (`:gesture-engine`)
 
@@ -211,6 +211,8 @@ stateDiagram-v2
 - Emite `Scroll(dirección, magnitud)`; la magnitud crece con la velocidad (más rápido = más distancia).
 - Enfriamiento de 400 ms. Para volver a disparar hay que regresar cerca de la posición de inicio (histéresis), así la mano que vuelve a su lugar no genera un scroll en sentido contrario.
 - Mientras la mano va lenta (velocidad vertical bajo el mínimo), el punto de inicio la acompaña: un desplazamiento lento que se acumula no termina en scroll. Al salir del enfriamiento con la mano todavía abierta, se vuelve a seguir desde ese punto sin reconfirmar la postura.
+- Si MediaPipe pierde la postura de mano abierta durante el movimiento (pasa con la mano en movimiento), el scroll la tolera hasta 250 ms (`postureGraceMs`) antes de empezar de nuevo.
+- Cada movimiento que no termina en scroll queda explicado en el diagnóstico del motor: muy inclinado (con el ángulo), corto (con la distancia) o lento; y un gesto que la compuerta no deja pasar, como bloqueado por estar desarmado o en pausa. La pantalla de práctica y Logcat lo muestran.
 - La velocidad y la magnitud se miden en tamaños de mano por segundo. La dirección es la de la mano (`UP` = la mano sube); el sentido del contenido (scroll natural o invertido, RF-4.2) lo aplica la app.
 
 **Navegación (RF-15):** el reconocedor de deslizamiento clasifica la dirección dominante del movimiento de la mano abierta: vertical → `Scroll`; horizontal hacia la izquierda → `NavBack`; horizontal hacia la derecha → `NavRecents` (izquierda y derecha desde el punto de vista del usuario, ya corregido el espejo de la cámara frontal). Mismos umbrales que el scroll pero con ±30° de la horizontal y enfriamiento de 800 ms. La pose 🤟 (`ILoveYou` de MediaPipe) sostenida 1 s → `NavHome`.

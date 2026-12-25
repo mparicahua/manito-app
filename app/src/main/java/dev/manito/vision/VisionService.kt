@@ -16,7 +16,10 @@ import androidx.lifecycle.LifecycleService
 import androidx.lifecycle.lifecycleScope
 import dev.manito.ManitoApp
 import dev.manito.R
+import dev.manito.core.ManitoState
 import dev.manito.core.VisionState
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 
 /**
@@ -55,6 +58,18 @@ class VisionService : LifecycleService() {
                 }
             }
         }
+        // La notificación dice si los gestos están armados: en otra app es la única forma de saberlo.
+        lifecycleScope.launch {
+            controller.state
+                .map { it.vision to it.armed }
+                .distinctUntilChanged()
+                .collect { (vision, _) ->
+                    if (vision == VisionState.ACTIVE || vision == VisionState.PAUSED) {
+                        getSystemService(NotificationManager::class.java)
+                            .notify(NOTIFICATION_ID, buildNotification(controller.state.value))
+                    }
+                }
+        }
     }
 
     override fun onStartCommand(
@@ -73,7 +88,7 @@ class VisionService : LifecycleService() {
         ServiceCompat.startForeground(
             this,
             NOTIFICATION_ID,
-            buildNotification(),
+            buildNotification(controller.state.value),
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) ServiceInfo.FOREGROUND_SERVICE_TYPE_CAMERA else 0,
         )
         controller.onVisionStarting()
@@ -120,12 +135,21 @@ class VisionService : LifecycleService() {
         }
     }
 
-    private fun buildNotification() =
+    private fun buildNotification(state: ManitoState) =
         NotificationCompat
             .Builder(this, CHANNEL_ID)
             .setSmallIcon(R.drawable.ic_stat_hand)
             .setContentTitle(getString(R.string.notification_title))
-            .setContentText(getString(R.string.notification_text))
+            .setContentText(
+                getString(
+                    when {
+                        state.vision == VisionState.PAUSED -> R.string.notification_paused
+                        state.vision == VisionState.ACTIVE && state.armed -> R.string.notification_armed
+                        state.vision == VisionState.ACTIVE -> R.string.notification_disarmed
+                        else -> R.string.notification_text
+                    },
+                ),
+            ).setOnlyAlertOnce(true)
             .setOngoing(true)
             .setForegroundServiceBehavior(NotificationCompat.FOREGROUND_SERVICE_IMMEDIATE)
             .addAction(

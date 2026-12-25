@@ -14,7 +14,7 @@ class ManitoAccessibilityService : AccessibilityService() {
 
     override fun onServiceConnected() {
         super.onServiceConnected()
-        controller.registerActions(GestureDispatcher(this))
+        controller.registerActions(GestureDispatcher(this, controller::onScrollDispatched))
     }
 
     override fun onUnbind(intent: Intent?): Boolean {

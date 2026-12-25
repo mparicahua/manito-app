@@ -1,8 +1,12 @@
 package dev.manito.vision
 
 import android.content.Context
+import android.hardware.display.DisplayManager
+import android.os.Handler
+import android.os.Looper
 import android.os.SystemClock
 import android.util.Size
+import android.view.Display
 import androidx.camera.core.CameraSelector
 import androidx.camera.core.ImageAnalysis
 import androidx.camera.core.ImageProxy
@@ -18,6 +22,10 @@ import java.util.concurrent.Executors
 /**
  * Cámara frontal con CameraX `ImageAnalysis` (design.md §4, T2.4): 640×480, RGBA_8888, solo el fotograma más
  * reciente, y como máximo [maxFps] análisis por segundo para cuidar la batería.
+ *
+ * La rotación de la imagen sigue a la de la pantalla, también si se gira el dispositivo con la visión encendida.
+ * Esto importa en las tablets, cuya orientación natural es horizontal: con la rotación equivocada, un movimiento
+ * vertical de la mano llega al motor como horizontal y nunca cuenta como scroll.
  */
 class CameraSource(
     private val context: Context,
@@ -27,7 +35,20 @@ class CameraSource(
 ) {
     private val limiter = FrameLimiter(maxFps)
     private val executor: ExecutorService = Executors.newSingleThreadExecutor()
+    private val displayManager = context.getSystemService(DisplayManager::class.java)
     private var provider: ProcessCameraProvider? = null
+    private var analysis: ImageAnalysis? = null
+
+    private val displayListener =
+        object : DisplayManager.DisplayListener {
+            override fun onDisplayAdded(displayId: Int) = Unit
+
+            override fun onDisplayRemoved(displayId: Int) = Unit
+
+            override fun onDisplayChanged(displayId: Int) {
+                if (displayId == Display.DEFAULT_DISPLAY) analysis?.targetRotation = currentRotation()
+            }
+        }
 
     fun start(
         onReady: () -> Unit,
@@ -43,7 +64,7 @@ class CameraSource(
                         onError("Este dispositivo no tiene cámara frontal")
                         return@addListener
                     }
-                    val analysis =
+                    val imageAnalysis =
                         ImageAnalysis
                             .Builder()
                             .setResolutionSelector(
@@ -55,14 +76,17 @@ class CameraSource(
                                             ResolutionStrategy.FALLBACK_RULE_CLOSEST_LOWER_THEN_HIGHER,
                                         ),
                                     ).build(),
-                            ).setBackpressureStrategy(ImageAnalysis.STRATEGY_KEEP_ONLY_LATEST)
+                            ).setTargetRotation(currentRotation())
+                            .setBackpressureStrategy(ImageAnalysis.STRATEGY_KEEP_ONLY_LATEST)
                             .setOutputImageFormat(ImageAnalysis.OUTPUT_IMAGE_FORMAT_RGBA_8888)
                             .build()
-                    analysis.setAnalyzer(executor) { image ->
+                    imageAnalysis.setAnalyzer(executor) { image ->
                         if (limiter.shouldProcess(SystemClock.uptimeMillis())) analyzer(image) else image.close()
                     }
+                    analysis = imageAnalysis
+                    displayManager.registerDisplayListener(displayListener, Handler(Looper.getMainLooper()))
                     cameraProvider.unbindAll()
-                    cameraProvider.bindToLifecycle(lifecycleOwner, CameraSelector.DEFAULT_FRONT_CAMERA, analysis)
+                    cameraProvider.bindToLifecycle(lifecycleOwner, CameraSelector.DEFAULT_FRONT_CAMERA, imageAnalysis)
                     onReady()
                 } catch (e: Exception) {
                     onError(e.message ?: "No se pudo abrir la cámara")
@@ -73,10 +97,14 @@ class CameraSource(
     }
 
     fun stop() {
+        displayManager.unregisterDisplayListener(displayListener)
         provider?.unbindAll()
         provider = null
+        analysis = null
         executor.shutdown()
     }
+
+    private fun currentRotation(): Int = displayManager.getDisplay(Display.DEFAULT_DISPLAY)?.rotation ?: 0
 
     private companion object {
         const val TARGET_WIDTH = 640

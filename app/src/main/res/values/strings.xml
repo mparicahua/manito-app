@@ -32,6 +32,33 @@
   <string name="notification_title">Manito está mirando tu mano</string>
   <string name="notification_text">La cámara analiza tu mano en el teléfono. Nada se guarda ni se envía.</string>
   <string name="notification_turn_off">Apagar visión</string>
+  <string name="notification_armed">Gestos armados: mueve la mano abierta arriba o abajo</string>
+  <string name="notification_disarmed">Desarmado: muestra la mano abierta quieta 1 s para armar</string>
+  <string name="notification_paused">En pausa: cierra el puño 1 s para seguir</string>
+
+  <string name="home_practice">Probar gestos</string>
+  <string name="practice_title">Probar gestos</string>
+  <string name="practice_intro">Aquí Manito te dice si entendió tu gesto. La pantalla no se mueve mientras pruebas.</string>
+  <string name="practice_how">1. Muestra la mano abierta, quieta y de frente, 1 s, para armar.
+2. Muévela recta hacia arriba o hacia abajo, más o menos el largo de tu mano.
+3. Vuelve la mano a su sitio antes del siguiente.</string>
+  <string name="practice_see_hand">¿Te veo?</string>
+  <string name="practice_posture">Postura</string>
+  <string name="practice_gestures">Gestos</string>
+  <string name="practice_yes">Sí</string>
+  <string name="practice_no">No</string>
+  <string name="practice_last">¿Entendí tu gesto?</string>
+  <string name="practice_waiting">Todavía no hiciste ningún movimiento.</string>
+  <string name="practice_log">Registro</string>
+  <string name="practice_back">Volver</string>
+  <string name="practice_vision_off">Enciende la visión para probar.</string>
+  <string name="posture_open">Mano abierta</string>
+  <string name="posture_fist">Puño</string>
+  <string name="posture_pointing">Índice arriba</string>
+  <string name="posture_other">Otra</string>
+  <string name="gate_armed">Armados</string>
+  <string name="gate_disarmed">Desarmados</string>
+  <string name="gate_paused">En pausa</string>
 
   <string name="accessibility_description">Manito desliza la pantalla cuando mueves la mano abierta hacia arriba o hacia abajo frente a la cámara. No lee el contenido de la pantalla ni recopila datos.</string>
 </resources>

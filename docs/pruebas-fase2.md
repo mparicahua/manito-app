@@ -26,7 +26,23 @@ instalas desde un archivo, Android puede bloquear la accesibilidad hasta que per
 3. Pon la mano abierta frente a la cámara frontal: la pantalla dice "Mano detectada".
 4. Sal de la app (botón Inicio): la notificación y el indicador verde deben seguir. Esa es la prueba de T2.3.
 
-## 4. Scroll en Chrome (T2.6, primer demo)
+## 4. Probar gestos (empieza por aquí)
+
+En Inicio toca **Probar gestos**. Esta pantalla te dice en vivo:
+
+- **¿Te veo?** Sí o No.
+- **Postura:** mano abierta, puño, etc.
+- **Gestos:** armados, desarmados o en pausa.
+- **¿Entendí tu gesto?** "Sí: scroll hacia arriba", o "No" con el motivo: muy inclinado (con el ángulo), corto
+  (con la distancia), lento, o reconocido pero desarmado o en pausa.
+- Los puntos de tu mano tal como los ve el motor. Si la mano sale de lado (dedos hacia un costado cuando los
+  tienes hacia arriba), la imagen está girada: avísame con una captura.
+- Un registro con lo último que pasó.
+
+Mientras estás en esta pantalla la página no se mueve: solo se prueba. Lo mismo queda en Logcat con la etiqueta
+`Manito`.
+
+## 5. Scroll en Chrome (T2.6, primer demo)
 
 1. Abre una página larga en Chrome.
 2. **Arma los gestos:** mano abierta, quieta y de frente, durante 1 segundo. Desde ahí tienes 10 s para hacer un gesto, y cada gesto reinicia los 10 s.
@@ -34,9 +50,12 @@ instalas desde un archivo, Android puede bloquear la accesibilidad hasta que per
 4. Vuelve la mano a su sitio antes del siguiente scroll; la vuelta no cuenta como scroll contrario.
 5. **Pausa:** cierra el puño 1 s. Otro puño de 1 s reanuda.
 
-Si no hay scroll: revisa que la accesibilidad esté activa y que la app diga "Gestos armados".
+La notificación de Manito dice si los gestos están armados, desarmados o en pausa; bájala para verlo sin salir de
+Chrome. Si pasan 10 s sin gestos se desarman y hay que volver a mostrar la mano abierta quieta.
 
-## 5. Mano derecha e izquierda (T2.5)
+Si no hay scroll: prueba primero en **Probar gestos** para ver si Manito entiende el movimiento.
+
+## 6. Mano derecha e izquierda (T2.5)
 
 Con el celular conectado, abre **Logcat** en Android Studio y filtra por la etiqueta `Manito`. Cada segundo aparece una
 línea como:
@@ -48,7 +67,7 @@ fps=14.8 latencia=42ms rotación=270 mano=RIGHT (0.97)
 Pon la mano **derecha**: debe decir `mano=RIGHT`. Pon la **izquierda**: `mano=LEFT`. Si salen al revés, avísame y se
 cambia `swapHandedness` en `HandFrameFactory`.
 
-## 6. Grabar gestos para las pruebas (T2.7)
+## 7. Grabar gestos para las pruebas (T2.7)
 
 En la compilación de depuración aparece la tarjeta **Grabar gestos**.
 
@@ -69,7 +88,7 @@ En la compilación de depuración aparece la tarjeta **Grabar gestos**.
 5. Cópialos a `gesture-engine/src/test/resources/fixtures/` y súbelos al repo (o pásamelos y los integro). La
    prueba `FixturesTest` los recorre solos según su nombre.
 
-## 7. Medir (T2.8)
+## 8. Medir (T2.8)
 
 - **fps y latencia:** de las líneas de Logcat de arriba.
 - **Batería:** anota el porcentaje, deja la visión encendida 10 minutos con la mano a la vista de vez en cuando y
@@ -78,7 +97,7 @@ En la compilación de depuración aparece la tarjeta **Grabar gestos**.
 
 Pásame los números y los escribo en RNF-2 y RNF-3.
 
-## 8. HyperOS (T2.9)
+## 9. HyperOS (T2.9)
 
 Si la visión se corta sola con la pantalla encendida:
 

@@ -2,6 +2,7 @@ package dev.manito
 
 import android.app.Application
 import android.os.SystemClock
+import android.util.Log
 import dev.manito.core.ManitoController
 import dev.manito.gestures.EngineConfig
 import dev.manito.vision.LandmarkRecorder
@@ -36,6 +37,7 @@ class AppContainer(
             engineConfig = EngineConfig(),
             autoOffMinutes = 2,
             naturalScroll = true,
+            logger = { Log.i("Manito", it) },
         )
 
     val recorder = LandmarkRecorder(app, controller, scope)

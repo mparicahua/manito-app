@@ -14,6 +14,8 @@ import dev.manito.core.SwipePlanner
  */
 class GestureDispatcher(
     private val service: AccessibilityService,
+    /** Cuenta si Android hizo el deslizamiento (para el registro de la pantalla de práctica). */
+    private val onResult: (Boolean) -> Unit,
 ) : GestureActions {
     private val main = Handler(Looper.getMainLooper())
     private var busy = false
@@ -42,14 +44,17 @@ class GestureDispatcher(
                     object : AccessibilityService.GestureResultCallback() {
                         override fun onCompleted(gestureDescription: GestureDescription?) {
                             busy = false
+                            onResult(true)
                         }
 
                         override fun onCancelled(gestureDescription: GestureDescription?) {
                             busy = false
+                            onResult(false)
                         }
                     },
                     main,
                 )
+            if (!busy) onResult(false)
         }
     }
 }
