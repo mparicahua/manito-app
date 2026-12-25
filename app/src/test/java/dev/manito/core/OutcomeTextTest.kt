@@ -90,4 +90,19 @@ class OutcomeTextTest {
         assertThat(OutcomeText.dispatched(true)).contains("enviado")
         assertThat(OutcomeText.dispatched(false)).contains("no hizo")
     }
+
+    @Test
+    fun `el clic dice sí y donde apunta el cursor`() {
+        assertThat(OutcomeText.describe(GestureOutcome.Accepted(GestureEvent.CursorClick(0.4f, 0.5f), 0))).startsWith("Sí: clic")
+    }
+
+    @Test
+    fun `un clic bloqueado nombra el clic`() {
+        val text =
+            OutcomeText.describe(
+                GestureOutcome.Blocked(GestureEvent.CursorClick(0.4f, 0.5f), GestureOutcome.BlockReason.DISARMED, 0),
+            )
+
+        assertThat(text).contains("clic").contains("desarmados")
+    }
 }

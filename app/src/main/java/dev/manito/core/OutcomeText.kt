@@ -51,6 +51,7 @@ object OutcomeText {
             GestureEvent.Disarmed -> "Gestos desarmados: pasó el tiempo sin gestos."
             GestureEvent.TogglePause -> "Reconocí el puño: pausa o reanudación."
             GestureEvent.OkSign -> "Sí: gesto OK, pido una captura de pantalla."
+            else -> ""
         }
 
     private fun rejected(rejection: ScrollRejection): String =
@@ -70,5 +71,6 @@ object OutcomeText {
             GestureEvent.TogglePause -> "el puño"
             GestureEvent.OkSign -> "el gesto OK"
             GestureEvent.Armed, GestureEvent.Disarmed -> "un gesto"
+            else -> "un gesto"
         }
 }

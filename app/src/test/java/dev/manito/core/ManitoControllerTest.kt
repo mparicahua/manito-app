@@ -22,6 +22,9 @@ class ManitoControllerTest {
     private val scrolls = mutableListOf<Pair<Boolean, Float>>()
     private val scrollAreas = mutableListOf<ScreenArea?>()
     private val steadyFlags = mutableListOf<Boolean>()
+    private val cursor = mutableListOf<Triple<Float, Float, Boolean>>()
+    private var cursorHidden = 0
+    private val taps = mutableListOf<Triple<Float, Float, ScreenArea?>>()
     private var screenshots = 0
     private val actions =
         object : GestureActions {
@@ -38,6 +41,26 @@ class ManitoControllerTest {
 
             override fun screenshot() {
                 screenshots++
+            }
+
+            override fun showCursor(
+                x: Float,
+                y: Float,
+                pressed: Boolean,
+            ) {
+                cursor += Triple(x, y, pressed)
+            }
+
+            override fun hideCursor() {
+                cursorHidden++
+            }
+
+            override fun tap(
+                x: Float,
+                y: Float,
+                area: ScreenArea?,
+            ) {
+                taps += Triple(x, y, area)
             }
         }
 
@@ -112,6 +135,126 @@ class ManitoControllerTest {
             controller.onHandFrame(HandFrame(testScheduler.currentTime, listOf(Hand(landmarks, Handedness.RIGHT, 0.95f, gesture))))
         }
     }
+
+    /** La pose "te quiero" con la mano centrada en ([x], 0,5); con [pressed] el pulgar va pegado (gatillo). */
+    private fun TestScope.feedCursor(
+        controller: ManitoController,
+        ms: Long,
+        x: Float = 0.5f,
+        pressed: Boolean = false,
+    ) {
+        val steps = (ms / 66).toInt()
+        val offsets = if (pressed) ILY_PRESSED else ILY
+        val gesture = if (pressed) null else CannedGesture(CannedGestureType.I_LOVE_YOU, 0.9f)
+        repeat(steps) {
+            advanceTimeBy(66)
+            val landmarks = offsets.map { (dx, dy) -> Landmark(x + dx * 0.2f, 0.5f + (dy + 0.75f) * 0.2f) }
+            controller.onHandFrame(HandFrame(testScheduler.currentTime, listOf(Hand(landmarks, Handedness.RIGHT, 0.95f, gesture))))
+        }
+    }
+
+    @Test
+    fun `la pose te quiero muestra el cursor estirando la zona activa a toda la pantalla`() =
+        runTest {
+            val c = poseController()
+            c.registerActions(actions)
+            c.turnOn()
+
+            feedCursor(c, 800, x = 0.5f)
+
+            // La punta del índice queda en x = 0,5 - 0,4 · 0,2 = 0,42 de la imagen: (0,42 - 0,15) / 0,7 ≈ 0,386 de la pantalla.
+            assertThat(cursor).isNotEmpty()
+            assertThat(cursor.last().first).isCloseTo(0.386f, org.assertj.core.api.Assertions.within(0.01f))
+            assertThat(cursor.last().third).isFalse()
+        }
+
+    @Test
+    fun `el gatillo hace un toque donde estaba el cursor y lo cuenta en el registro`() =
+        runTest {
+            val c = poseController()
+            c.registerActions(actions)
+            c.turnOn()
+
+            feedCursor(c, 800)
+            feedCursor(c, 264, pressed = true)
+            feedCursor(c, 264)
+
+            assertThat(taps).hasSize(1)
+            assertThat(taps.single().first).isCloseTo(cursor.first { it.third }.first, org.assertj.core.api.Assertions.within(0.001f))
+            assertThat(taps.single().third).isNull()
+            assertThat(c.log.value.map { it.text }).anyMatch { it.startsWith("Sí: clic") }
+        }
+
+    @Test
+    fun `al dejar la pose el cursor se esconde`() =
+        runTest {
+            val c = poseController()
+            c.registerActions(actions)
+            c.turnOn()
+
+            feedCursor(c, 800)
+            feed(c, 800, y = 0.5f, fist = true)
+
+            assertThat(cursorHidden).isGreaterThanOrEqualTo(1)
+        }
+
+    @Test
+    fun `al apagar la visión el cursor se esconde`() =
+        runTest {
+            val c = poseController()
+            c.registerActions(actions)
+            c.turnOn()
+
+            feedCursor(c, 800)
+            c.stopVision()
+
+            assertThat(cursorHidden).isGreaterThanOrEqualTo(1)
+        }
+
+    @Test
+    fun `en práctica el toque solo vale sobre el botón de prueba`() =
+        runTest {
+            val c = poseController()
+            c.registerActions(actions)
+            c.turnOn()
+            val button = ScreenArea(100f, 200f, 400f, 300f)
+            c.setPracticeMode(true)
+            c.setPracticeTapArea(button)
+
+            feedCursor(c, 800)
+            feedCursor(c, 264, pressed = true)
+            feedCursor(c, 264)
+
+            assertThat(taps.single().third).isEqualTo(button)
+        }
+
+    @Test
+    fun `en práctica sin botón de prueba a la vista no se toca nada`() =
+        runTest {
+            val c = poseController()
+            c.registerActions(actions)
+            c.turnOn()
+            c.setPracticeMode(true)
+
+            feedCursor(c, 800)
+            feedCursor(c, 264, pressed = true)
+            feedCursor(c, 264)
+
+            assertThat(taps).isEmpty()
+        }
+
+    @Test
+    fun `el resultado del toque queda en el registro`() =
+        runTest {
+            val c = poseController()
+
+            c.onTapResult(TapResult.DONE)
+            assertThat(c.log.value.first().text).startsWith("Toque enviado")
+            c.onTapResult(TapResult.OUTSIDE_TEST_BUTTON)
+            assertThat(c.log.value.first().text).contains("botón de prueba")
+            c.onTapResult(TapResult.FAILED)
+            assertThat(c.log.value.first().text).startsWith("Android no hizo el toque")
+        }
 
     private fun TestScope.poseController() = controller(engineConfig = EngineConfig(requireActivationPose = false))
 
@@ -667,6 +810,24 @@ class ManitoControllerTest {
                     10 -> 0.05f to -1.45f
                     11 -> 0.08f to -1.75f
                     12 -> 0.1f to -2f
+                    else -> point
+                }
+            }
+        val ILY =
+            listOf(
+                0f to 0f, -0.35f to -0.15f, -0.6f to -0.35f, -0.8f to -0.55f, -0.95f to -0.75f,
+                -0.3f to -0.95f, -0.35f to -1.35f, -0.38f to -1.6f, -0.4f to -1.85f,
+                0f to -1f, 0f to -1.25f, 0f to -1f, 0f to -0.85f,
+                0.25f to -0.95f, 0.26f to -1.2f, 0.26f to -0.95f, 0.25f to -0.8f,
+                0.48f to -0.85f, 0.55f to -1.15f, 0.6f to -1.35f, 0.63f to -1.55f,
+            )
+        val ILY_PRESSED =
+            ILY.mapIndexed { i, point ->
+                when (i) {
+                    1 -> -0.3f to -0.2f
+                    2 -> -0.4f to -0.45f
+                    3 -> -0.4f to -0.68f
+                    4 -> -0.36f to -0.84f
                     else -> point
                 }
             }

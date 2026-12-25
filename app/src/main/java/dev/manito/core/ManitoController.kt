@@ -126,6 +126,7 @@ class ManitoController(
                             if (next.vision == VisionState.ACTIVE && canScroll) scroll = event
                             next
                         }
+                        else -> next
                     }
             }
             mutableState.value = next
@@ -181,6 +182,10 @@ class ManitoController(
     fun setPracticeArea(area: ScreenArea?) {
         practiceArea = area
     }
+
+    fun setPracticeTapArea(area: ScreenArea?) = Unit
+
+    fun onTapResult(result: TapResult) = Unit
 
     /** El servicio de accesibilidad cuenta si Android tomó la captura. */
     fun onScreenshotResult(success: Boolean) = addLog(OutcomeText.screenshot(success))

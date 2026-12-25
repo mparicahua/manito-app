@@ -53,4 +53,30 @@ interface GestureActions {
 
     /** Toma una captura de pantalla (RF-18). */
     fun screenshot()
+
+    /** Muestra el cursor en ([x], [y]), coordenadas normalizadas de la pantalla; [pressed] = pulgar pegado (RF-7). */
+    fun showCursor(
+        x: Float,
+        y: Float,
+        pressed: Boolean,
+    ) = Unit
+
+    fun hideCursor() = Unit
+
+    /**
+     * Toca la pantalla en ([x], [y]), coordenadas normalizadas. Con [area] (el botón de prueba de la pantalla de
+     * práctica) solo toca si el punto cae dentro.
+     */
+    fun tap(
+        x: Float,
+        y: Float,
+        area: ScreenArea? = null,
+    ) = Unit
+}
+
+/** Cómo terminó un toque del cursor. */
+enum class TapResult {
+    DONE,
+    FAILED,
+    OUTSIDE_TEST_BUTTON,
 }

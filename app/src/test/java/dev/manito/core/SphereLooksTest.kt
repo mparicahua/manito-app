@@ -140,4 +140,11 @@ class SphereLooksTest {
 
         assertThat(look(ManitoState(), recent)).isEqualTo(SphereLook.Off)
     }
+
+    @Test
+    fun `un clic muestra el icono del toque`() {
+        val click = EngineDiagnostics(lastOutcome = GestureOutcome.Accepted(GestureEvent.CursorClick(0.4f, 0.5f), 49_900))
+
+        assertThat(look(on.copy(armed = true), click)).isEqualTo(SphereLook.Gesture(SphereIcon.TAP, done = true))
+    }
 }
