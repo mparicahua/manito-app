@@ -34,16 +34,23 @@ data class EngineConfig(
     val smoothingAlpha: Float = 0.5f,
     /** Desplazamiento vertical que dispara un scroll (RF-4.1). */
     val scrollThreshold: Float = 0.6f,
-    /** Velocidad vertical mínima para que el movimiento cuente como scroll. */
+    /** Velocidad vertical que el movimiento tiene que alcanzar en algún momento para contar como scroll. */
     val scrollMinVelocity: Float = 1.0f,
+    /**
+     * Bajo esta velocidad la mano está "en reposo": el punto de partida del scroll la acompaña. El desplazamiento se
+     * mide desde donde la mano estaba quieta, así no se pierde el arranque lento de un movimiento real.
+     */
+    val scrollRestVelocity: Float = 0.5f,
     /** Ángulo máximo respecto de la vertical (RF-4.4). */
-    val scrollMaxAngleDegrees: Float = 30f,
+    val scrollMaxAngleDegrees: Float = 35f,
     /** Tiempo mínimo entre dos scrolls (RF-4.3). */
     val scrollCooldownMs: Long = 400,
     /** Radio de la zona neutra alrededor del punto de inicio, a la que hay que volver para otro scroll. */
     val scrollNeutralZone: Float = scrollThreshold / 2,
+    /** Si la mano se queda quieta este tiempo fuera de la zona neutra, ese lugar pasa a ser el nuevo punto de partida. */
+    val scrollRestartRestMs: Long = 1_500,
     /** Tiempo que el scroll tolera que MediaPipe pierda la postura de mano abierta a mitad del movimiento. */
-    val postureGraceMs: Long = 250,
+    val postureGraceMs: Long = 300,
     /** Movimientos más cortos que esto (en tamaños de mano) son temblor y no se informan como rechazados. */
     val movementNoiseFloor: Float = 0.25f,
     /** Mano para los gestos (RF-17.1). */

@@ -10,18 +10,24 @@ import dev.manito.gestures.features.Posture
 import kotlin.math.abs
 import kotlin.math.atan2
 import kotlin.math.hypot
+import kotlin.math.max
 import kotlin.math.tan
 
 /**
  * Reconoce el scroll vertical con la mano abierta (RF-4, design.md §5.2).
  *
- * - La mano abierta tiene que confirmarse durante [EngineConfig.confirmFrames] fotogramas.
- * - El desplazamiento se mide desde un punto de inicio que se mueve con la mano mientras va lenta: así un
- *   movimiento lento que se acumula no termina en scroll, solo un movimiento decidido.
- * - Dispara cuando el desplazamiento vertical supera [EngineConfig.scrollThreshold], la velocidad vertical
- *   supera [EngineConfig.scrollMinVelocity] y el ángulo está dentro de [EngineConfig.scrollMaxAngleDegrees].
- * - Después espera el enfriamiento **y** que la mano vuelva a la zona neutra alrededor del punto de inicio,
- *   para que la mano que regresa no haga un scroll contrario.
+ * - La mano abierta tiene que confirmarse durante [EngineConfig.confirmFrames] fotogramas. Ya confirmada, una
+ *   postura que MediaPipe no sabe decir (desconocida) no corta el movimiento, y otra postura se tolera
+ *   [EngineConfig.postureGraceMs].
+ * - El desplazamiento se mide desde el punto de partida, que acompaña a la mano mientras está en reposo (velocidad
+ *   bajo [EngineConfig.scrollRestVelocity]). Así se cuenta el movimiento entero, también su arranque lento, y un
+ *   movimiento lento que se acumula no termina en scroll.
+ * - Dispara cuando el desplazamiento vertical supera [EngineConfig.scrollThreshold], la velocidad vertical llegó
+ *   alguna vez a [EngineConfig.scrollMinVelocity] en ese movimiento y el ángulo está dentro de
+ *   [EngineConfig.scrollMaxAngleDegrees].
+ * - Después espera el enfriamiento **y** que la mano descanse en la zona neutra alrededor del punto de partida,
+ *   para que la mano que regresa (aunque se pase) no haga un scroll contrario. Si descansa
+ *   [EngineConfig.scrollRestartRestMs] en otro lugar, ese lugar es el nuevo punto de partida.
  */
 class ScrollRecognizer(
     var config: EngineConfig = EngineConfig(),
@@ -47,6 +53,8 @@ class ScrollRecognizer(
     private var anchor = Point(0f, 0f)
     private var emittedAtMs = 0L
     private var postureLostSinceMs: Long? = null
+    private var peakVy = 0f
+    private var restingSinceMs: Long? = null
 
     // Movimiento en curso, para explicar por qué no contó (pantalla de práctica y registro).
     private var lastCenter: Point? = null
@@ -68,9 +76,10 @@ class ScrollRecognizer(
             reset()
             return null
         }
-        if (features.posture != Posture.OPEN_PALM) {
+        val following = state == State.TRACKING || state == State.COOLDOWN
+        val stillOpen = features.posture == Posture.OPEN_PALM || (following && features.posture == Posture.UNKNOWN)
+        if (!stillOpen) {
             val since = postureLostSinceMs ?: timestampMs.also { postureLostSinceMs = it }
-            val following = state == State.TRACKING || state == State.COOLDOWN
             if (!following || timestampMs - since > config.postureGraceMs) reset()
             return null
         }
@@ -113,6 +122,8 @@ class ScrollRecognizer(
         anchor = features.palmCenter
         lastCenter = features.palmCenter
         motionStart = null
+        peakVy = 0f
+        restingSinceMs = null
     }
 
     private fun track(
@@ -170,24 +181,27 @@ class ScrollRecognizer(
         timestampMs: Long,
     ): GestureEvent.Scroll? {
         val vy = features.velocity.vy
-        if (abs(vy) < config.scrollMinVelocity) {
-            // Mano quieta o lenta: el punto de inicio la acompaña.
+        if (isResting(features)) {
+            // Mano en reposo: el punto de partida la acompaña.
             anchor = features.palmCenter
+            peakVy = 0f
             return null
         }
+        peakVy = max(peakVy, abs(vy))
         val dx = (features.palmCenter.x - anchor.x) / features.handSize
         val dy = (features.palmCenter.y - anchor.y) / features.handSize
         val farEnough = abs(dy) >= config.scrollThreshold
         val maxSlope = tan(Math.toRadians(config.scrollMaxAngleDegrees.toDouble())).toFloat()
         val vertical = abs(dx) <= abs(dy) * maxSlope
-        val sameDirection = (dy < 0) == (vy < 0)
-        if (!farEnough || !vertical || !sameDirection) return null
+        val fastEnough = peakVy >= config.scrollMinVelocity
+        if (!farEnough || !vertical || !fastEnough) return null
 
         state = State.COOLDOWN
         emittedAtMs = timestampMs
+        restingSinceMs = null
         return GestureEvent.Scroll(
             direction = if (dy < 0) Direction.UP else Direction.DOWN,
-            magnitude = abs(vy),
+            magnitude = peakVy,
         )
     }
 
@@ -195,12 +209,20 @@ class ScrollRecognizer(
         features: HandFeatures,
         timestampMs: Long,
     ) {
-        val cooled = timestampMs - emittedAtMs >= config.scrollCooldownMs
+        if (!isResting(features)) {
+            restingSinceMs = null
+            return
+        }
+        val restingSince = restingSinceMs ?: timestampMs.also { restingSinceMs = it }
+        if (timestampMs - emittedAtMs < config.scrollCooldownMs) return
         val center = features.palmCenter
         val distance = hypot(center.x - anchor.x, center.y - anchor.y) / features.handSize
-        if (cooled && distance <= config.scrollNeutralZone) {
+        if (distance <= config.scrollNeutralZone || timestampMs - restingSince >= config.scrollRestartRestMs) {
             // La postura sigue confirmada: se vuelve a seguir desde aquí sin esperar otros fotogramas.
             startTracking(features)
         }
     }
+
+    private fun isResting(features: HandFeatures): Boolean =
+        hypot(features.velocity.vx, features.velocity.vy) < config.scrollRestVelocity
 }
