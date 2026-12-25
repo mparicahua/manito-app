@@ -6,7 +6,7 @@ Controla tu Android con gestos de la mano, usando la cámara. Hecho en Kotlin co
 
 Manito sirve para cuando no puedes o no quieres tocar la pantalla: manos sucias o mojadas mientras cocinas, o el celular lejos en un soporte. Enciendes la visión desde una esfera flotante o desde el menú rápido de Android, armas los gestos con la mano abierta, y luego desplazas, tocas, vuelves atrás o subes el volumen con la mano.
 
-**Estado:** fase 1 en marcha. Hay proyecto base, CI y el motor de gestos ya reconoce el scroll arriba/abajo en pruebas (sin cámara todavía).
+**Estado:** fase 1 terminada. El motor de gestos reconoce el scroll, la pausa con el puño y la pose de activación, probado en la JVM con fotogramas sintéticos. La cámara llega en la fase 2.
 
 ## Ideas clave
 
@@ -21,6 +21,98 @@ Manito sirve para cuando no puedes o no quieres tocar la pantalla: manos sucias 
 | [specs/requirements.md](specs/requirements.md) | Visión, casos de uso, requisitos funcionales con criterios de aceptación, requisitos no funcionales y lo que queda fuera |
 | [specs/design.md](specs/design.md) | Arquitectura en Kotlin, motor de gestos, permisos, pruebas (TDD), CI y preparación para Google Play |
 | [specs/tasks.md](specs/tasks.md) | Plan por fases con tareas pequeñas y verificables, empezando por el gesto de scroll |
+
+## Cómo funciona
+
+### Arquitectura
+
+Todo corre en el teléfono, en un solo proceso. La cámara solo mira cuando el usuario enciende la visión.
+
+```mermaid
+flowchart LR
+    subgraph Encender["Encender / apagar"]
+        S[Esfera flotante]
+        Q[Botón del menú rápido]
+        A[App: Inicio, Gestos, Ajustes]
+    end
+
+    subgraph Vision["Visión (servicio en primer plano)"]
+        CAM[Cámara frontal<br/>CameraX]
+        MP[MediaPipe<br/>21 puntos de la mano]
+    end
+
+    subgraph Motor[":gesture-engine (Kotlin puro)"]
+        GE[GestureEngine]
+    end
+
+    subgraph Acciones
+        ACC[Servicio de accesibilidad<br/>scroll, toque, volver]
+        VOL[Volumen]
+    end
+
+    CTRL[(ManitoController<br/>estado de la app)]
+
+    S --> CTRL
+    Q --> CTRL
+    A --> CTRL
+    CTRL --> CAM --> MP -- "HandFrame" --> GE -- "GestureEvent" --> CTRL
+    CTRL --> ACC
+    CTRL --> VOL
+```
+
+### De un fotograma a un gesto
+
+Cada fotograma pasa por los mismos pasos dentro del motor. Las imágenes nunca salen de la cámara: el motor solo ve puntos.
+
+```mermaid
+flowchart TB
+    F["HandFrame<br/>puntos de la mano + tiempo"] --> SEL{"¿Hay una mano<br/>de las permitidas?"}
+    SEL -- No --> RESET[Todo vuelve a inactivo]
+    SEL -- Sí --> CAN["Mano canónica<br/>la izquierda se espeja"]
+    CAN --> FE["Características<br/>tamaño, palma, dedos, velocidad"]
+    FE --> SCR[Scroll]
+    FE --> FIST[Puño]
+    SCR --> ARB["Árbitro<br/>un gesto por fotograma"]
+    FIST --> ARB
+    ARB --> GATE{"Compuerta de activación<br/>¿armado?"}
+    GATE -- Sí --> OUT["GestureEvent<br/>Scroll, TogglePause"]
+    GATE -- No --> DROP[Se descarta]
+    FE --> GATE
+```
+
+### Pose de activación
+
+Para que ningún movimiento casual dispare una acción, los gestos se arman con la mano abierta quieta.
+
+```mermaid
+stateDiagram-v2
+    [*] --> Desarmado
+    Desarmado --> Armado: mano abierta quieta 1 s
+    Armado --> Armado: gesto (reinicia la ventana)
+    Armado --> Desarmado: 10 s sin gestos
+    Armado --> Pausa: puño 1 s
+    Pausa --> Armado: puño 1 s
+```
+
+### Scroll
+
+```mermaid
+stateDiagram-v2
+    [*] --> Inactivo
+    Inactivo --> Candidato: mano abierta
+    Candidato --> Siguiendo: 3 fotogramas seguidos
+    Siguiendo --> Enfriamiento: sube o baja 0,6 tamaños de mano,<br/>rápido y casi vertical → Scroll
+    Enfriamiento --> Siguiendo: pasaron 400 ms y la mano volvió al inicio
+    Candidato --> Inactivo: se pierde la mano abierta
+    Siguiendo --> Inactivo: se pierde la mano abierta
+```
+
+### Integración continua
+
+```mermaid
+flowchart LR
+    P[push / pull request] --> T["Pruebas y ktlint"] --> L[Lint de Android] --> K["Cobertura del motor<br/>mínimo 80 %"] --> APK[APK de depuración] --> ART[Artefactos del run]
+```
 
 ## Estructura
 

@@ -43,14 +43,14 @@ Pruebas primero:
   - mano que vuelve a su posición después del scroll → no hay scroll contrario;
   - la mano desaparece a mitad del gesto → nada y vuelve a `Inactivo`.
   — **[Claude]**
-- [ ] **T1.4** Pruebas de `FistHoldRecognizer` (RF-5): puño 1 s → `TogglePause`; puño 0,5 s → nada; puño 3 s → un solo evento. — **[Claude]**
+- [x] **T1.4** Pruebas de `FistHoldRecognizer` (RF-5): puño 1 s → `TogglePause`; puño 0,5 s → nada; puño 3 s → un solo evento. — **[Claude]**
 - [x] **T1.5** Pruebas de `HandCanonicalizer` y del filtro por mano (RF-17):
   - un fotograma de mano izquierda se espeja (`x' = 1 − x`) y uno de mano derecha queda igual;
   - cada prueba de scroll, puño y pose de activación se corre **parametrizada con las dos manos** y da el mismo resultado;
   - con el ajuste Derecha, una mano izquierda no arma ni hace scroll; con Izquierda, al revés; con Ambas, las dos funcionan;
   - si la etiqueta de lateralidad cambia a mitad de un scroll, el gesto sigue con la mano con que empezó.
   — **[Claude]**
-- [ ] **T1.6** Pruebas de la compuerta de activación (RF-16):
+- [x] **T1.6** Pruebas de la compuerta de activación (RF-16):
   - al empezar está desarmada y un scroll perfecto no emite nada;
   - mano abierta quieta 1 s → `Armed`; mano abierta que se mueve durante ese segundo → no arma;
   - mano de canto quieta → no arma;
@@ -60,11 +60,11 @@ Pruebas primero:
   - puño 1 s estando armada → pausa; puño otra vez → armada con ventana completa;
   - opción desactivada → siempre armada.
   — **[Claude]**
-- [ ] **T1.7** Pruebas del árbitro de `GestureEngine`: en pausa solo pasa `TogglePause`; prioridades; gestos desactivados no emiten nada; cambio de `EngineConfig` en caliente. — **[Claude]**
+- [x] **T1.7** Pruebas del árbitro de `GestureEngine`: en pausa solo pasa `TogglePause`; prioridades; gestos desactivados no emiten nada; cambio de `EngineConfig` en caliente. — **[Claude]**
 
 Código:
-- [ ] **T1.8** Implementar `FeatureExtractor`, `ScrollRecognizer`, `FistHoldRecognizer`, `ActivationGate`, `GestureEngine` y `EngineConfig` hasta poner todo en verde y refactorizar. *(Hechos: `FeatureExtractor`, `ScrollRecognizer`, `HandCanonicalizer`, `EngineConfig` y un `GestureEngine` que por ahora solo emite el scroll. Faltan `FistHoldRecognizer`, `ActivationGate` y el árbitro.)* — Verificación: pruebas en verde y cobertura ≥ 80 % en CI. **[Claude]** (RNF-11, RNF-13)
-- [ ] **T1.9** Lector de grabaciones JSON (formato de RF-12) y prueba parametrizada que recorre `test/resources/fixtures/`. Al inicio, con fixtures sintéticos. — **[Claude]** (RF-12)
+- [x] **T1.8** Implementar `FeatureExtractor`, `ScrollRecognizer`, `FistHoldRecognizer`, `ActivationGate`, `GestureEngine` y `EngineConfig` hasta poner todo en verde y refactorizar. — Verificación: pruebas en verde y cobertura ≥ 80 % en CI. **[Claude]** (RNF-11, RNF-13)
+- [x] **T1.9** Lector de grabaciones JSON (formato de RF-12) y prueba parametrizada que recorre `test/resources/fixtures/`. Al inicio, con fixtures sintéticos. — **[Claude]** (RF-12)
 
 ## Fase 2 — Prototipo del scroll en el celular
 

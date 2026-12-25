@@ -388,7 +388,7 @@ flowchart TB
 | Nivel | Qué | Herramientas | Quién lo corre |
 |-------|-----|--------------|----------------|
 | Unitarias del motor | Cada reconocedor y el árbitro, con secuencias de `HandFrame` | JUnit 5, aserciones de Kotest o AssertJ | Claude, el autor y CI |
-| Pruebas con grabaciones reales | Archivos JSON grabados en el celular (RF-12): `scroll_arriba_*.json` debe producir exactamente un `Scroll(UP)`; `mano_libre_*.json` no debe producir nada | JUnit 5 parametrizado | Claude, el autor y CI |
+| Pruebas con grabaciones reales | Archivos JSON grabados en el celular (RF-12), en `gesture-engine/src/test/resources/fixtures/`. Lo esperado sale del nombre: `armar_*` → un `Armed`; `scroll_arriba_*` → un `Scroll(UP)`; `scroll_abajo_*` → un `Scroll(DOWN)`; `puño_*` → un `TogglePause`; `mano_libre_*` → nada. El formato JSON está descrito en `recording/Recording.kt` | JUnit 5 parametrizado | Claude, el autor y CI |
 | Unitarias de `:app` | Lógica sin pantalla: mapeo de coordenadas, estados de la visión, controlador | JUnit + corrutinas de prueba (`kotlinx-coroutines-test`) | CI |
 | Instrumentadas | Lo que necesita Android real | AndroidX Test | El autor (opcional) |
 | Manuales | Gestos con la cámara, latencia, batería, falsos positivos | Protocolo en [tasks.md](tasks.md) | El autor en su celular |
