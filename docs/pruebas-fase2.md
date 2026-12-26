@@ -224,6 +224,9 @@ Borrar datos) o desinstala e instala de nuevo.
 6. **Pulgar abajo derecho**: con la tablet en vertical y en horizontal, el pulgar apuntando hacia abajo vuelve atrás
    (ya no hace falta ladearlo a la izquierda), y el pulgar arriba va a Inicio.
 7. En **Probar gestos**, el botón de prueba está arriba del visor, y el visor dibuja las dos manos.
+8. **Botón Esfera en el menú rápido**: edita el menú rápido (lápiz) y arrastra **Esfera** junto a **Manito**. Tócalo:
+   la esfera se oculta (dice "Oculta") y vuelve a aparecer (dice "Visible"). La visión no cambia: con la esfera oculta
+   los gestos siguen funcionando, y se apaga con el botón Manito. Sin accesibilidad, el botón abre la app.
 
 ## Qué no hay todavía
 

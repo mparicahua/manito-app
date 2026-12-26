@@ -8,11 +8,13 @@ import dev.manito.gestures.EngineConfig
 import dev.manito.overlay.SpherePrefs
 import dev.manito.settings.SettingsRepository
 import dev.manito.tile.ManitoTileService
+import dev.manito.tile.SphereTileService
 import dev.manito.ui.permissions.PermissionPrefs
 import dev.manito.vision.LandmarkRecorder
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
@@ -59,6 +61,12 @@ class AppContainer(
         // automático (RF-13.4).
         scope.launch {
             controller.state.map { it.vision }.distinctUntilChanged().collect { ManitoTileService.requestUpdate(app) }
+        }
+        // El botón "Esfera" refleja si la esfera se ve, la cambie quien la cambie, y si hay accesibilidad.
+        scope.launch {
+            combine(spherePrefs.visible, controller.state.map { it.accessibilityReady }) { visible, ready -> visible to ready }
+                .distinctUntilChanged()
+                .collect { SphereTileService.requestUpdate(app) }
         }
     }
 }

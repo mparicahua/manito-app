@@ -37,4 +37,24 @@ class TileLogicTest {
         assertThat(TileLogic.shouldOfferTile(VisionState.STARTING, alreadyOffered = false, sdk = 34)).isFalse()
         assertThat(TileLogic.shouldOfferTile(VisionState.ACTIVE, alreadyOffered = false, sdk = 32)).isFalse()
     }
+
+    @Test
+    fun `el botón Esfera se ve encendido con la esfera visible y apagado con ella oculta`() {
+        assertThat(TileLogic.sphereStatus(visible = true, accessibilityReady = true)).isEqualTo(TileStatus.ACTIVE)
+        assertThat(TileLogic.sphereStatus(visible = false, accessibilityReady = true)).isEqualTo(TileStatus.INACTIVE)
+    }
+
+    @Test
+    fun `sin accesibilidad el botón Esfera no está disponible y abre la app`() {
+        val status = TileLogic.sphereStatus(visible = true, accessibilityReady = false)
+
+        assertThat(status).isEqualTo(TileStatus.UNAVAILABLE)
+        assertThat(TileLogic.onSphereClick(status)).isEqualTo(SphereTileAction.OPEN_APP)
+    }
+
+    @Test
+    fun `tocar el botón Esfera la oculta o la muestra`() {
+        assertThat(TileLogic.onSphereClick(TileStatus.ACTIVE)).isEqualTo(SphereTileAction.HIDE)
+        assertThat(TileLogic.onSphereClick(TileStatus.INACTIVE)).isEqualTo(SphereTileAction.SHOW)
+    }
 }

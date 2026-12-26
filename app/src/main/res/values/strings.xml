@@ -186,4 +186,8 @@
   <string name="settings_always">Siempre</string>
   <string name="settings_always_note">Sin pose de activación los gestos siempre están armados: cualquier pose puede actuar.</string>
   <string name="settings_footer">Manito · Kotlin y MediaPipe\nUsa solo la cámara frontal</string>
+  <string name="tile_sphere_label">Esfera</string>
+  <string name="tile_sphere_visible">Visible</string>
+  <string name="tile_sphere_hidden">Oculta</string>
+  <string name="tile_sphere_no_accessibility">Falta accesibilidad</string>
 </resources>

@@ -57,6 +57,24 @@
         android:value="true" />
     </service>
 
+    <!-- Botón "Esfera" del menú rápido: muestra u oculta la esfera, sin tocar la visión. -->
+    <service
+      android:name=".tile.SphereTileService"
+      android:exported="true"
+      android:icon="@drawable/ic_sphere_eye"
+      android:label="@string/tile_sphere_label"
+      android:permission="android.permission.BIND_QUICK_SETTINGS_TILE">
+      <intent-filter>
+        <action android:name="android.service.quicksettings.action.QS_TILE" />
+      </intent-filter>
+      <meta-data
+        android:name="android.service.quicksettings.ACTIVE_TILE"
+        android:value="true" />
+      <meta-data
+        android:name="android.service.quicksettings.TOGGLEABLE_TILE"
+        android:value="true" />
+    </service>
+
     <!-- Servicio en primer plano que usa la cámara con la app en segundo plano (design.md §6, RF-3). -->
     <service
       android:name=".vision.VisionService"

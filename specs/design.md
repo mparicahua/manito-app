@@ -237,6 +237,8 @@ stateDiagram-v2
 
 **Rotación de la imagen (2026-12-26):** el sensor de la cámara frontal de la tablet está montado de lado; en vertical la imagen llegaba girada 90° a MediaPipe, cuyos gestos entrenados leían un pulgar a la izquierda como pulgar abajo. `HandTracker` gira cada imagen según `rotationDegrees` de CameraX antes de pasarla a MediaPipe, y el mapeo de puntos solo espeja. Además, el pulgar arriba o abajo se reconoce por los puntos si el pulgar es largo y está a menos de 40° de la vertical, y con el zoom activo el primer paso del índice arriba espera 500 ms y no actúa si se ve la otra mano.
 
+**Botón "Esfera" del menú rápido (2026-12-26):** `SphereTileService`, aparte de "Manito", muestra u oculta la esfera (el mismo ajuste que "Mostrar esfera" en Inicio). No toca la visión: con la esfera oculta los gestos siguen y la visión se apaga con "Manito". Sin accesibilidad no está disponible y abre la app. La lógica está en `TileLogic.sphereStatus` y `onSphereClick`, probadas.
+
 **Ajustes (RF-10, 2026-12-26):** `ManitoSettings` y `SettingsCodec` (Kotlin puro, probados) guardan en `SharedPreferences` la mano, cuánto duran armados (5, 10, 30 s o siempre, que apaga la pose de activación), el apagado automático (2, 5, 10 min o nunca) y los gestos desactivados. `ManitoController.applySettings` cambia el motor sin apagar la visión.
 
 ### 5.3 Valores por defecto (`EngineConfig`)
