@@ -64,6 +64,7 @@ object OutcomeText {
                 if (practice) "Sí: clic. En práctica solo toca si el cursor está sobre el botón de prueba." else "Sí: clic donde apunta el cursor."
             is GestureEvent.CursorMoved -> "Cursor en pantalla."
             GestureEvent.CursorHidden -> "Cursor escondido."
+            is GestureEvent.Zoom -> ""
             is GestureEvent.Navigate -> {
                 val what = if (event.target == NavTarget.HOME) "pulgar arriba, Inicio" else "pulgar abajo, Volver"
                 if (practice) "Sí: $what. En práctica no salgo de esta pantalla." else "Sí: $what."
@@ -90,6 +91,7 @@ object OutcomeText {
             is GestureEvent.CursorClick -> "el clic"
             is GestureEvent.Volume -> "el volumen"
             is GestureEvent.Navigate -> "el pulgar"
+            is GestureEvent.Zoom -> "el zoom"
             GestureEvent.Armed, GestureEvent.Disarmed, is GestureEvent.CursorMoved, GestureEvent.CursorHidden -> "un gesto"
         }
 }

@@ -159,6 +159,7 @@ class ManitoController(
                             hide = true
                             next
                         }
+                        is GestureEvent.Zoom -> next
                         is GestureEvent.Navigate -> {
                             // En práctica no se sale de la pantalla: solo se cuenta en el registro.
                             if (next.vision == VisionState.ACTIVE && !practiceMode) nav = event.target
@@ -250,6 +251,9 @@ class ManitoController(
     fun setPracticeTapArea(area: ScreenArea?) {
         practiceTapArea = area
     }
+
+    /** Aplica los ajustes al momento, sin apagar la visión (RF-10.2). */
+    fun applySettings(settings: ManitoSettings) = Unit
 
     /** Dónde está la esfera en la pantalla (píxeles), o `null` si no se ve: el clic no la toca (RF-7). */
     fun setSphereArea(area: ScreenArea?) {

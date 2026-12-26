@@ -15,6 +15,7 @@ enum class GestureId {
     SCREENSHOT,
     VOLUME,
     NAVIGATION,
+    ZOOM,
 }
 
 /** Cómo se hace el scroll (RF-4). */
@@ -87,6 +88,7 @@ data class EngineConfig(
             GestureId.SCREENSHOT,
             GestureId.VOLUME,
             GestureId.NAVIGATION,
+            GestureId.ZOOM,
         ),
     /** Distancia punta del pulgar ↔ base del índice (tamaños de mano) bajo la que el pulgar cuenta como pegado (gatillo). */
     val thumbPressMax: Float = 0.4f,
@@ -98,6 +100,10 @@ data class EngineConfig(
     val cursorMinCutoff: Float = 1.0f,
     /** Filtro One Euro del cursor: cuánto sube el corte con la velocidad (más alto, menos retraso al moverse rápido). */
     val cursorBeta: Float = 5.0f,
+    /** Tiempo con los dos índices arriba antes de tomar la distancia de partida del zoom (RF-8). */
+    val zoomHoldMs: Long = 300,
+    /** Cuántas veces tiene que crecer (o achicarse) la distancia entre los índices para un paso de zoom. */
+    val zoomStepRatio: Float = 1.25f,
     /** Tiempo con el pulgar arriba o abajo para navegar (RF-15). */
     val navHoldMs: Long = 500,
     /** Tiempo mínimo entre dos navegaciones (design.md §5.2). */

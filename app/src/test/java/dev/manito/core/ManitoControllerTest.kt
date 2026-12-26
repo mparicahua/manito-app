@@ -150,6 +150,58 @@ class ManitoControllerTest {
         }
     }
 
+    @Test
+    fun `aplicar ajustes cambia los gestos sin apagar la visión`() =
+        runTest {
+            val c = poseController()
+            c.registerActions(actions)
+            c.turnOn()
+
+            c.applySettings(ManitoSettings(armedSeconds = null, disabled = setOf(dev.manito.gestures.GestureId.SCROLL)))
+            feedPose(c, 1_500, victory = true)
+
+            assertThat(c.state.value.vision).isEqualTo(VisionState.ACTIVE)
+            assertThat(scrolls).isEmpty()
+        }
+
+    @Test
+    fun `con apagado automático en nunca la visión sigue sin mano`() =
+        runTest {
+            val c = controller()
+            c.applySettings(ManitoSettings(autoOffMinutes = null))
+            c.turnOn()
+
+            advanceTimeBy(10 * 60_000L)
+            runCurrent()
+
+            assertThat(c.state.value.vision).isEqualTo(VisionState.ACTIVE)
+        }
+
+    @Test
+    fun `cambiar el apagado automático con la visión encendida usa el nuevo tiempo`() =
+        runTest {
+            val c = controller()
+            c.turnOn()
+            c.applySettings(ManitoSettings(autoOffMinutes = 5))
+
+            advanceTimeBy(3 * 60_000L)
+            runCurrent()
+            assertThat(c.state.value.vision).isEqualTo(VisionState.ACTIVE)
+            advanceTimeBy(3 * 60_000L)
+            runCurrent()
+            assertThat(c.state.value.vision).isEqualTo(VisionState.OFF)
+        }
+
+    @Test
+    fun `la ventana de armado de los ajustes es la que usa la esfera`() =
+        runTest {
+            val c = poseController()
+
+            c.applySettings(ManitoSettings(armedSeconds = 30))
+
+            assertThat(c.engineConfig.activationWindowMs).isEqualTo(30_000)
+        }
+
     /** Pulgar arriba (o abajo con [down]) quieto durante [ms]; MediaPipe lo reconoce. */
     private fun TestScope.feedThumb(
         controller: ManitoController,

@@ -1,0 +1,97 @@
+package dev.manito.core
+
+import dev.manito.gestures.EngineConfig
+import dev.manito.gestures.GestureId
+import dev.manito.gestures.HandPreference
+import org.assertj.core.api.Assertions.assertThat
+import org.junit.jupiter.api.Test
+
+/** Ajustes de Manito (RF-10, T6.1): valores por defecto, qué cambian en el motor y cómo se guardan. */
+class SettingsTest {
+    @Test
+    fun `por defecto van las dos manos, armado 10 s, apagado a los 2 min y todos los gestos`() {
+        val defaults = ManitoSettings()
+
+        assertThat(defaults.hand).isEqualTo(HandPreference.BOTH)
+        assertThat(defaults.armedSeconds).isEqualTo(10)
+        assertThat(defaults.autoOffMinutes).isEqualTo(2)
+        assertThat(defaults.disabled).isEmpty()
+        assertThat(defaults.engineConfig().enabledGestures).containsExactlyInAnyOrder(*GestureId.entries.toTypedArray())
+    }
+
+    @Test
+    fun `la mano y la ventana de armado llegan al motor`() {
+        val config = ManitoSettings(hand = HandPreference.LEFT, armedSeconds = 30).engineConfig()
+
+        assertThat(config.handPreference).isEqualTo(HandPreference.LEFT)
+        assertThat(config.activationWindowMs).isEqualTo(30_000)
+        assertThat(config.requireActivationPose).isTrue()
+    }
+
+    @Test
+    fun `siempre armado apaga la pose de activación`() {
+        assertThat(ManitoSettings(armedSeconds = null).engineConfig().requireActivationPose).isFalse()
+    }
+
+    @Test
+    fun `un gesto desactivado sale del motor y los demás siguen`() {
+        val config = ManitoSettings(disabled = setOf(GestureId.VOLUME, GestureId.ZOOM)).engineConfig()
+
+        assertThat(config.enabledGestures).doesNotContain(GestureId.VOLUME, GestureId.ZOOM).contains(GestureId.SCROLL)
+    }
+
+    @Test
+    fun `los ajustes conservan el resto de la configuración base`() {
+        val base = EngineConfig(poseScrollRepeatMs = 777)
+
+        assertThat(ManitoSettings().engineConfig(base).poseScrollRepeatMs).isEqualTo(777)
+    }
+
+    @Test
+    fun `la cámara busca dos manos solo con el zoom activo`() {
+        assertThat(ManitoSettings().maxHands).isEqualTo(2)
+        assertThat(ManitoSettings(disabled = setOf(GestureId.ZOOM)).maxHands).isEqualTo(1)
+    }
+
+    @Test
+    fun `guardar y leer devuelve los mismos ajustes`() {
+        val settings =
+            ManitoSettings(
+                hand = HandPreference.RIGHT,
+                armedSeconds = null,
+                autoOffMinutes = null,
+                disabled = setOf(GestureId.PAUSE, GestureId.SCREENSHOT),
+            )
+
+        assertThat(SettingsCodec.decode(SettingsCodec.encode(settings))).isEqualTo(settings)
+    }
+
+    @Test
+    fun `sin nada guardado se leen los valores por defecto`() {
+        assertThat(SettingsCodec.decode(emptyMap())).isEqualTo(ManitoSettings())
+    }
+
+    @Test
+    fun `valores viejos o rotos se corrigen sin perder los demás`() {
+        val read =
+            SettingsCodec.decode(
+                mapOf(
+                    SettingsCodec.HAND to "MEDIO",
+                    SettingsCodec.ARMED to "3",
+                    SettingsCodec.AUTO_OFF to "x",
+                    SettingsCodec.DISABLED to "VOLUME,GESTO_QUE_YA_NO_EXISTE",
+                ),
+            )
+
+        assertThat(read.hand).isEqualTo(HandPreference.BOTH)
+        assertThat(read.armedSeconds).isEqualTo(5)
+        assertThat(read.autoOffMinutes).isEqualTo(2)
+        assertThat(read.disabled).containsExactly(GestureId.VOLUME)
+    }
+
+    @Test
+    fun `las opciones de la pantalla incluyen el valor por defecto`() {
+        assertThat(ManitoSettings.ARMED_OPTIONS).containsAll(listOf(10, null))
+        assertThat(ManitoSettings.AUTO_OFF_OPTIONS).containsAll(listOf(2, null))
+    }
+}
