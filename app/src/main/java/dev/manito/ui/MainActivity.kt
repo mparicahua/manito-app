@@ -34,8 +34,10 @@ import dev.manito.core.PermissionFlow
 import dev.manito.core.PermissionStatus
 import dev.manito.core.PermissionStep
 import dev.manito.core.RestrictedSettings
+import dev.manito.core.GestureCatalog
 import dev.manito.core.TileLogic
 import dev.manito.tile.ManitoTileService
+import dev.manito.ui.gestures.GesturesScreen
 import dev.manito.ui.home.HomeScreen
 import dev.manito.ui.home.PermissionsSummary
 import dev.manito.ui.home.RecorderUi
@@ -43,6 +45,7 @@ import dev.manito.ui.permissions.PermissionsActions
 import dev.manito.ui.permissions.PermissionsScreen
 import dev.manito.ui.permissions.PermissionsUi
 import dev.manito.ui.practice.PracticeScreen
+import dev.manito.ui.settings.SettingsScreen
 import dev.manito.ui.theme.ManitoTheme
 import dev.manito.vision.VisionService
 import kotlinx.coroutines.launch
@@ -56,6 +59,9 @@ class MainActivity : ComponentActivity() {
      * primer plano: al salir con el botón Inicio hacia otra app, el scroll tiene que volver a funcionar.
      */
     private val practicing = mutableStateOf(false)
+
+    /** Pantallas Gestos y Ajustes (Fase 6), abiertas desde Inicio. */
+    private val page = mutableStateOf(Page.HOME)
 
     // Recorrido de permisos (Fase 4). Los permisos se vuelven a leer al volver de Ajustes (RF-1.3).
     private val permissionsOpen = mutableStateOf(false)
@@ -137,6 +143,28 @@ class MainActivity : ComponentActivity() {
                         onBack = { showPractice(false) },
                         onTextArea = container.controller::setPracticeArea,
                         onTapArea = container.controller::setPracticeTapArea,
+                        modifier = Modifier.safeDrawingPadding(),
+                    )
+                } else if (page.value == Page.GESTURES) {
+                    val settings by container.settings.settings.collectAsState()
+                    BackHandler { page.value = Page.HOME }
+                    GesturesScreen(
+                        settings = settings,
+                        onToggle = { id -> container.settings.update { GestureCatalog.toggle(it, id) } },
+                        onPractice = { showPractice(true) },
+                        onGestures = { page.value = Page.GESTURES },
+                        onSettings = { page.value = Page.SETTINGS },
+                        onSettings = { page.value = Page.SETTINGS },
+                        onBack = { page.value = Page.HOME },
+                        modifier = Modifier.safeDrawingPadding(),
+                    )
+                } else if (page.value == Page.SETTINGS) {
+                    val settings by container.settings.settings.collectAsState()
+                    BackHandler { page.value = Page.HOME }
+                    SettingsScreen(
+                        settings = settings,
+                        onChange = container.settings::update,
+                        onBack = { page.value = Page.HOME },
                         modifier = Modifier.safeDrawingPadding(),
                     )
                 } else {
@@ -310,6 +338,12 @@ class MainActivity : ComponentActivity() {
 
     private fun hasCamera() =
         ContextCompat.checkSelfPermission(this, Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED
+
+    private enum class Page {
+        HOME,
+        GESTURES,
+        SETTINGS,
+    }
 
     companion object {
         /** Abre directo la pantalla Probar gestos (desde el menú de la esfera). */

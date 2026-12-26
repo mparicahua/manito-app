@@ -29,6 +29,8 @@ class HandTracker(
     context: Context,
     private val onFrame: (HandFrame) -> Unit,
     private val onError: (String) -> Unit,
+    /** Manos que busca MediaPipe: dos solo con el zoom activo, que gasta algo más (RF-8). */
+    private val maxHands: Int = 1,
 ) {
     @Volatile private var rotationDegrees = 0
 
@@ -90,7 +92,7 @@ class HandTracker(
                     .setDelegate(delegate)
                     .build(),
             ).setRunningMode(RunningMode.LIVE_STREAM)
-            .setNumHands(1)
+            .setNumHands(maxHands)
             .setMinHandDetectionConfidence(MIN_CONFIDENCE)
             .setMinHandPresenceConfidence(MIN_CONFIDENCE)
             .setMinTrackingConfidence(MIN_CONFIDENCE)

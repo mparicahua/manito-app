@@ -29,6 +29,7 @@ class ManitoControllerTest {
     private val avoided = mutableListOf<ScreenArea?>()
     private val volumeSteps = mutableListOf<Boolean>()
     private val navigations = mutableListOf<NavTarget>()
+    private val zoomSteps = mutableListOf<Boolean>()
     private var screenshots = 0
     private val actions =
         object : GestureActions {
@@ -67,6 +68,10 @@ class ManitoControllerTest {
             ) {
                 taps += Triple(x, y, area)
                 avoided += avoid
+            }
+
+            override fun zoom(zoomIn: Boolean) {
+                zoomSteps += zoomIn
             }
 
             override fun navigate(target: NavTarget) {
@@ -149,6 +154,58 @@ class ManitoControllerTest {
             controller.onHandFrame(HandFrame(testScheduler.currentTime, listOf(Hand(landmarks, Handedness.RIGHT, 0.95f, gesture))))
         }
     }
+
+    /** Los dos índices arriba: la mano derecha en [rightX] y la izquierda en 1 − [rightX], moviéndose hasta [toRightX]. */
+    private fun TestScope.feedZoom(
+        controller: ManitoController,
+        ms: Long,
+        rightX: Float,
+        toRightX: Float = rightX,
+    ) {
+        val steps = (ms / 66).toInt()
+        val gesture = CannedGesture(CannedGestureType.POINTING_UP, 0.9f)
+        for (i in 1..steps) {
+            advanceTimeBy(66)
+            val x = rightX + (toRightX - rightX) * i / steps
+            val right = POINTING.map { (dx, dy) -> Landmark(x + dx * 0.2f, 0.5f + (dy + 0.75f) * 0.2f) }
+            val left = POINTING.map { (dx, dy) -> Landmark(1 - x - dx * 0.2f, 0.5f + (dy + 0.75f) * 0.2f) }
+            controller.onHandFrame(
+                HandFrame(
+                    testScheduler.currentTime,
+                    listOf(Hand(right, Handedness.RIGHT, 0.95f, gesture), Hand(left, Handedness.LEFT, 0.95f, gesture)),
+                ),
+            )
+        }
+    }
+
+    @Test
+    fun `separar los dos índices acerca con zoom`() =
+        runTest {
+            val c = poseController()
+            c.registerActions(actions)
+            c.turnOn()
+
+            feedZoom(c, 500, rightX = 0.7f)
+            feedZoom(c, 600, rightX = 0.7f, toRightX = 0.9f)
+
+            assertThat(zoomSteps).isNotEmpty().allMatch { it }
+            assertThat(scrolls).isEmpty()
+        }
+
+    @Test
+    fun `en práctica el zoom solo se cuenta`() =
+        runTest {
+            val c = poseController()
+            c.registerActions(actions)
+            c.turnOn()
+            c.setPracticeMode(true)
+
+            feedZoom(c, 500, rightX = 0.7f)
+            feedZoom(c, 600, rightX = 0.7f, toRightX = 0.9f)
+
+            assertThat(zoomSteps).isEmpty()
+            assertThat(c.log.value.map { it.text }).anyMatch { it.contains("acerco") }
+        }
 
     @Test
     fun `aplicar ajustes cambia los gestos sin apagar la visión`() =

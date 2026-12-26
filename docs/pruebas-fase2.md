@@ -205,6 +205,21 @@ Borrar datos) o desinstala e instala de nuevo.
    abajo (Volver)" y el registro lo cuenta, sin salir de la pantalla.
 5. La esfera muestra el altavoz al subir o bajar el volumen (antes salía en blanco).
 
+## 16. Pantallas Gestos y Ajustes, y zoom con dos manos (Fase 6)
+
+1. En Inicio toca **Gestos**: aparece cada gesto con su pose, lo que hace y un interruptor, y arriba "N de 7 activos".
+   Los filtros (Navegar, Sistema, Tocar, Multimedia, Visión) dejan solo esa categoría.
+2. Apaga el interruptor del **Volumen** y prueba los tres dedos: ya no cambia el volumen. Vuelve a encenderlo.
+3. Toca **Ajustes** (desde Inicio o desde la tarjeta "Pose de activación"):
+   - **Mano para los gestos → Derecha**: con la izquierda no pasa nada; con la derecha sí. Vuelve a **Ambas**.
+   - **Los gestos funcionan por → 30 s**: la esfera cuenta 30 s al armar. Con **Siempre**, no hace falta armar.
+   - **Apagar la visión sola después de**: elige 5 min o Nunca.
+   Los cambios se aplican sin apagar la visión, y siguen ahí al cerrar y abrir Manito.
+4. **Zoom**: abre Google Maps o una foto en la galería. Arma los gestos, levanta los **dos índices** (una mano a cada
+   lado) y quédate quieto un momento. Sepáralos: acerca, y la esfera muestra una lupa con más. Júntalos: aleja.
+   Con un solo índice sigue el scroll hacia arriba. El zoom se activa al encender la visión, así que apágala y vuelve
+   a encenderla después de instalar.
+
 ## Qué no hay todavía
 
 - La visión se apaga sola tras 2 minutos sin ver la mano, o al apagar la pantalla.

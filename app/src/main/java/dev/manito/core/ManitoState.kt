@@ -83,6 +83,9 @@ interface GestureActions {
         avoid: ScreenArea? = null,
     ) = Unit
 
+    /** Un paso de zoom en el centro de la pantalla: dos dedos que se separan ([zoomIn]) o se juntan (RF-8). */
+    fun zoom(zoomIn: Boolean) = Unit
+
     /** Va a Inicio o vuelve atrás (RF-15). */
     fun navigate(target: NavTarget) = Unit
 

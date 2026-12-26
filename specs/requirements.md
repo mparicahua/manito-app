@@ -122,11 +122,15 @@ El scroll por movimiento de la mano abierta queda como opción (`ScrollMode.SWIP
 5. Como los demás gestos, solo actúa armado y no en pausa; mover el cursor reinicia la ventana de activación.
 6. Si el cursor está sobre la esfera (o a menos de 12 dp de ella), el sistema no debe ejecutar el toque, y el registro lo explica. El menú de la esfera se abre con el dedo.
 
-### RF-8 Zoom — Después
+### RF-8 Zoom — v1 (Fase 6)
 
 *Como usuario, quiero acercar o alejar con las dos manos.*
 
-1. Cuando el usuario muestre las **dos manos abiertas** y las separe o las junte, el sistema debe ejecutar un gesto de pellizco (zoom) proporcional sobre la app en primer plano.
+> Decidido el 2026-12-25 con Mharco: con los **dos índices arriba**, no con las manos abiertas, que son la pose de activación.
+
+1. Con los gestos armados y los dos índices arriba 300 ms, cuando el usuario los separe, el sistema debe hacer un pellizco para acercar en el centro de la pantalla; cuando los junte, uno para alejar. Un paso cada vez que la distancia entre las puntas crece o se achica 1,25 veces.
+2. Mientras se hace el zoom, el índice de una mano no debe hacer scroll.
+3. El zoom usa las dos manos aunque el ajuste "Mano para los gestos" diga una sola. Solo con el zoom activado la cámara busca dos manos.
 
 ### RF-9 Pantalla de gestos — v1
 
@@ -136,7 +140,7 @@ El scroll por movimiento de la mano abierta queda como opción (`ScrollMode.SWIP
 
 ### RF-10 Ajustes — v1
 
-1. El sistema debe permitir configurar: sensibilidad (baja, media, alta), mano para los gestos (RF-17), dirección del scroll, apagado automático (1, 2, 5 minutos o nunca), tamaño de la esfera y vibración al reconocer un gesto.
+1. El sistema debe permitir configurar: sensibilidad (baja, media, alta), mano para los gestos (RF-17), dirección del scroll, apagado automático (1, 2, 5 minutos o nunca), tamaño de la esfera y vibración al reconocer un gesto. (Fase 6, 2026-12-26: hechos la mano, el apagado automático en 2, 5, 10 min o nunca, y cuánto duran armados en 5, 10, 30 s o siempre. La sensibilidad, la dirección del scroll, el tamaño de la esfera y la vibración quedan para después.)
 2. Cuando el usuario cambie un ajuste, el sistema debe aplicarlo sin reiniciar la visión.
 3. El sistema debe guardar los ajustes entre reinicios.
 

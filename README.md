@@ -6,7 +6,7 @@ Controla tu Android con gestos de la mano, usando la cámara. Hecho en Kotlin co
 
 Manito sirve para cuando no puedes o no quieres tocar la pantalla: manos sucias o mojadas mientras cocinas, o el celular lejos en un soporte. Enciendes la visión desde una esfera flotante o desde el menú rápido de Android, armas los gestos con la mano abierta, y luego desplazas, tocas, vuelves atrás o subes el volumen con la mano.
 
-**Estado:** fase 5 en prueba: volumen con tres dedos (índice, medio y anular) subiendo o bajando la mano, pulgar arriba para ir a Inicio y pulgar abajo para Volver, y el clic del cursor ya no toca la esfera. Fase 4 en main: recorrido de permisos con explicación y consentimiento de accesibilidad, como pide Google Play. Antes, fase 3: El scroll y la captura con el gesto OK ya funcionan en otras apps (probado en una Galaxy Tab S10 FE). El scroll ahora es con poses quietas (índice arriba sube, paz baja) y hay cursor con clic de gatillo (pose "te quiero"). Hay una esfera flotante que muestra si Manito te mira, si los gestos están armados y qué gesto reconoció, y un botón "Manito" en el menú rápido de Android. Guía de prueba: [docs/pruebas-fase2.md](docs/pruebas-fase2.md).
+**Estado:** fase 6 en prueba: pantallas Gestos (catálogo con interruptores) y Ajustes (mano, tiempo armado, apagado automático), y zoom con los dos índices. Fase 5 en main: volumen con tres dedos (índice, medio y anular) subiendo o bajando la mano, pulgar arriba para ir a Inicio y pulgar abajo para Volver, y el clic del cursor ya no toca la esfera. Fase 4 en main: recorrido de permisos con explicación y consentimiento de accesibilidad, como pide Google Play. Antes, fase 3: El scroll y la captura con el gesto OK ya funcionan en otras apps (probado en una Galaxy Tab S10 FE). El scroll ahora es con poses quietas (índice arriba sube, paz baja) y hay cursor con clic de gatillo (pose "te quiero"). Hay una esfera flotante que muestra si Manito te mira, si los gestos están armados y qué gesto reconoció, y un botón "Manito" en el menú rápido de Android. Guía de prueba: [docs/pruebas-fase2.md](docs/pruebas-fase2.md).
 
 ## Ideas clave
 
@@ -160,6 +160,20 @@ stateDiagram-v2
 ### Inicio y Volver
 
 **Pulgar arriba** medio segundo va a la pantalla de Inicio de Android; **pulgar abajo** vuelve atrás. Cada pose navega una vez: para repetir, la sueltas y la vuelves a hacer.
+
+### Zoom con dos manos
+
+Con los **dos índices** arriba, separarlos acerca y juntarlos aleja, como un pellizco en el centro de la pantalla. Mientras haces zoom, el índice no hace scroll.
+
+```mermaid
+stateDiagram-v2
+    [*] --> Inactivo
+    Inactivo --> Esperando: dos índices arriba
+    Esperando --> Siguiendo: 0,3 s → distancia de partida
+    Siguiendo --> Siguiendo: distancia × 1,25 → acercar
+    Siguiendo --> Siguiendo: distancia ÷ 1,25 → alejar
+    Siguiendo --> Inactivo: baja un índice más de 0,3 s
+```
 
 ### La esfera
 

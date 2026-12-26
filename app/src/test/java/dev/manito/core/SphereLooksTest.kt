@@ -6,6 +6,7 @@ import dev.manito.gestures.EngineDiagnostics
 import dev.manito.gestures.GestureEvent
 import dev.manito.gestures.GestureOutcome
 import dev.manito.gestures.NavTarget
+import dev.manito.gestures.ZoomDirection
 import dev.manito.gestures.ScrollRejection
 import org.assertj.core.api.Assertions.assertThat
 import org.junit.jupiter.api.Test
@@ -165,5 +166,14 @@ class SphereLooksTest {
 
         assertThat(look(on.copy(armed = true), home)).isEqualTo(SphereLook.Gesture(SphereIcon.HOME, done = true))
         assertThat(look(on.copy(armed = true), back)).isEqualTo(SphereLook.Gesture(SphereIcon.BACK, done = true))
+    }
+
+    @Test
+    fun `el zoom muestra su icono para acercar o alejar`() {
+        val zin = EngineDiagnostics(lastOutcome = GestureOutcome.Accepted(GestureEvent.Zoom(ZoomDirection.IN), 49_900))
+        val zout = EngineDiagnostics(lastOutcome = GestureOutcome.Accepted(GestureEvent.Zoom(ZoomDirection.OUT), 49_900))
+
+        assertThat(look(on.copy(armed = true), zin)).isEqualTo(SphereLook.Gesture(SphereIcon.ZOOM_IN, done = true))
+        assertThat(look(on.copy(armed = true), zout)).isEqualTo(SphereLook.Gesture(SphereIcon.ZOOM_OUT, done = true))
     }
 }

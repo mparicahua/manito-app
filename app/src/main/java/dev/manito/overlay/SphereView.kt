@@ -201,6 +201,8 @@ class SphereView(
             SphereIcon.VOLUME_DOWN -> R.drawable.ic_sphere_volume_down
             SphereIcon.HOME -> R.drawable.ic_sphere_home
             SphereIcon.BACK -> R.drawable.ic_sphere_back
+            SphereIcon.ZOOM_IN -> R.drawable.ic_sphere_zoom_in
+            SphereIcon.ZOOM_OUT -> R.drawable.ic_sphere_zoom_out
         }
 
     private fun icon(

@@ -18,6 +18,7 @@ import dev.manito.core.TapResult
 import dev.manito.overlay.CursorOverlay
 import dev.manito.core.Swipe
 import dev.manito.core.SwipePlanner
+import kotlin.math.min
 
 /**
  * Inyecta los gestos en la app que está en pantalla con `dispatchGesture` (design.md §7, T2.6). Si llega un gesto
@@ -106,6 +107,63 @@ class GestureDispatcher(
             if (!accepted) {
                 Log.w(TAG, "Android rechazó el toque")
                 onTap(TapResult.FAILED)
+            }
+        }
+    }
+
+    /**
+     * Un paso de zoom en el centro de la pantalla (RF-8): dos dedos que se separan para acercar o se juntan para alejar,
+     * como un pellizco. Si el anterior todavía se ejecuta, se descarta.
+     */
+    override fun zoom(zoomIn: Boolean) {
+        main.post {
+            val since = busySinceMs
+            if (since != null && SystemClock.uptimeMillis() - since < STUCK_MS) {
+                Log.i(TAG, "Zoom descartado: el gesto anterior todavía se está ejecutando")
+                return@post
+            }
+            val (width, height) = screenSize()
+            val cx = width / 2f
+            val cy = height / 2f
+            val near = min(width, height) * ZOOM_NEAR
+            val far = min(width, height) * ZOOM_FAR
+            val (from, to) = if (zoomIn) near to far else far to near
+            val first =
+                Path().apply {
+                    moveTo(cx - from, cy)
+                    lineTo(cx - to, cy)
+                }
+            val second =
+                Path().apply {
+                    moveTo(cx + from, cy)
+                    lineTo(cx + to, cy)
+                }
+            val gesture =
+                GestureDescription
+                    .Builder()
+                    .addStroke(GestureDescription.StrokeDescription(first, 0, ZOOM_MS))
+                    .addStroke(GestureDescription.StrokeDescription(second, 0, ZOOM_MS))
+                    .build()
+            busySinceMs = SystemClock.uptimeMillis()
+            val accepted =
+                service.dispatchGesture(
+                    gesture,
+                    object : AccessibilityService.GestureResultCallback() {
+                        override fun onCompleted(gestureDescription: GestureDescription?) {
+                            busySinceMs = null
+                            Log.i(TAG, "Zoom ${if (zoomIn) "acercar" else "alejar"} completado")
+                        }
+
+                        override fun onCancelled(gestureDescription: GestureDescription?) {
+                            busySinceMs = null
+                            Log.w(TAG, "Android canceló el zoom")
+                        }
+                    },
+                    main,
+                )
+            if (!accepted) {
+                busySinceMs = null
+                Log.w(TAG, "Android rechazó el zoom")
             }
         }
     }
@@ -229,6 +287,11 @@ class GestureDispatcher(
         const val TAG = "Manito"
         const val STUCK_MS = 1_000L
         const val TAP_MS = 60L
+
+        /** Pellizco del zoom: de 8 % a 25 % del lado corto, a cada lado del centro, en 250 ms. */
+        const val ZOOM_NEAR = 0.08f
+        const val ZOOM_FAR = 0.25f
+        const val ZOOM_MS = 250L
 
         /** Margen alrededor de la esfera en el que el clic tampoco toca (dp). */
         const val SPHERE_MARGIN_DP = 12f

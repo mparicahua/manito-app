@@ -6,6 +6,7 @@ import android.util.Log
 import dev.manito.core.ManitoController
 import dev.manito.gestures.EngineConfig
 import dev.manito.overlay.SpherePrefs
+import dev.manito.settings.SettingsRepository
 import dev.manito.tile.ManitoTileService
 import dev.manito.ui.permissions.PermissionPrefs
 import dev.manito.vision.LandmarkRecorder
@@ -27,21 +28,21 @@ class ManitoApp : Application() {
     }
 }
 
-/**
- * Objetos compartidos por la app, el servicio de cámara y el de accesibilidad. Los ajustes reales (DataStore) llegan
- * en la Fase 6; por ahora se usan los valores por defecto de la especificación.
- */
+/** Objetos compartidos por la app, el servicio de cámara y el de accesibilidad. */
 class AppContainer(
     app: Application,
 ) {
     val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
 
+    /** Ajustes guardados (Fase 6): se aplican al controlador cada vez que cambian, sin apagar la visión. */
+    val settings = SettingsRepository(app)
+
     val controller =
         ManitoController(
             scope = scope,
             now = SystemClock::uptimeMillis,
-            engineConfig = EngineConfig(),
-            autoOffMinutes = 2,
+            engineConfig = settings.settings.value.engineConfig(EngineConfig()),
+            autoOffMinutes = settings.settings.value.autoOffMinutes,
             naturalScroll = true,
             logger = { Log.i("Manito", it) },
         )
@@ -53,6 +54,7 @@ class AppContainer(
     val permissionPrefs = PermissionPrefs(app)
 
     init {
+        scope.launch { settings.settings.collect(controller::applySettings) }
         // El botón del menú rápido refleja la visión aunque la cambie la esfera, la notificación o el apagado
         // automático (RF-13.4).
         scope.launch {

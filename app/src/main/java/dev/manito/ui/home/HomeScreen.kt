@@ -55,6 +55,8 @@ fun HomeScreen(
     onAddTile: (() -> Unit)? = null,
     recorder: RecorderUi? = null,
     permissions: PermissionsSummary? = null,
+    onGestures: (() -> Unit)? = null,
+    onSettings: (() -> Unit)? = null,
 ) {
     Surface(modifier = modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
         Column(
@@ -73,6 +75,12 @@ fun HomeScreen(
             )
             VisionCard(state, cameraDenied, onTurnOn, onTurnOff)
             Button(onClick = onPractice, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.home_practice)) }
+            if (onGestures != null && onSettings != null) {
+                Row(horizontalArrangement = Arrangement.spacedBy(12.dp), modifier = Modifier.fillMaxWidth()) {
+                    OutlinedButton(onClick = onGestures, modifier = Modifier.weight(1f)) { Text(stringResource(R.string.home_gestures)) }
+                    OutlinedButton(onClick = onSettings, modifier = Modifier.weight(1f)) { Text(stringResource(R.string.home_settings)) }
+                }
+            }
             if (permissions != null) {
                 PermissionsCard(permissions)
             } else {

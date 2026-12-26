@@ -63,13 +63,13 @@ class ZoomTest {
         val little =
             zooms(
                 GestureEngine(EngineConfig(requireActivationPose = false)).processAll(
-                    together(right(0.62f).moveTo(x = 0.7f, overMs = 400), left(0.38f).moveTo(x = 0.3f, overMs = 400)),
+                    together(right(0.7f).moveTo(x = 0.75f, overMs = 400), left(0.3f).moveTo(x = 0.25f, overMs = 400)),
                 ),
             )
         val much =
             zooms(
                 engine.processAll(
-                    together(right(0.62f).moveTo(x = 0.9f, overMs = 400), left(0.38f).moveTo(x = 0.1f, overMs = 400)),
+                    together(right(0.7f).moveTo(x = 0.9f, overMs = 400), left(0.3f).moveTo(x = 0.1f, overMs = 400)),
                 ),
             )
 
@@ -115,7 +115,8 @@ class ZoomTest {
 
     @Test
     fun `el zoom usa las dos manos aunque el ajuste diga solo la derecha`() {
-        val onlyRight = GestureEngine(EngineConfig(requireActivationPose = false, handPreference = HandPreference.RIGHT))
+        val onlyRight =
+            GestureEngine(EngineConfig(requireActivationPose = false, handPreference = HandPreference.RIGHT))
         val r = right(0.62f).moveTo(x = 0.85f, overMs = 600)
         val l = left(0.38f).moveTo(x = 0.15f, overMs = 600)
 
@@ -124,7 +125,11 @@ class ZoomTest {
 
     @Test
     fun `el movimiento antes de confirmar las dos poses no cuenta`() {
-        val r = hand(Pose.POINTING, Handedness.RIGHT).at(x = 0.62f, holdMs = 0).moveTo(x = 0.85f, overMs = 200).hold(600)
+        val r =
+            hand(
+                Pose.POINTING,
+                Handedness.RIGHT,
+            ).at(x = 0.62f, holdMs = 0).moveTo(x = 0.85f, overMs = 200).hold(600)
         val l = hand(Pose.POINTING, Handedness.LEFT).at(x = 0.38f, holdMs = 0).moveTo(x = 0.15f, overMs = 200).hold(600)
 
         assertThat(zooms(engine.processAll(together(r, l)))).isEmpty()

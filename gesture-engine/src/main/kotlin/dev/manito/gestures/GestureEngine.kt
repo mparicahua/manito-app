@@ -14,6 +14,7 @@ import dev.manito.gestures.recognizers.OkSignRecognizer
 import dev.manito.gestures.recognizers.PoseScrollRecognizer
 import dev.manito.gestures.recognizers.ScrollRecognizer
 import dev.manito.gestures.recognizers.VolumeRecognizer
+import dev.manito.gestures.recognizers.ZoomRecognizer
 
 /**
  * Motor de gestos: recibe un [HandFrame] por fotograma y devuelve los [GestureEvent] reconocidos.
@@ -35,6 +36,10 @@ class GestureEngine(
     private val cursor = CursorRecognizer(config)
     private val volume = VolumeRecognizer(config)
     private val navigation = NavigationRecognizer(config)
+    private val zoom = ZoomRecognizer(config)
+
+    /** Solo para saber la postura de cada mano del zoom; su velocidad no se usa. */
+    private val zoomExtractor = FeatureExtractor(config)
 
     /** Punta del índice de la mano elegida en la vista del usuario, para el cursor. */
     private var indexTip: Point? = null
@@ -58,7 +63,14 @@ class GestureEngine(
         val features = featuresOf(frame)
         val handedness = lockedHandedness
         val candidates = mutableListOf<GestureEvent>()
-        if (GestureId.SCROLL in config.enabledGestures) {
+        if (GestureId.ZOOM in config.enabledGestures) {
+            val postures = frame.hands.map { zoomExtractor.extract(it, frame.timestampMs).posture }
+            zoom.process(frame.hands, postures, frame.timestampMs)?.let(candidates::add)
+        }
+        // Con los dos índices arriba es zoom: el índice solo de una mano no debe hacer scroll a la vez.
+        val zooming = zoom.state != ZoomRecognizer.State.IDLE
+        if (zooming) poseScroll.reset()
+        if (GestureId.SCROLL in config.enabledGestures && !zooming) {
             val recognizer =
                 when (config.scrollMode) {
                     ScrollMode.POSE -> poseScroll::process
@@ -87,6 +99,7 @@ class GestureEngine(
                 cursor.state != CursorRecognizer.State.IDLE ||
                 volume.state != VolumeRecognizer.State.IDLE ||
                 navigation.state != NavigationRecognizer.State.IDLE ||
+                zoom.state != ZoomRecognizer.State.IDLE ||
                 fist.state != FistHoldRecognizer.State.IDLE ||
                 ok.state != OkSignRecognizer.State.IDLE
         if (!inProgress) lockedHandedness = null
@@ -151,6 +164,8 @@ class GestureEngine(
         cursor.config = config
         volume.config = config
         navigation.config = config
+        zoom.config = config
+        zoomExtractor.config = config
         fist.config = config
         ok.config = config
         gate.config = config

@@ -4,6 +4,7 @@ import dev.manito.gestures.Direction
 import dev.manito.gestures.GestureEvent
 import dev.manito.gestures.GestureOutcome
 import dev.manito.gestures.NavTarget
+import dev.manito.gestures.ZoomDirection
 import dev.manito.gestures.ScrollRejection
 import java.util.Locale
 
@@ -64,7 +65,10 @@ object OutcomeText {
                 if (practice) "Sí: clic. En práctica solo toca si el cursor está sobre el botón de prueba." else "Sí: clic donde apunta el cursor."
             is GestureEvent.CursorMoved -> "Cursor en pantalla."
             GestureEvent.CursorHidden -> "Cursor escondido."
-            is GestureEvent.Zoom -> ""
+            is GestureEvent.Zoom -> {
+                val what = if (event.direction == ZoomDirection.IN) "acerco con zoom" else "alejo con zoom"
+                if (practice) "Sí: $what. En práctica no hago zoom en esta pantalla." else "Sí: $what."
+            }
             is GestureEvent.Navigate -> {
                 val what = if (event.target == NavTarget.HOME) "pulgar arriba, Inicio" else "pulgar abajo, Volver"
                 if (practice) "Sí: $what. En práctica no salgo de esta pantalla." else "Sí: $what."
