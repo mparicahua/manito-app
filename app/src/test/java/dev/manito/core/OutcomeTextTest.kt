@@ -3,6 +3,7 @@ package dev.manito.core
 import dev.manito.gestures.Direction
 import dev.manito.gestures.GestureEvent
 import dev.manito.gestures.GestureOutcome
+import dev.manito.gestures.NavTarget
 import dev.manito.gestures.ScrollRejection
 import org.assertj.core.api.Assertions.assertThat
 import org.junit.jupiter.api.Test
@@ -104,5 +105,28 @@ class OutcomeTextTest {
             )
 
         assertThat(text).contains("clic").contains("desarmados")
+    }
+
+    @Test
+    fun `el volumen dice sí y si sube o baja`() {
+        assertThat(OutcomeText.describe(GestureOutcome.Accepted(GestureEvent.Volume(Direction.UP), 0)))
+            .startsWith("Sí")
+            .contains("sube el volumen")
+        assertThat(OutcomeText.describe(GestureOutcome.Accepted(GestureEvent.Volume(Direction.DOWN), 0))).contains("baja el volumen")
+    }
+
+    @Test
+    fun `un clic sobre la esfera no toca y lo explica`() {
+        assertThat(OutcomeText.tap(TapResult.ON_SPHERE)).contains("esfera")
+    }
+
+    @Test
+    fun `el pulgar dice a dónde va, y en práctica que no sale de la pantalla`() {
+        assertThat(OutcomeText.describe(GestureOutcome.Accepted(GestureEvent.Navigate(NavTarget.HOME), 0)))
+            .startsWith("Sí")
+            .contains("Inicio")
+        assertThat(OutcomeText.describe(GestureOutcome.Accepted(GestureEvent.Navigate(NavTarget.BACK), 0))).contains("Volver")
+        assertThat(OutcomeText.describe(GestureOutcome.Accepted(GestureEvent.Navigate(NavTarget.HOME), 0), practice = true))
+            .contains("práctica")
     }
 }

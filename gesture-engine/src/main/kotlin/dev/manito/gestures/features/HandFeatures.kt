@@ -36,6 +36,9 @@ enum class Posture {
 
     /** Pulgar e índice juntos y los otros tres dedos extendidos (RF-18); se reconoce por los puntos. */
     OK,
+
+    /** Índice, medio y anular extendidos; meñique recogido (RF-8). Controla el volumen; se reconoce por los puntos. */
+    THREE_FINGERS,
     UNKNOWN,
 }
 

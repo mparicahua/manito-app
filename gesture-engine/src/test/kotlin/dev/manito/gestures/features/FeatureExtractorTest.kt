@@ -168,6 +168,35 @@ class FeatureExtractorTest {
     }
 
     @Test
+    fun `índice, medio y anular extendidos son tres dedos aunque MediaPipe diga paz`() {
+        val (frame, hand) = first(hand(Pose.THREE).canned(CannedGestureType.VICTORY).at(holdMs = 0))
+
+        assertThat(extractor.extract(hand, frame.timestampMs).posture).isEqualTo(Posture.THREE_FINGERS)
+    }
+
+    @Test
+    fun `sin gesto de MediaPipe, tres dedos se deducen de los puntos`() {
+        val (frame, hand) = first(hand(Pose.THREE).at(holdMs = 0))
+
+        assertThat(extractor.extract(hand, frame.timestampMs).posture).isEqualTo(Posture.THREE_FINGERS)
+    }
+
+    @Test
+    fun `la mano abierta con el meñique dudoso sigue siendo mano abierta si MediaPipe lo dice`() {
+        // Pulgar extendido y MediaPipe seguro de la mano abierta: no se toma como tres dedos (no rompe el armado).
+        val (frame, hand) = first(hand(Pose.OPEN_PALM).at(holdMs = 0))
+        val pinkyFolded =
+            hand.copy(
+                landmarks =
+                    hand.landmarks.mapIndexed { i, point ->
+                        if (i in 18..20) hand.landmarks[17].copy(y = hand.landmarks[17].y + 0.001f * i) else point
+                    },
+            )
+
+        assertThat(extractor.extract(pinkyFolded, frame.timestampMs).posture).isEqualTo(Posture.OPEN_PALM)
+    }
+
+    @Test
     fun `cada gesto de MediaPipe se traduce a su postura`() {
         val expected =
             mapOf(

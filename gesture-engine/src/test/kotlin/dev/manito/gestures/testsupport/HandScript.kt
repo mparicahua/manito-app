@@ -188,6 +188,13 @@ class HandScript internal constructor(
                 // MediaPipe no tiene un gesto OK entrenado
                 Pose.MIXED -> null
 
+                // MediaPipe no tiene tres dedos entrenado
+                Pose.THREE -> null
+
+                Pose.THUMB_UP -> CannedGesture(CannedGestureType.THUMB_UP, 0.9f)
+
+                Pose.THUMB_DOWN -> CannedGesture(CannedGestureType.THUMB_DOWN, 0.9f)
+
                 Pose.I_LOVE_YOU -> CannedGesture(CannedGestureType.I_LOVE_YOU, 0.9f)
 
                 Pose.I_LOVE_YOU_PRESSED -> null // con el pulgar pegado MediaPipe no lo reconoce

@@ -9,9 +9,11 @@ import dev.manito.gestures.model.HandLandmark
 import dev.manito.gestures.model.Handedness
 import dev.manito.gestures.recognizers.CursorRecognizer
 import dev.manito.gestures.recognizers.FistHoldRecognizer
+import dev.manito.gestures.recognizers.NavigationRecognizer
 import dev.manito.gestures.recognizers.OkSignRecognizer
 import dev.manito.gestures.recognizers.PoseScrollRecognizer
 import dev.manito.gestures.recognizers.ScrollRecognizer
+import dev.manito.gestures.recognizers.VolumeRecognizer
 
 /**
  * Motor de gestos: recibe un [HandFrame] por fotograma y devuelve los [GestureEvent] reconocidos.
@@ -31,6 +33,8 @@ class GestureEngine(
     private val scroll = ScrollRecognizer(config)
     private val poseScroll = PoseScrollRecognizer(config)
     private val cursor = CursorRecognizer(config)
+    private val volume = VolumeRecognizer(config)
+    private val navigation = NavigationRecognizer(config)
 
     /** Punta del índice de la mano elegida en la vista del usuario, para el cursor. */
     private var indexTip: Point? = null
@@ -71,10 +75,18 @@ class GestureEngine(
         if (GestureId.CURSOR in config.enabledGestures) {
             cursor.process(features, indexTip, frame.timestampMs)?.let(candidates::add)
         }
+        if (GestureId.NAVIGATION in config.enabledGestures) {
+            navigation.process(features, frame.timestampMs)?.let(candidates::add)
+        }
+        if (GestureId.VOLUME in config.enabledGestures) {
+            volume.process(features, frame.timestampMs)?.let(candidates::add)
+        }
         val inProgress =
             scroll.state != ScrollRecognizer.State.IDLE ||
                 poseScroll.state != PoseScrollRecognizer.State.IDLE ||
                 cursor.state != CursorRecognizer.State.IDLE ||
+                volume.state != VolumeRecognizer.State.IDLE ||
+                navigation.state != NavigationRecognizer.State.IDLE ||
                 fist.state != FistHoldRecognizer.State.IDLE ||
                 ok.state != OkSignRecognizer.State.IDLE
         if (!inProgress) lockedHandedness = null
@@ -137,6 +149,8 @@ class GestureEngine(
         scroll.config = config
         poseScroll.config = config
         cursor.config = config
+        volume.config = config
+        navigation.config = config
         fist.config = config
         ok.config = config
         gate.config = config

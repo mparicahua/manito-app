@@ -22,6 +22,7 @@ import android.widget.TextView
 import android.widget.Toast
 import dev.manito.AppContainer
 import dev.manito.R
+import dev.manito.core.ScreenArea
 import dev.manito.core.SphereGeometry
 import dev.manito.core.SphereLooks
 import dev.manito.core.SphereSide
@@ -115,6 +116,7 @@ class SphereOverlay(
         sphere?.let { runCatching { windowManager.removeView(it) } }
         sphere = null
         sphereParams = null
+        container.controller.setSphereArea(null)
     }
 
     /**
@@ -136,6 +138,10 @@ class SphereOverlay(
         val pixels = SphereGeometry.place(container.spherePrefs.position, sizePx, width, height, marginPx)
         params.x = pixels.x
         params.y = pixels.y
+        // El clic del cursor no toca la esfera: el controlador sabe dónde está (RF-7).
+        container.controller.setSphereArea(
+            ScreenArea(pixels.x.toFloat(), pixels.y.toFloat(), (pixels.x + sizePx).toFloat(), (pixels.y + sizePx).toFloat()),
+        )
     }
 
     /** Arrastra la esfera; si apenas se movió, es un toque y abre o cierra el menú. */

@@ -58,6 +58,8 @@ class FixturesTest {
             is GestureEvent.CursorMoved -> "CursorMoved"
             is GestureEvent.CursorClick -> "CursorClick"
             GestureEvent.CursorHidden -> "CursorHidden"
+            is GestureEvent.Navigate -> "Navigate(${event.target})"
+            is GestureEvent.Volume -> "Volume(${if (event.direction == Direction.UP) "UP" else "DOWN"})"
         }
 
     companion object {

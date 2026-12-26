@@ -1,6 +1,7 @@
 package dev.manito.core
 
 import dev.manito.gestures.EngineConfig
+import dev.manito.gestures.NavTarget
 import dev.manito.gestures.ScrollMode
 import dev.manito.gestures.model.CannedGesture
 import dev.manito.gestures.model.CannedGestureType
@@ -25,6 +26,9 @@ class ManitoControllerTest {
     private val cursor = mutableListOf<Triple<Float, Float, Boolean>>()
     private var cursorHidden = 0
     private val taps = mutableListOf<Triple<Float, Float, ScreenArea?>>()
+    private val avoided = mutableListOf<ScreenArea?>()
+    private val volumeSteps = mutableListOf<Boolean>()
+    private val navigations = mutableListOf<NavTarget>()
     private var screenshots = 0
     private val actions =
         object : GestureActions {
@@ -59,8 +63,18 @@ class ManitoControllerTest {
                 x: Float,
                 y: Float,
                 area: ScreenArea?,
+                avoid: ScreenArea?,
             ) {
                 taps += Triple(x, y, area)
+                avoided += avoid
+            }
+
+            override fun navigate(target: NavTarget) {
+                navigations += target
+            }
+
+            override fun volume(up: Boolean) {
+                volumeSteps += up
             }
         }
 
@@ -135,6 +149,151 @@ class ManitoControllerTest {
             controller.onHandFrame(HandFrame(testScheduler.currentTime, listOf(Hand(landmarks, Handedness.RIGHT, 0.95f, gesture))))
         }
     }
+
+    /** Pulgar arriba (o abajo con [down]) quieto durante [ms]; MediaPipe lo reconoce. */
+    private fun TestScope.feedThumb(
+        controller: ManitoController,
+        ms: Long,
+        down: Boolean = false,
+    ) {
+        val steps = (ms / 66).toInt()
+        val gesture = CannedGesture(if (down) CannedGestureType.THUMB_DOWN else CannedGestureType.THUMB_UP, 0.9f)
+        repeat(steps) {
+            advanceTimeBy(66)
+            val landmarks = FIST.map { (dx, dy) -> Landmark(0.5f + dx * 0.2f, 0.5f + (dy + 0.75f) * 0.2f) }
+            controller.onHandFrame(HandFrame(testScheduler.currentTime, listOf(Hand(landmarks, Handedness.RIGHT, 0.95f, gesture))))
+        }
+    }
+
+    @Test
+    fun `pulgar arriba va a Inicio y pulgar abajo vuelve atrás`() =
+        runTest {
+            val c = poseController()
+            c.registerActions(actions)
+            c.turnOn()
+
+            feedThumb(c, 800)
+            feed(c, 400, y = 0.5f, fist = true)
+            feedThumb(c, 1_000, down = true)
+
+            assertThat(navigations).containsExactly(NavTarget.HOME, NavTarget.BACK)
+        }
+
+    @Test
+    fun `en práctica el pulgar no sale de la pantalla y lo explica`() =
+        runTest {
+            val c = poseController()
+            c.registerActions(actions)
+            c.turnOn()
+            c.setPracticeMode(true)
+
+            feedThumb(c, 800)
+
+            assertThat(navigations).isEmpty()
+            assertThat(c.log.value.map { it.text }).anyMatch { it.contains("Inicio") && it.contains("práctica") }
+        }
+
+    /** Tres dedos (índice, medio y anular) durante [ms], con la palma moviéndose de [y] a [toY]. */
+    private fun TestScope.feedThree(
+        controller: ManitoController,
+        ms: Long,
+        y: Float = 0.5f,
+        toY: Float = y,
+    ) {
+        val steps = (ms / 66).toInt()
+        for (i in 1..steps) {
+            advanceTimeBy(66)
+            val currentY = y + (toY - y) * i / steps
+            val landmarks = THREE.map { (dx, dy) -> Landmark(0.5f + dx * 0.2f, currentY + (dy + 0.75f) * 0.2f) }
+            controller.onHandFrame(HandFrame(testScheduler.currentTime, listOf(Hand(landmarks, Handedness.RIGHT, 0.95f, null))))
+        }
+    }
+
+    @Test
+    fun `tres dedos subiendo la mano suben el volumen y lo cuentan en el registro`() =
+        runTest {
+            val c = poseController()
+            c.registerActions(actions)
+            c.turnOn()
+
+            feedThree(c, 500)
+            // La mano mide 0,2: subir 0,2 es un tamaño de mano, tres pasos de 0,3.
+            feedThree(c, 660, y = 0.5f, toY = 0.3f)
+
+            assertThat(volumeSteps).containsExactly(true, true, true)
+            assertThat(scrolls).isEmpty()
+            assertThat(c.log.value.map { it.text }).anyMatch { it.startsWith("Sí: sube el volumen") }
+        }
+
+    @Test
+    fun `tres dedos bajando la mano bajan el volumen`() =
+        runTest {
+            val c = poseController()
+            c.registerActions(actions)
+            c.turnOn()
+
+            feedThree(c, 500)
+            feedThree(c, 660, y = 0.5f, toY = 0.64f)
+
+            assertThat(volumeSteps).containsExactly(false, false)
+        }
+
+    @Test
+    fun `en pausa el volumen no cambia`() =
+        runTest {
+            val c = poseController()
+            c.registerActions(actions)
+            c.turnOn()
+
+            feed(c, 1_300, y = 0.5f, fist = true)
+            feedThree(c, 500)
+            feedThree(c, 660, y = 0.5f, toY = 0.3f)
+
+            assertThat(c.state.value.vision).isEqualTo(VisionState.PAUSED)
+            assertThat(volumeSteps).isEmpty()
+        }
+
+    @Test
+    fun `el toque lleva el lugar de la esfera para no tocarla`() =
+        runTest {
+            val c = poseController()
+            c.registerActions(actions)
+            c.turnOn()
+            val sphere = ScreenArea(900f, 400f, 1000f, 500f)
+            c.setSphereArea(sphere)
+
+            feedCursor(c, 800)
+            feedCursor(c, 264, pressed = true)
+            feedCursor(c, 264)
+
+            assertThat(avoided).containsExactly(sphere)
+        }
+
+    @Test
+    fun `sin esfera a la vista el toque no evita nada`() =
+        runTest {
+            val c = poseController()
+            c.registerActions(actions)
+            c.turnOn()
+            c.setSphereArea(ScreenArea(900f, 400f, 1000f, 500f))
+            c.setSphereArea(null)
+
+            feedCursor(c, 800)
+            feedCursor(c, 264, pressed = true)
+            feedCursor(c, 264)
+
+            assertThat(avoided).containsExactly(null)
+        }
+
+    @Test
+    fun `un clic sobre la esfera queda en el registro`() =
+        runTest {
+            val c = poseController()
+
+            c.onTapResult(TapResult.ON_SPHERE)
+
+            assertThat(c.log.value.first().text).contains("esfera")
+        }
 
     /** La pose "te quiero" con la mano centrada en ([x], 0,5); con [pressed] el pulgar va pegado (gatillo). */
     private fun TestScope.feedCursor(
@@ -820,6 +979,15 @@ class ManitoControllerTest {
                 0f to -1f, 0f to -1.25f, 0f to -1f, 0f to -0.85f,
                 0.25f to -0.95f, 0.26f to -1.2f, 0.26f to -0.95f, 0.25f to -0.8f,
                 0.48f to -0.85f, 0.55f to -1.15f, 0.6f to -1.35f, 0.63f to -1.55f,
+            )
+        /** Índice, medio y anular extendidos; meñique y pulgar recogidos como en el puño (volumen). */
+        val THREE =
+            listOf(
+                0f to 0f, -0.35f to -0.15f, -0.5f to -0.4f, -0.55f to -0.6f, -0.2f to -0.7f,
+                -0.3f to -0.95f, -0.35f to -1.35f, -0.38f to -1.6f, -0.4f to -1.85f,
+                0f to -1f, 0.05f to -1.45f, 0.08f to -1.75f, 0.1f to -2f,
+                0.25f to -0.95f, 0.28f to -1.35f, 0.3f to -1.6f, 0.32f to -1.82f,
+                0.48f to -0.85f, 0.5f to -1.05f, 0.5f to -0.85f, 0.48f to -0.72f,
             )
         val ILY_PRESSED =
             ILY.mapIndexed { i, point ->

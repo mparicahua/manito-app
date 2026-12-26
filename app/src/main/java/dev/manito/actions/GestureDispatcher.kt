@@ -3,6 +3,7 @@ package dev.manito.actions
 import android.accessibilityservice.AccessibilityService
 import android.accessibilityservice.GestureDescription
 import android.graphics.Path
+import android.media.AudioManager
 import android.graphics.Point
 import android.hardware.display.DisplayManager
 import android.os.Handler
@@ -11,6 +12,7 @@ import android.os.SystemClock
 import android.util.Log
 import android.view.Display
 import dev.manito.core.GestureActions
+import dev.manito.gestures.NavTarget
 import dev.manito.core.ScreenArea
 import dev.manito.core.TapResult
 import dev.manito.overlay.CursorOverlay
@@ -49,11 +51,15 @@ class GestureDispatcher(
         main.post { cursor.hide() }
     }
 
-    /** Toque corto donde apunta el cursor (RF-7). Con [area], solo si el punto cae dentro (botón de prueba). */
+    /**
+     * Toque corto donde apunta el cursor (RF-7). Con [area], solo si el punto cae dentro (botón de prueba). Con [avoid]
+     * (la esfera), no toca si el punto cae encima o muy cerca: el menú de la esfera se abre con el dedo.
+     */
     override fun tap(
         x: Float,
         y: Float,
         area: ScreenArea?,
+        avoid: ScreenArea?,
     ) {
         main.post {
             val (width, height) = screenSize()
@@ -62,6 +68,11 @@ class GestureDispatcher(
             if (area != null && (px < area.left || px > area.right || py < area.top || py > area.bottom)) {
                 Log.i(TAG, "Clic fuera del botón de prueba: (${px.toInt()}, ${py.toInt()})")
                 onTap(TapResult.OUTSIDE_TEST_BUTTON)
+                return@post
+            }
+            if (avoid != null && avoid.contains(px, py, margin = SPHERE_MARGIN_DP * service.resources.displayMetrics.density)) {
+                Log.i(TAG, "Clic sobre la esfera: no toco (${px.toInt()}, ${py.toInt()})")
+                onTap(TapResult.ON_SPHERE)
                 return@post
             }
             // Una línea de 1 px: un trazo de un solo punto puede contar como vacío.
@@ -96,6 +107,29 @@ class GestureDispatcher(
                 Log.w(TAG, "Android rechazó el toque")
                 onTap(TapResult.FAILED)
             }
+        }
+    }
+
+    /** Pulgar arriba: Inicio; pulgar abajo: Volver (RF-15). Sin trazos, con las acciones globales de Android. */
+    override fun navigate(target: NavTarget) {
+        main.post {
+            val action =
+                when (target) {
+                    NavTarget.HOME -> AccessibilityService.GLOBAL_ACTION_HOME
+                    NavTarget.BACK -> AccessibilityService.GLOBAL_ACTION_BACK
+                }
+            val ok = service.performGlobalAction(action)
+            Log.i(TAG, "Navegación $target: ${if (ok) "Android la aceptó" else "Android la rechazó"}")
+        }
+    }
+
+    /** Un paso del volumen multimedia (videos y música), con el control de volumen de Android a la vista (RF-8). */
+    override fun volume(up: Boolean) {
+        main.post {
+            val audio = service.getSystemService(AudioManager::class.java) ?: return@post
+            val direction = if (up) AudioManager.ADJUST_RAISE else AudioManager.ADJUST_LOWER
+            audio.adjustStreamVolume(AudioManager.STREAM_MUSIC, direction, AudioManager.FLAG_SHOW_UI)
+            Log.i(TAG, "Volumen ${if (up) "arriba" else "abajo"}")
         }
     }
 
@@ -195,5 +229,8 @@ class GestureDispatcher(
         const val TAG = "Manito"
         const val STUCK_MS = 1_000L
         const val TAP_MS = 60L
+
+        /** Margen alrededor de la esfera en el que el clic tampoco toca (dp). */
+        const val SPHERE_MARGIN_DP = 12f
     }
 }

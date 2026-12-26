@@ -45,16 +45,16 @@ class SphereView(
             typeface = Typeface.DEFAULT_BOLD
         }
     private val arcBounds = RectF()
+    // Los iconos de los gestos salen de SphereIcon: uno nuevo queda cargado solo, sin olvidarlo aquí (el volumen
+    // salía en blanco porque faltaba en esta lista).
     private val icons =
-        listOf(
-            R.drawable.ic_sphere_hand,
-            R.drawable.ic_sphere_eye,
-            R.drawable.ic_sphere_arrow_up,
-            R.drawable.ic_sphere_arrow_down,
-            R.drawable.ic_sphere_camera,
-            R.drawable.ic_sphere_tap,
-            R.drawable.ic_sphere_pause,
-            R.drawable.ic_sphere_close,
+        (
+            listOf(
+                R.drawable.ic_sphere_hand,
+                R.drawable.ic_sphere_eye,
+                R.drawable.ic_sphere_pause,
+                R.drawable.ic_sphere_close,
+            ) + SphereIcon.entries.map(::drawableFor)
         ).associateWith { ContextCompat.getDrawable(context, it)?.mutate() }
 
     init {
@@ -131,13 +131,7 @@ class SphereView(
             }
 
             is SphereLook.Gesture -> {
-                val res =
-                    when (look.icon) {
-                        SphereIcon.ARROW_UP -> R.drawable.ic_sphere_arrow_up
-                        SphereIcon.ARROW_DOWN -> R.drawable.ic_sphere_arrow_down
-                        SphereIcon.CAMERA -> R.drawable.ic_sphere_camera
-                        SphereIcon.TAP -> R.drawable.ic_sphere_tap
-                    }
+                val res = drawableFor(look.icon)
                 if (look.done) {
                     circle(canvas, cx, cy, outer - 1 * density, HALO)
                     circle(canvas, cx, cy, core, TURQUOISE)
@@ -195,6 +189,19 @@ class SphereView(
         stroke.strokeWidth = 3 * density
         canvas.drawCircle(cx, cy, core + (outer - core - 2 * density) * wave + 1 * density, stroke)
     }
+
+    @DrawableRes
+    private fun drawableFor(icon: SphereIcon): Int =
+        when (icon) {
+            SphereIcon.ARROW_UP -> R.drawable.ic_sphere_arrow_up
+            SphereIcon.ARROW_DOWN -> R.drawable.ic_sphere_arrow_down
+            SphereIcon.CAMERA -> R.drawable.ic_sphere_camera
+            SphereIcon.TAP -> R.drawable.ic_sphere_tap
+            SphereIcon.VOLUME_UP -> R.drawable.ic_sphere_volume_up
+            SphereIcon.VOLUME_DOWN -> R.drawable.ic_sphere_volume_down
+            SphereIcon.HOME -> R.drawable.ic_sphere_home
+            SphereIcon.BACK -> R.drawable.ic_sphere_back
+        }
 
     private fun icon(
         canvas: Canvas,

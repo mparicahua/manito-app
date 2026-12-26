@@ -6,9 +6,17 @@ enum class Direction {
     DOWN,
 }
 
+/** A dónde lleva un gesto de navegación (RF-15). */
+enum class NavTarget {
+    /** Pulgar arriba: la pantalla de Inicio de Android. */
+    HOME,
+
+    /** Pulgar abajo: Volver. */
+    BACK,
+}
+
 /**
- * Lo que el motor emite (design.md §4). El puntero, la pinza, la navegación, el volumen y el zoom llegan en las
- * Fases 5 y 6.
+ * Lo que el motor emite (design.md §4). Recientes y el zoom llegan más adelante.
  */
 sealed interface GestureEvent {
     /**
@@ -57,4 +65,14 @@ sealed interface GestureEvent {
 
     /** Se dejó la pose "te quiero": el cursor desaparece. */
     data object CursorHidden : GestureEvent
+
+    /** Pulgar arriba o abajo sostenido: ir a Inicio o volver atrás (RF-15). */
+    data class Navigate(
+        val target: NavTarget,
+    ) : GestureEvent
+
+    /** Un paso de volumen (RF-8): con tres dedos, la mano subió ([Direction.UP]) o bajó un tramo. */
+    data class Volume(
+        val direction: Direction,
+    ) : GestureEvent
 }
