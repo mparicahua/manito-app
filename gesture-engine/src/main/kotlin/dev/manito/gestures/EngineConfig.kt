@@ -80,7 +80,14 @@ data class EngineConfig(
     val handednessMinScore: Float = 0.6f,
     /** Gestos activados; los demás no emiten nada (RF-9). */
     val enabledGestures: Set<GestureId> =
-        setOf(GestureId.SCROLL, GestureId.CURSOR, GestureId.PAUSE, GestureId.SCREENSHOT, GestureId.VOLUME, GestureId.NAVIGATION),
+        setOf(
+            GestureId.SCROLL,
+            GestureId.CURSOR,
+            GestureId.PAUSE,
+            GestureId.SCREENSHOT,
+            GestureId.VOLUME,
+            GestureId.NAVIGATION,
+        ),
     /** Distancia punta del pulgar ↔ base del índice (tamaños de mano) bajo la que el pulgar cuenta como pegado (gatillo). */
     val thumbPressMax: Float = 0.4f,
     /** Distancia sobre la que el pulgar vuelve a contar como suelto (histéresis). */

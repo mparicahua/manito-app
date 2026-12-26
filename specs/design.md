@@ -229,6 +229,8 @@ stateDiagram-v2
 
 **Volumen (RF-6, cambiado el 2026-12-25):** `VolumeRecognizer`. La postura `THREE_FINGERS` (índice, medio y anular extendidos) se deduce de los puntos antes de mirar el gesto de MediaPipe, que suele decir paz; solo cede ante una mano abierta con el pulgar fuera que MediaPipe da por segura, para no romper el armado. Tras 300 ms con la pose se toma la altura de la palma; cada 0,3 tamaños de mano hacia arriba o hacia abajo emite `Volume(UP/DOWN)` y mueve el punto de partida. La app llama a `AudioManager.adjustStreamVolume(STREAM_MUSIC, …, FLAG_SHOW_UI)`.
 
+**Inicio y Volver (RF-15, 2026-12-26):** `NavigationRecognizer`. `Thumb_Up` de MediaPipe sostenido 500 ms → `Navigate(HOME)`, `Thumb_Down` → `Navigate(BACK)`; una vez por pose y 800 ms de enfriamiento. No se deducen de los puntos, para no confundir un puño con el pulgar algo suelto. La app llama a `performGlobalAction(GLOBAL_ACTION_HOME / GLOBAL_ACTION_BACK)`; en Probar gestos solo se cuenta.
+
 **Clic sobre la esfera (RF-7.6):** `SphereOverlay` le dice al controlador dónde está la esfera cada vez que la coloca; el toque lleva ese rectángulo y `GestureDispatcher` no toca si el punto cae dentro o a 12 dp.
 
 **Zoom (RF-8, después):** dos manos abiertas; se emite `Zoom(factor)` con la razón entre la distancia actual y la inicial de los centros de las palmas.

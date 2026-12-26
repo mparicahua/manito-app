@@ -12,6 +12,7 @@ import android.os.SystemClock
 import android.util.Log
 import android.view.Display
 import dev.manito.core.GestureActions
+import dev.manito.gestures.NavTarget
 import dev.manito.core.ScreenArea
 import dev.manito.core.TapResult
 import dev.manito.overlay.CursorOverlay
@@ -106,6 +107,19 @@ class GestureDispatcher(
                 Log.w(TAG, "Android rechazó el toque")
                 onTap(TapResult.FAILED)
             }
+        }
+    }
+
+    /** Pulgar arriba: Inicio; pulgar abajo: Volver (RF-15). Sin trazos, con las acciones globales de Android. */
+    override fun navigate(target: NavTarget) {
+        main.post {
+            val action =
+                when (target) {
+                    NavTarget.HOME -> AccessibilityService.GLOBAL_ACTION_HOME
+                    NavTarget.BACK -> AccessibilityService.GLOBAL_ACTION_BACK
+                }
+            val ok = service.performGlobalAction(action)
+            Log.i(TAG, "Navegación $target: ${if (ok) "Android la aceptó" else "Android la rechazó"}")
         }
     }
 

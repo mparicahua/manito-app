@@ -195,6 +195,16 @@ Borrar datos) o desinstala e instala de nuevo.
 6. Saca el cursor con "te quiero", ponlo encima de la esfera y haz el gatillo: no toca, y el registro dice que el
    cursor estaba sobre la esfera. El menú de la esfera se sigue abriendo con el dedo.
 
+## 15. Inicio y Volver con el pulgar (Fase 5)
+
+1. Abre una app cualquiera (por ejemplo Ajustes) y entra a una pantalla interna. Arma los gestos.
+2. **Pulgar abajo** medio segundo: vuelve atrás una vez, y la esfera muestra una flecha que regresa. Para volver otra
+   vez, suelta la pose y repítela.
+3. **Pulgar arriba** medio segundo: va a la pantalla de Inicio de Android, y la esfera muestra una casa.
+4. El puño sigue pausando y no navega. En **Probar gestos**, la postura dice "Pulgar arriba (Inicio)" o "Pulgar
+   abajo (Volver)" y el registro lo cuenta, sin salir de la pantalla.
+5. La esfera muestra el altavoz al subir o bajar el volumen (antes salía en blanco).
+
 ## Qué no hay todavía
 
 - La visión se apaga sola tras 2 minutos sin ver la mano, o al apagar la pantalla.

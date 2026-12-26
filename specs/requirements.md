@@ -148,9 +148,13 @@ El scroll por movimiento de la mano abierta queda como opción (`ScrollMode.SWIP
 
 *Como usuario, quiero volver atrás, ir a la pantalla de inicio o ver las apps recientes sin tocar el celular.*
 
-1. Cuando el usuario deslice la **mano abierta horizontalmente hacia la izquierda** (más que el umbral y con el componente horizontal dominante), el sistema debe ejecutar **Volver**.
-2. Cuando el usuario deslice la **mano abierta horizontalmente hacia la derecha**, el sistema debe abrir **Apps recientes**.
-3. Cuando el usuario mantenga la pose **🤟 (índice, meñique y pulgar extendidos)** durante 1 s, el sistema debe ir a **Inicio**. (Pendiente, 2026-12-25: esa pose ahora es el cursor, RF-7; hay que elegir otra para Inicio.)
+> Decidido el 2026-12-26 con Mharco: el **pulgar arriba** va a Inicio y el **pulgar abajo** vuelve atrás (MediaPipe ya reconoce las dos poses). Recientes todavía no tiene pose.
+
+1. Con los gestos armados, cuando el usuario mantenga el **pulgar abajo** 500 ms, el sistema debe ejecutar **Volver**.
+2. (Pendiente) **Apps recientes**: sin pose por ahora.
+3. Con los gestos armados, cuando el usuario mantenga el **pulgar arriba** 500 ms, el sistema debe ir a **Inicio**.
+3a. Cada pose navega una sola vez; para repetir hay que soltarla. El puño (pausa) no navega, y el pulgar no pausa.
+3b. En Probar gestos se reconoce y se cuenta en el registro, pero no sale de la pantalla.
 4. Estas tres acciones necesitan el permiso de Accesibilidad; sin él, el motor no debe reconocerlas.
 5. Después de una acción de navegación, el sistema no debe ejecutar otra durante el enfriamiento (por defecto 800 ms), porque cambiar de pantalla mueve la mano sin querer.
 6. La asignación de poses es inicial y se revisa con las pruebas en el celular; la pantalla Gestos debe mostrar qué pose hace qué.

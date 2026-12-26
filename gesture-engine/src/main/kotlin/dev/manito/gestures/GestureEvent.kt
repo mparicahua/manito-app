@@ -16,7 +16,7 @@ enum class NavTarget {
 }
 
 /**
- * Lo que el motor emite (design.md §4). La navegación (Volver, Inicio, Recientes) y el zoom llegan más adelante.
+ * Lo que el motor emite (design.md §4). Recientes y el zoom llegan más adelante.
  */
 sealed interface GestureEvent {
     /**

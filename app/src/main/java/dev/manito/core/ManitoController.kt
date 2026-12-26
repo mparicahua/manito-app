@@ -6,6 +6,7 @@ import dev.manito.gestures.GestureEngine
 import dev.manito.gestures.EngineDiagnostics
 import dev.manito.gestures.GestureEvent
 import dev.manito.gestures.GestureOutcome
+import dev.manito.gestures.NavTarget
 import dev.manito.gestures.model.HandFrame
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
@@ -93,6 +94,7 @@ class ManitoController(
         val pendingTap: GestureEvent.CursorClick?
         val pendingHide: Boolean
         val pendingVolume: List<Boolean>
+        val pendingNav: NavTarget?
         val tapArea: ScreenArea?
         val avoidArea: ScreenArea?
         val scrollArea: ScreenArea?
@@ -109,6 +111,7 @@ class ManitoController(
             var tap: GestureEvent.CursorClick? = null
             var hide = false
             val volume = mutableListOf<Boolean>()
+            var nav: NavTarget? = null
             // En práctica el scroll va solo al texto de prueba; si no se ve, no se desliza nada.
             val area = if (practiceMode) practiceArea else null
             val canScroll = !practiceMode || area != null
@@ -156,7 +159,11 @@ class ManitoController(
                             hide = true
                             next
                         }
-                        is GestureEvent.Navigate -> next
+                        is GestureEvent.Navigate -> {
+                            // En práctica no se sale de la pantalla: solo se cuenta en el registro.
+                            if (next.vision == VisionState.ACTIVE && !practiceMode) nav = event.target
+                            next
+                        }
                         is GestureEvent.Volume -> {
                             if (next.vision == VisionState.ACTIVE) volume += event.direction == Direction.UP
                             next
@@ -169,6 +176,7 @@ class ManitoController(
             pendingCursor = cursor
             pendingHide = hide
             pendingVolume = volume
+            pendingNav = nav
             avoidArea = sphereArea
             // En práctica el toque solo vale sobre el botón de prueba; sin el botón a la vista no se toca nada.
             val testButton = if (practiceMode) practiceTapArea else null
@@ -176,7 +184,7 @@ class ManitoController(
             tapArea = testButton
             scrollArea = area
             target = actions
-            if ((scroll != null || screenshot || tap != null || volume.isNotEmpty()) && target == null) {
+            if ((scroll != null || screenshot || tap != null || volume.isNotEmpty() || nav != null) && target == null) {
                 addLog("El gesto no llegó a la pantalla: el servicio de accesibilidad de Manito no está conectado.")
             }
         }
@@ -197,6 +205,7 @@ class ManitoController(
             target?.tap(x, y, tapArea, avoidArea)
         }
         pendingVolume.forEach { up -> target?.volume(up) }
+        pendingNav?.let { target?.navigate(it) }
     }
 
     /** El servicio de accesibilidad se conecta (con sus acciones) o se desconecta (`null`). */

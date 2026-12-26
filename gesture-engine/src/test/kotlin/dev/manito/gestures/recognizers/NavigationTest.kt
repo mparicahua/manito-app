@@ -49,7 +49,13 @@ class NavigationTest {
 
     @Test
     fun `soltar y volver a hacer la pose navega otra vez`() {
-        val script = hand(Pose.THUMB_DOWN).at(holdMs = 700).pose(Pose.FIST).hold(500).pose(Pose.THUMB_DOWN).hold(700)
+        val script =
+            hand(Pose.THUMB_DOWN)
+                .at(holdMs = 700)
+                .pose(Pose.FIST)
+                .hold(500)
+                .pose(Pose.THUMB_DOWN)
+                .hold(700)
 
         assertThat(navigations(engine.processAll(script))).containsExactly(NavTarget.BACK, NavTarget.BACK)
     }

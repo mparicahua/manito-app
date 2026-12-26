@@ -4,6 +4,7 @@ import dev.manito.gestures.Direction
 import dev.manito.gestures.EngineDiagnostics
 import dev.manito.gestures.GestureEvent
 import dev.manito.gestures.GestureOutcome
+import dev.manito.gestures.NavTarget
 import kotlin.math.ceil
 import kotlin.math.roundToInt
 
@@ -101,6 +102,7 @@ object SphereLooks {
                 is GestureEvent.Scroll -> if (event.direction == Direction.UP) SphereIcon.ARROW_UP else SphereIcon.ARROW_DOWN
                 GestureEvent.OkSign -> SphereIcon.CAMERA
                 is GestureEvent.CursorClick -> SphereIcon.TAP
+                is GestureEvent.Navigate -> if (event.target == NavTarget.HOME) SphereIcon.HOME else SphereIcon.BACK
                 is GestureEvent.Volume -> if (event.direction == Direction.UP) SphereIcon.VOLUME_UP else SphereIcon.VOLUME_DOWN
                 else -> return null
             }
