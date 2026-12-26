@@ -7,6 +7,7 @@ import dev.manito.gestures.GestureEvent.Navigate
 import dev.manito.gestures.GestureId
 import dev.manito.gestures.NavTarget
 import dev.manito.gestures.features.Posture
+import dev.manito.gestures.model.CannedGestureType
 import dev.manito.gestures.model.Handedness
 import dev.manito.gestures.testsupport.Pose
 import dev.manito.gestures.testsupport.hand
@@ -130,5 +131,48 @@ class NavigationTest {
         val script = hand(Pose.THUMB_UP).at(holdMs = 300).gone(200).at(holdMs = 300)
 
         assertThat(navigations(engine.processAll(script))).isEmpty()
+    }
+
+    @Test
+    fun `pulgar abajo vuelve atrás aunque MediaPipe no lo reconozca`() {
+        val events = engine.processAll(hand(Pose.THUMB_DOWN).canned(null).at(holdMs = 800))
+
+        assertThat(navigations(events)).containsExactly(NavTarget.BACK)
+    }
+
+    @Test
+    fun `pulgar arriba va a Inicio aunque MediaPipe no lo reconozca`() {
+        val events = engine.processAll(hand(Pose.THUMB_UP).canned(null).at(holdMs = 800))
+
+        assertThat(navigations(events)).containsExactly(NavTarget.HOME)
+    }
+
+    @Test
+    fun `pulgar abajo algo inclinado también vuelve atrás`() {
+        val events = engine.processAll(hand(Pose.THUMB_DOWN_TILTED).canned(null).at(holdMs = 800))
+
+        assertThat(navigations(events)).containsExactly(NavTarget.BACK)
+    }
+
+    @Test
+    fun `pulgar abajo vuelve atrás aunque MediaPipe crea que es un puño`() {
+        val events = engine.processAll(hand(Pose.THUMB_DOWN).canned(CannedGestureType.CLOSED_FIST).at(holdMs = 800))
+
+        assertThat(navigations(events)).containsExactly(NavTarget.BACK)
+    }
+
+    @Test
+    fun `el pulgar de lado no navega si MediaPipe no lo dice`() {
+        val events = engine.processAll(hand(Pose.THUMB_SIDE).canned(null).at(holdMs = 1_200))
+
+        assertThat(navigations(events)).isEmpty()
+    }
+
+    @Test
+    fun `un puño sin gesto de MediaPipe no navega`() {
+        val events = engine.processAll(hand(Pose.FIST).canned(null).at(holdMs = 1_500))
+
+        assertThat(navigations(events)).isEmpty()
+        assertThat(events).contains(GestureEvent.TogglePause)
     }
 }

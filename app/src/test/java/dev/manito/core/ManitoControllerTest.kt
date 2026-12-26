@@ -533,7 +533,7 @@ class ManitoControllerTest {
             c.registerActions(actions)
             c.turnOn()
 
-            feedPose(c, 2_700, victory = false)
+            feedPose(c, 2_900, victory = false)
 
             assertThat(scrolls).hasSizeGreaterThanOrEqualTo(3)
             // Subir la página es deslizar el dedo hacia abajo.
@@ -561,7 +561,7 @@ class ManitoControllerTest {
             c.registerActions(actions)
             c.turnOn()
 
-            feedPose(c, 2_700, victory = false)
+            feedPose(c, 2_900, victory = false)
             repeat(scrolls.size) { c.onScrollDispatched(true) }
 
             val texts = c.log.value.map { it.text }

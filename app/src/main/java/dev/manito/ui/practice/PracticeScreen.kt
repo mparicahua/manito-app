@@ -98,12 +98,16 @@ fun PracticeScreen(
                 modifier = Modifier.fillMaxWidth().weight(1f),
                 horizontalArrangement = Arrangement.spacedBy(12.dp),
             ) {
-                HandView(frame, Modifier.weight(0.3f).fillMaxHeight())
-                // El botón de prueba del clic va en el centro, entre la mano y el texto, sin taparlos.
-                Box(Modifier.weight(0.25f).fillMaxHeight(), contentAlignment = Alignment.Center) {
+                // El botón de prueba del clic va arriba del visor de la mano (pedido de Mharco, 2026-12-26).
+                Column(
+                    modifier = Modifier.weight(0.4f).fillMaxHeight(),
+                    verticalArrangement = Arrangement.spacedBy(12.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                ) {
                     TapTestButton(onTapArea)
+                    HandView(frame, Modifier.fillMaxWidth().weight(1f))
                 }
-                PracticeText(onTextArea, Modifier.weight(0.45f).fillMaxHeight())
+                PracticeText(onTextArea, Modifier.weight(0.6f).fillMaxHeight())
             }
         }
     }
@@ -272,14 +276,16 @@ private fun HandView(
     modifier: Modifier = Modifier,
 ) {
     val bones = HAND_BONES
-    val hand = frame?.hands?.firstOrNull()
+    val hands = frame?.hands.orEmpty()
     Canvas(
         modifier = modifier.background(MaterialTheme.colorScheme.surfaceVariant, RoundedCornerShape(16.dp)),
     ) {
-        if (hand == null) return@Canvas
-        val points = hand.landmarks.map { Offset(it.x * size.width, it.y * size.height) }
-        bones.forEach { (a, b) -> drawLine(ManitoTurquoise.copy(alpha = 0.6f), points[a], points[b], strokeWidth = 6f) }
-        points.forEach { drawCircle(ManitoTurquoise, radius = 10f, center = it) }
+        // Todas las manos que ve MediaPipe (dos con el zoom activo), para comprobar los gestos de dos manos.
+        hands.forEach { hand ->
+            val points = hand.landmarks.map { Offset(it.x * size.width, it.y * size.height) }
+            bones.forEach { (a, b) -> drawLine(ManitoTurquoise.copy(alpha = 0.6f), points[a], points[b], strokeWidth = 6f) }
+            points.forEach { drawCircle(ManitoTurquoise, radius = 10f, center = it) }
+        }
     }
 }
 

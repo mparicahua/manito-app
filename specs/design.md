@@ -235,6 +235,8 @@ stateDiagram-v2
 
 **Zoom (RF-8, hecho el 2026-12-26):** `ZoomRecognizer`, con los **dos índices arriba** (aprobado por Mharco; las manos abiertas chocan con la pose de activación). Mira todas las manos del fotograma aunque el ajuste diga solo una. Tras 300 ms toma la distancia entre las puntas de los índices, en tamaños de mano; cada vez que crece 1,25 veces emite `Zoom(IN)` y cada vez que se achica lo mismo, `Zoom(OUT)`. Mientras sigue el zoom, el scroll con el índice no actúa. La app hace un pellizco de 250 ms en el centro de la pantalla. MediaPipe busca dos manos (`numHands = 2`) solo si el zoom está activado.
 
+**Rotación de la imagen (2026-12-26):** el sensor de la cámara frontal de la tablet está montado de lado; en vertical la imagen llegaba girada 90° a MediaPipe, cuyos gestos entrenados leían un pulgar a la izquierda como pulgar abajo. `HandTracker` gira cada imagen según `rotationDegrees` de CameraX antes de pasarla a MediaPipe, y el mapeo de puntos solo espeja. Además, el pulgar arriba o abajo se reconoce por los puntos si el pulgar es largo y está a menos de 40° de la vertical, y con el zoom activo el primer paso del índice arriba espera 500 ms y no actúa si se ve la otra mano.
+
 **Ajustes (RF-10, 2026-12-26):** `ManitoSettings` y `SettingsCodec` (Kotlin puro, probados) guardan en `SharedPreferences` la mano, cuánto duran armados (5, 10, 30 s o siempre, que apaga la pose de activación), el apagado automático (2, 5, 10 min o nunca) y los gestos desactivados. `ManitoController.applySettings` cambia el motor sin apagar la visión.
 
 ### 5.3 Valores por defecto (`EngineConfig`)

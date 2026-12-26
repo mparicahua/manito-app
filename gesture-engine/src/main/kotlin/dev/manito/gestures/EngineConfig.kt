@@ -104,6 +104,15 @@ data class EngineConfig(
     val zoomHoldMs: Long = 300,
     /** Cuántas veces tiene que crecer (o achicarse) la distancia entre los índices para un paso de zoom. */
     val zoomStepRatio: Float = 1.25f,
+    /** Largo mínimo del pulgar (base → punta, en tamaños de mano) para reconocer pulgar arriba o abajo por los puntos. */
+    val thumbMinLength: Float = 0.45f,
+    /** Ángulo máximo del pulgar respecto de la vertical para contar como pulgar arriba o abajo. */
+    val thumbMaxAngleDegrees: Float = 40f,
+    /**
+     * Con el zoom activo, el primer paso del índice arriba espera esto en vez de [poseScrollHoldMs]: da tiempo a que
+     * aparezca la otra mano si el usuario va a hacer zoom.
+     */
+    val poseScrollZoomHoldMs: Long = 500,
     /** Tiempo con el pulgar arriba o abajo para navegar (RF-15). */
     val navHoldMs: Long = 500,
     /** Tiempo mínimo entre dos navegaciones (design.md §5.2). */

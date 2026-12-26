@@ -193,7 +193,9 @@ class HandScript internal constructor(
 
                 Pose.THUMB_UP -> CannedGesture(CannedGestureType.THUMB_UP, 0.9f)
 
-                Pose.THUMB_DOWN -> CannedGesture(CannedGestureType.THUMB_DOWN, 0.9f)
+                Pose.THUMB_DOWN, Pose.THUMB_DOWN_TILTED -> CannedGesture(CannedGestureType.THUMB_DOWN, 0.9f)
+
+                Pose.THUMB_SIDE -> null
 
                 Pose.I_LOVE_YOU -> CannedGesture(CannedGestureType.I_LOVE_YOU, 0.9f)
 

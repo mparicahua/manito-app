@@ -3,6 +3,7 @@ package dev.manito.gestures
 import dev.manito.gestures.features.FeatureExtractor
 import dev.manito.gestures.features.HandFeatures
 import dev.manito.gestures.features.Point
+import dev.manito.gestures.features.Posture
 import dev.manito.gestures.model.Hand
 import dev.manito.gestures.model.HandFrame
 import dev.manito.gestures.model.HandLandmark
@@ -67,16 +68,27 @@ class GestureEngine(
             val postures = frame.hands.map { zoomExtractor.extract(it, frame.timestampMs).posture }
             zoom.process(frame.hands, postures, frame.timestampMs)?.let(candidates::add)
         }
-        // Con los dos índices arriba es zoom: el índice solo de una mano no debe hacer scroll a la vez.
+        // Con los dos índices arriba es zoom: el índice de una mano no debe hacer scroll a la vez. Tampoco si la otra mano
+        // ya está a la vista: puede estar subiendo para el zoom.
         val zooming = zoom.state != ZoomRecognizer.State.IDLE
-        if (zooming) poseScroll.reset()
-        if (GestureId.SCROLL in config.enabledGestures && !zooming) {
-            val recognizer =
-                when (config.scrollMode) {
-                    ScrollMode.POSE -> poseScroll::process
-                    ScrollMode.SWIPE -> scroll::process
+        val otherHandMayZoom =
+            GestureId.ZOOM in config.enabledGestures &&
+                frame.hands.size >= 2 &&
+                features?.posture == Posture.POINTING_UP
+        if (GestureId.SCROLL in config.enabledGestures) {
+            when (config.scrollMode) {
+                ScrollMode.POSE -> {
+                    if (zooming || otherHandMayZoom) {
+                        poseScroll.reset()
+                    } else {
+                        poseScroll.process(features, frame.timestampMs)?.let(candidates::add)
+                    }
                 }
-            recognizer(features, frame.timestampMs)?.let(candidates::add)
+
+                ScrollMode.SWIPE -> {
+                    scroll.process(features, frame.timestampMs)?.let(candidates::add)
+                }
+            }
         }
         if (GestureId.PAUSE in config.enabledGestures) {
             fist.process(features, frame.timestampMs)?.let(candidates::add)

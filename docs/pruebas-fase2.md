@@ -219,6 +219,11 @@ Borrar datos) o desinstala e instala de nuevo.
    lado) y quédate quieto un momento. Sepáralos: acerca, y la esfera muestra una lupa con más. Júntalos: aleja.
    Con un solo índice sigue el scroll hacia arriba. El zoom se activa al encender la visión, así que apágala y vuelve
    a encenderla después de instalar.
+5. **Zoom sin scroll**: sube primero un índice y, un momento después, el otro. No debe hacer scroll antes del zoom.
+   Con el zoom activo, el primer scroll con un solo índice tarda medio segundo (antes, 0,3 s).
+6. **Pulgar abajo derecho**: con la tablet en vertical y en horizontal, el pulgar apuntando hacia abajo vuelve atrás
+   (ya no hace falta ladearlo a la izquierda), y el pulgar arriba va a Inicio.
+7. En **Probar gestos**, el botón de prueba está arriba del visor, y el visor dibuja las dos manos.
 
 ## Qué no hay todavía
 

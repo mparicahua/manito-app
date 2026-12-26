@@ -150,8 +150,32 @@ enum class Pose(
         FIST.offsets.mapIndexed { i, point ->
             when (i) {
                 2 -> -0.4f to 0.1f
-                3 -> -0.45f to 0.35f
-                4 -> -0.48f to 0.6f
+                3 -> -0.45f to 0.4f
+                4 -> -0.48f to 0.7f
+                else -> point
+            }
+        },
+    ),
+
+    /** Pulgar abajo inclinado unos 30° hacia afuera. */
+    THUMB_DOWN_TILTED(
+        FIST.offsets.mapIndexed { i, point ->
+            when (i) {
+                2 -> -0.4f to 0.1f
+                3 -> -0.55f to 0.36f
+                4 -> -0.7f to 0.62f
+                else -> point
+            }
+        },
+    ),
+
+    /** Pulgar extendido hacia el costado (horizontal). */
+    THUMB_SIDE(
+        FIST.offsets.mapIndexed { i, point ->
+            when (i) {
+                2 -> -0.5f to -0.4f
+                3 -> -0.8f to -0.42f
+                4 -> -1.1f to -0.44f
                 else -> point
             }
         },

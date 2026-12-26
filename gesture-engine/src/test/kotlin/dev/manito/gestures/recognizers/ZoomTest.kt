@@ -134,4 +134,41 @@ class ZoomTest {
 
         assertThat(zooms(engine.processAll(together(r, l)))).isEmpty()
     }
+
+    @Test
+    fun `subir un índice y después el otro hace zoom sin scroll`() {
+        // La mano derecha llega primero; la izquierda aparece 400 ms después, ya con el índice arriba.
+        val r = hand(Pose.POINTING, Handedness.RIGHT).at(x = 0.7f, holdMs = 1_000).moveTo(x = 0.9f, overMs = 500)
+        val l = hand(Pose.POINTING, Handedness.LEFT).gone(400).at(x = 0.3f, holdMs = 600).moveTo(x = 0.1f, overMs = 500)
+
+        val events = engine.processAll(together(r, l))
+
+        assertThat(events.filterIsInstance<GestureEvent.Scroll>()).isEmpty()
+        assertThat(zooms(events)).isNotEmpty()
+    }
+
+    @Test
+    fun `con la otra mano a la vista el índice no hace scroll`() {
+        val r = hand(Pose.POINTING, Handedness.RIGHT).at(x = 0.7f, holdMs = 1_500)
+        val l = hand(Pose.FIST, Handedness.LEFT).at(x = 0.3f, holdMs = 1_500)
+
+        assertThat(engine.processAll(together(r, l)).filterIsInstance<GestureEvent.Scroll>()).isEmpty()
+    }
+
+    @Test
+    fun `con el zoom activo el primer scroll con el índice espera un poco más, la paz no`() {
+        val pointing = engine.processAll(hand(Pose.POINTING).at(holdMs = 400))
+        val victory =
+            GestureEngine(
+                EngineConfig(requireActivationPose = false),
+            ).processAll(hand(Pose.VICTORY).at(holdMs = 400))
+        val noZoom =
+            GestureEngine(
+                EngineConfig(requireActivationPose = false, enabledGestures = setOf(GestureId.SCROLL)),
+            ).processAll(hand(Pose.POINTING).at(holdMs = 400))
+
+        assertThat(pointing.filterIsInstance<GestureEvent.Scroll>()).isEmpty()
+        assertThat(victory.filterIsInstance<GestureEvent.Scroll>()).hasSize(1)
+        assertThat(noZoom.filterIsInstance<GestureEvent.Scroll>()).hasSize(1)
+    }
 }

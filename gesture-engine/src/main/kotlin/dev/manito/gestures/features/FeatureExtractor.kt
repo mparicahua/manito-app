@@ -83,6 +83,9 @@ class FeatureExtractor(
                 canned.score >= config.minGestureScore &&
                 Finger.THUMB in extended
         if (longFingers == THREE_FINGERS && !trustedOpenPalm) return Posture.THREE_FINGERS
+        // Pulgar arriba o abajo por los puntos: MediaPipe falla si el pulgar no está justo vertical o si cree que es
+        // un puño. Solo con el pulgar largo y casi vertical, para no confundirlo con un puño de pulgar algo suelto.
+        if (longFingers.isEmpty() && Finger.THUMB in extended) thumbDirection(hand)?.let { return it }
         if (canned != null && canned.type != CannedGestureType.NONE && canned.score >= config.minGestureScore) {
             return canned.type.toPosture()
         }
@@ -94,6 +97,21 @@ class FeatureExtractor(
             longFingers == I_LOVE_YOU_FINGERS -> Posture.I_LOVE_YOU
             else -> Posture.UNKNOWN
         }
+    }
+
+    /** Pulgar arriba o abajo según hacia dónde apunta (base → punta), o `null` si no es claro. */
+    private fun thumbDirection(hand: Hand): Posture? {
+        val base = hand[HandLandmark.THUMB_MCP]
+        val tip = hand[HandLandmark.THUMB_TIP]
+        val size = distance(hand[HandLandmark.WRIST], hand[HandLandmark.MIDDLE_MCP]).coerceAtLeast(MIN_HAND_SIZE)
+        val dx = tip.x - base.x
+        val dy = tip.y - base.y
+        val length = hypot(dx, dy) / size
+        if (length < config.thumbMinLength) return null
+        val fromVertical = Math.toDegrees(kotlin.math.atan2(kotlin.math.abs(dx), kotlin.math.abs(dy)).toDouble())
+        if (fromVertical > config.thumbMaxAngleDegrees) return null
+        // En la imagen la `y` crece hacia abajo.
+        return if (dy < 0) Posture.THUMB_UP else Posture.THUMB_DOWN
     }
 
     private companion object {
