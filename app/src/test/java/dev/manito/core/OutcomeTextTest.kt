@@ -3,6 +3,7 @@ package dev.manito.core
 import dev.manito.gestures.Direction
 import dev.manito.gestures.GestureEvent
 import dev.manito.gestures.GestureOutcome
+import dev.manito.gestures.NavTarget
 import dev.manito.gestures.ScrollRejection
 import org.assertj.core.api.Assertions.assertThat
 import org.junit.jupiter.api.Test
@@ -117,5 +118,15 @@ class OutcomeTextTest {
     @Test
     fun `un clic sobre la esfera no toca y lo explica`() {
         assertThat(OutcomeText.tap(TapResult.ON_SPHERE)).contains("esfera")
+    }
+
+    @Test
+    fun `el pulgar dice a dónde va, y en práctica que no sale de la pantalla`() {
+        assertThat(OutcomeText.describe(GestureOutcome.Accepted(GestureEvent.Navigate(NavTarget.HOME), 0)))
+            .startsWith("Sí")
+            .contains("Inicio")
+        assertThat(OutcomeText.describe(GestureOutcome.Accepted(GestureEvent.Navigate(NavTarget.BACK), 0))).contains("Volver")
+        assertThat(OutcomeText.describe(GestureOutcome.Accepted(GestureEvent.Navigate(NavTarget.HOME), 0), practice = true))
+            .contains("práctica")
     }
 }

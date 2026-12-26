@@ -156,6 +156,7 @@ class ManitoController(
                             hide = true
                             next
                         }
+                        is GestureEvent.Navigate -> next
                         is GestureEvent.Volume -> {
                             if (next.vision == VisionState.ACTIVE) volume += event.direction == Direction.UP
                             next

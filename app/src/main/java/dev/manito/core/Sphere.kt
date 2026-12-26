@@ -15,6 +15,8 @@ enum class SphereIcon {
     TAP,
     VOLUME_UP,
     VOLUME_DOWN,
+    HOME,
+    BACK,
 }
 
 /** Lo que dibuja la esfera (RF-2.4, diseño "Estados de la esfera"). */

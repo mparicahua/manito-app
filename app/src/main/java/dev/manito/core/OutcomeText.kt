@@ -63,6 +63,7 @@ object OutcomeText {
                 if (practice) "Sí: clic. En práctica solo toca si el cursor está sobre el botón de prueba." else "Sí: clic donde apunta el cursor."
             is GestureEvent.CursorMoved -> "Cursor en pantalla."
             GestureEvent.CursorHidden -> "Cursor escondido."
+            is GestureEvent.Navigate -> ""
             is GestureEvent.Volume -> if (event.direction == Direction.UP) "Sí: sube el volumen." else "Sí: baja el volumen."
         }
 
@@ -84,6 +85,7 @@ object OutcomeText {
             GestureEvent.OkSign -> "el gesto OK"
             is GestureEvent.CursorClick -> "el clic"
             is GestureEvent.Volume -> "el volumen"
+            is GestureEvent.Navigate -> "el pulgar"
             GestureEvent.Armed, GestureEvent.Disarmed, is GestureEvent.CursorMoved, GestureEvent.CursorHidden -> "un gesto"
         }
 }

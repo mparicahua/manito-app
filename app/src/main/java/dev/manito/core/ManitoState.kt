@@ -1,5 +1,7 @@
 package dev.manito.core
 
+import dev.manito.gestures.NavTarget
+
 /** Estado de la visión (design.md §6.3). */
 enum class VisionState {
     OFF,
@@ -80,6 +82,9 @@ interface GestureActions {
         area: ScreenArea? = null,
         avoid: ScreenArea? = null,
     ) = Unit
+
+    /** Va a Inicio o vuelve atrás (RF-15). */
+    fun navigate(target: NavTarget) = Unit
 
     /** Sube ([up]) o baja un paso el volumen de lo que suena (RF-8). */
     fun volume(up: Boolean) = Unit

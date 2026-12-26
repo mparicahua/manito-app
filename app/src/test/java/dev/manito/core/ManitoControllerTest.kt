@@ -1,6 +1,7 @@
 package dev.manito.core
 
 import dev.manito.gestures.EngineConfig
+import dev.manito.gestures.NavTarget
 import dev.manito.gestures.ScrollMode
 import dev.manito.gestures.model.CannedGesture
 import dev.manito.gestures.model.CannedGestureType
@@ -27,6 +28,7 @@ class ManitoControllerTest {
     private val taps = mutableListOf<Triple<Float, Float, ScreenArea?>>()
     private val avoided = mutableListOf<ScreenArea?>()
     private val volumeSteps = mutableListOf<Boolean>()
+    private val navigations = mutableListOf<NavTarget>()
     private var screenshots = 0
     private val actions =
         object : GestureActions {
@@ -65,6 +67,10 @@ class ManitoControllerTest {
             ) {
                 taps += Triple(x, y, area)
                 avoided += avoid
+            }
+
+            override fun navigate(target: NavTarget) {
+                navigations += target
             }
 
             override fun volume(up: Boolean) {
@@ -143,6 +149,49 @@ class ManitoControllerTest {
             controller.onHandFrame(HandFrame(testScheduler.currentTime, listOf(Hand(landmarks, Handedness.RIGHT, 0.95f, gesture))))
         }
     }
+
+    /** Pulgar arriba (o abajo con [down]) quieto durante [ms]; MediaPipe lo reconoce. */
+    private fun TestScope.feedThumb(
+        controller: ManitoController,
+        ms: Long,
+        down: Boolean = false,
+    ) {
+        val steps = (ms / 66).toInt()
+        val gesture = CannedGesture(if (down) CannedGestureType.THUMB_DOWN else CannedGestureType.THUMB_UP, 0.9f)
+        repeat(steps) {
+            advanceTimeBy(66)
+            val landmarks = FIST.map { (dx, dy) -> Landmark(0.5f + dx * 0.2f, 0.5f + (dy + 0.75f) * 0.2f) }
+            controller.onHandFrame(HandFrame(testScheduler.currentTime, listOf(Hand(landmarks, Handedness.RIGHT, 0.95f, gesture))))
+        }
+    }
+
+    @Test
+    fun `pulgar arriba va a Inicio y pulgar abajo vuelve atrás`() =
+        runTest {
+            val c = poseController()
+            c.registerActions(actions)
+            c.turnOn()
+
+            feedThumb(c, 800)
+            feed(c, 400, y = 0.5f, fist = true)
+            feedThumb(c, 1_000, down = true)
+
+            assertThat(navigations).containsExactly(NavTarget.HOME, NavTarget.BACK)
+        }
+
+    @Test
+    fun `en práctica el pulgar no sale de la pantalla y lo explica`() =
+        runTest {
+            val c = poseController()
+            c.registerActions(actions)
+            c.turnOn()
+            c.setPracticeMode(true)
+
+            feedThumb(c, 800)
+
+            assertThat(navigations).isEmpty()
+            assertThat(c.log.value.map { it.text }).anyMatch { it.contains("Inicio") && it.contains("práctica") }
+        }
 
     /** Tres dedos (índice, medio y anular) durante [ms], con la palma moviéndose de [y] a [toY]. */
     private fun TestScope.feedThree(

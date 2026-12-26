@@ -133,6 +133,30 @@ enum class Pose(
         },
     ),
 
+    /** Pulgar arriba: puño con el pulgar extendido hacia arriba. Va a Inicio. */
+    THUMB_UP(
+        FIST.offsets.mapIndexed { i, point ->
+            when (i) {
+                2 -> -0.45f to -0.5f
+                3 -> -0.5f to -0.85f
+                4 -> -0.52f to -1.2f
+                else -> point
+            }
+        },
+    ),
+
+    /** Pulgar abajo: puño con el pulgar extendido hacia abajo. Vuelve atrás. */
+    THUMB_DOWN(
+        FIST.offsets.mapIndexed { i, point ->
+            when (i) {
+                2 -> -0.4f to 0.1f
+                3 -> -0.45f to 0.35f
+                4 -> -0.48f to 0.6f
+                else -> point
+            }
+        },
+    ),
+
     /** Dedos mezclados (índice y anular extendidos): una postura que no es ningún gesto. */
     MIXED(
         POINTING.offsets.mapIndexed { i, point ->

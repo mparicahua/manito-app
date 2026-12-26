@@ -5,6 +5,7 @@ import dev.manito.gestures.Direction
 import dev.manito.gestures.EngineDiagnostics
 import dev.manito.gestures.GestureEvent
 import dev.manito.gestures.GestureOutcome
+import dev.manito.gestures.NavTarget
 import dev.manito.gestures.ScrollRejection
 import org.assertj.core.api.Assertions.assertThat
 import org.junit.jupiter.api.Test
@@ -155,5 +156,14 @@ class SphereLooksTest {
 
         assertThat(look(on.copy(armed = true), up)).isEqualTo(SphereLook.Gesture(SphereIcon.VOLUME_UP, done = true))
         assertThat(look(on.copy(armed = true), down)).isEqualTo(SphereLook.Gesture(SphereIcon.VOLUME_DOWN, done = true))
+    }
+
+    @Test
+    fun `Inicio y Volver tienen su icono`() {
+        val home = EngineDiagnostics(lastOutcome = GestureOutcome.Accepted(GestureEvent.Navigate(NavTarget.HOME), 49_900))
+        val back = EngineDiagnostics(lastOutcome = GestureOutcome.Accepted(GestureEvent.Navigate(NavTarget.BACK), 49_900))
+
+        assertThat(look(on.copy(armed = true), home)).isEqualTo(SphereLook.Gesture(SphereIcon.HOME, done = true))
+        assertThat(look(on.copy(armed = true), back)).isEqualTo(SphereLook.Gesture(SphereIcon.BACK, done = true))
     }
 }
