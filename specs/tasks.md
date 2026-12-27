@@ -141,8 +141,10 @@ Código:
 > Cambiado el 2026-12-26 a pedido de Mharco: el pulido para el portafolio va antes de la publicación en Google Play (antes eran las fases 8 y 7).
 
 - [ ] **T7.1** Protocolo de precisión (RNF-4): 5 minutos moviendo la mano sin intención (contar acciones accidentales) y 20 intentos de cada gesto (contar aciertos). Repetir con poca luz y a 1 m. — **[Mharco]** mide, **[Claude]** ajusta umbrales con nuevas grabaciones.
-- [ ] **T7.2** README con diagramas (como en Nido), GIF o video demo de la app, arquitectura resumida, insignias de CI y cobertura. — **[Claude]** redacta, **[Mharco]** graba el GIF.
+- [ ] **T7.2** README con diagramas (como en Nido), capturas de las pantallas, arquitectura resumida, insignias de CI y cobertura. — **[Claude]** redacta, **[Mharco]** toma las capturas.
 - [ ] **T7.3** Versión 1.0: etiqueta en git y APK en GitHub Releases. — **[Mharco]**
+
+> El video demo para el portafolio queda para después (Mharco, 2026-12-27: "el video demo todavía no"). No es parte de esta fase.
 
 ## Fase 8 — Preparación para Google Play
 
