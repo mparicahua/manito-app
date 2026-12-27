@@ -3,7 +3,6 @@ package dev.manito.ui.practice
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
@@ -17,7 +16,6 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -37,6 +35,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import dev.manito.R
+import dev.manito.ui.components.ManitoHeader
 import dev.manito.core.LogEntry
 import dev.manito.core.ManitoState
 import dev.manito.core.ScreenArea
@@ -60,7 +59,6 @@ fun PracticeScreen(
     frame: HandFrame?,
     log: List<LogEntry>,
     onTurnOn: () -> Unit,
-    onBack: () -> Unit,
     onTextArea: (ScreenArea?) -> Unit,
     modifier: Modifier = Modifier,
     onTapArea: (ScreenArea?) -> Unit = {},
@@ -72,14 +70,7 @@ fun PracticeScreen(
             modifier = Modifier.padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
-                OutlinedButton(onClick = onBack) { Text(stringResource(R.string.practice_back)) }
-                Text(
-                    stringResource(R.string.practice_title),
-                    style = MaterialTheme.typography.headlineSmall,
-                    color = MaterialTheme.colorScheme.primary,
-                )
-            }
+            ManitoHeader(stringResource(R.string.practice_title))
             Text(stringResource(R.string.practice_intro), style = MaterialTheme.typography.bodyMedium)
             if (!visionOn) {
                 Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {

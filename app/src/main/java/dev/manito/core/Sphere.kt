@@ -88,6 +88,12 @@ object SphereLooks {
         )
     }
 
+    /**
+     * El gesto que el cartelito junto a la esfera nombra ahora (diseño "Visión encendida"), o `null` si no hay que
+     * mostrarlo. Solo los gestos que se ejecutaron: uno visto sin armar se queda en el icono gris de la esfera.
+     */
+    fun badge(look: SphereLook): SphereIcon? = (look as? SphereLook.Gesture)?.takeIf { it.done }?.icon
+
     private fun recentGesture(
         diagnostics: EngineDiagnostics,
         nowMs: Long,

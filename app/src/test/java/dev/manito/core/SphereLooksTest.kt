@@ -176,4 +176,12 @@ class SphereLooksTest {
         assertThat(look(on.copy(armed = true), zin)).isEqualTo(SphereLook.Gesture(SphereIcon.ZOOM_IN, done = true))
         assertThat(look(on.copy(armed = true), zout)).isEqualTo(SphereLook.Gesture(SphereIcon.ZOOM_OUT, done = true))
     }
+
+    @Test
+    fun `el cartelito nombra solo el gesto que se hizo`() {
+        assertThat(SphereLooks.badge(SphereLook.Gesture(SphereIcon.HOME, done = true))).isEqualTo(SphereIcon.HOME)
+        assertThat(SphereLooks.badge(SphereLook.Gesture(SphereIcon.HOME, done = false))).isNull()
+        assertThat(SphereLooks.badge(SphereLook.Armed(0.5f, 5, handVisible = true))).isNull()
+        assertThat(SphereLooks.badge(SphereLook.Off)).isNull()
+    }
 }

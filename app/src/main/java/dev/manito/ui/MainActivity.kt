@@ -23,6 +23,7 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
@@ -33,12 +34,15 @@ import dev.manito.core.ConsentDecision
 import dev.manito.core.PermissionFlow
 import dev.manito.core.PermissionStatus
 import dev.manito.core.PermissionStep
-import dev.manito.core.RestrictedSettings
 import dev.manito.core.GestureCatalog
+import dev.manito.core.RestrictedSettings
 import dev.manito.core.TileLogic
 import dev.manito.tile.ManitoTileService
+import dev.manito.tile.SphereTileService
 import dev.manito.ui.gestures.GesturesScreen
+import dev.manito.ui.help.HelpScreen
 import dev.manito.ui.home.HomeScreen
+import dev.manito.ui.home.HomeShortcuts
 import dev.manito.ui.home.PermissionsSummary
 import dev.manito.ui.home.RecorderUi
 import dev.manito.ui.permissions.PermissionsActions
@@ -46,6 +50,7 @@ import dev.manito.ui.permissions.PermissionsScreen
 import dev.manito.ui.permissions.PermissionsUi
 import dev.manito.ui.practice.PracticeScreen
 import dev.manito.ui.settings.SettingsScreen
+import dev.manito.ui.settings.SphereSetting
 import dev.manito.ui.theme.ManitoTheme
 import dev.manito.vision.VisionService
 import kotlinx.coroutines.launch
@@ -93,7 +98,10 @@ class MainActivity : ComponentActivity() {
         refreshPermissions()
         decision.value = prefs.accessibilityDecision
         skippedNotifications.value = prefs.skippedNotifications
-        if (intent?.getBooleanExtra(EXTRA_PRACTICE, false) == true) practicing.value = true
+        pageFrom(intent)?.let {
+            page.value = it
+            practicing.value = it == Page.PRACTICE
+        }
         if (PermissionFlow.showOnLaunch(currentStatus(), decision.value, prefs.flowFinished)) permissionsOpen.value = true
         offerTileAfterFirstStart()
         val mayBeRestricted = RestrictedSettings.mayBlock(Build.VERSION.SDK_INT, installer())
@@ -129,70 +137,100 @@ class MainActivity : ComponentActivity() {
                             ),
                         modifier = Modifier.safeDrawingPadding(),
                     )
-                } else if (practicing.value) {
-                    val diagnostics by container.controller.diagnostics.collectAsState()
-                    val frame by container.controller.lastFrame.collectAsState()
-                    val log by container.controller.log.collectAsState()
-                    BackHandler { showPractice(false) }
-                    PracticeScreen(
-                        state = state,
-                        diagnostics = diagnostics,
-                        frame = frame,
-                        log = log,
-                        onTurnOn = ::turnOn,
-                        onBack = { showPractice(false) },
-                        onTextArea = container.controller::setPracticeArea,
-                        onTapArea = container.controller::setPracticeTapArea,
-                        modifier = Modifier.safeDrawingPadding(),
-                    )
-                } else if (page.value == Page.GESTURES) {
-                    val settings by container.settings.settings.collectAsState()
-                    BackHandler { page.value = Page.HOME }
-                    GesturesScreen(
-                        settings = settings,
-                        onToggle = { id -> container.settings.update { GestureCatalog.toggle(it, id) } },
-                        onPractice = { showPractice(true) },
-                        onSettings = { page.value = Page.SETTINGS },
-                        onBack = { page.value = Page.HOME },
-                        modifier = Modifier.safeDrawingPadding(),
-                    )
-                } else if (page.value == Page.SETTINGS) {
-                    val settings by container.settings.settings.collectAsState()
-                    BackHandler { page.value = Page.HOME }
-                    SettingsScreen(
-                        settings = settings,
-                        onChange = container.settings::update,
-                        onBack = { page.value = Page.HOME },
-                        modifier = Modifier.safeDrawingPadding(),
-                    )
                 } else {
-                    val recorderState by container.recorder.state.collectAsState()
-                    val sphereVisible by container.spherePrefs.visible.collectAsState()
-                    HomeScreen(
-                        state = state,
-                        cameraDenied = !status.camera,
-                        onTurnOn = ::turnOn,
-                        onTurnOff = { VisionService.stop(this) },
-                        onOpenAccessibility = ::reviewPermissions,
-                        onPractice = { showPractice(true) },
-                        onGestures = { page.value = Page.GESTURES },
-                        onSettings = { page.value = Page.SETTINGS },
-                        sphereVisible = sphereVisible,
-                        onSphereVisible = container.spherePrefs::setVisible,
-                        onAddTile = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) ::requestAddTile else null,
-                        modifier = Modifier.safeDrawingPadding(),
-                        recorder = if (debuggable) RecorderUi(recorderState, container.recorder::record) else null,
-                        permissions =
-                            PermissionsSummary(
-                                steps = PermissionFlow.steps(Build.VERSION.SDK_INT),
-                                status = status,
-                                decision = decision.value,
-                                restricted =
-                                    RestrictedSettings.explain(Build.VERSION.SDK_INT, installer(), decision.value, status.accessibility),
-                                onReview = ::reviewPermissions,
-                                onOpenAppSettings = ::openAppSettings,
-                            ),
-                    )
+                    AppShell(page = page.value, onPage = ::go, modifier = Modifier.safeDrawingPadding()) { shown ->
+                        when (shown) {
+                            Page.PRACTICE -> {
+                                val diagnostics by container.controller.diagnostics.collectAsState()
+                                val frame by container.controller.lastFrame.collectAsState()
+                                val log by container.controller.log.collectAsState()
+                                BackHandler { go(Page.HOME) }
+                                PracticeScreen(
+                                    state = state,
+                                    diagnostics = diagnostics,
+                                    frame = frame,
+                                    log = log,
+                                    onTurnOn = ::turnOn,
+                                    onTextArea = container.controller::setPracticeArea,
+                                    onTapArea = container.controller::setPracticeTapArea,
+                                )
+                            }
+
+                            Page.GESTURES -> {
+                                val settings by container.settings.settings.collectAsState()
+                                BackHandler { go(Page.HOME) }
+                                GesturesScreen(
+                                    settings = settings,
+                                    onToggle = { id -> container.settings.update { GestureCatalog.toggle(it, id) } },
+                                    onSettings = { go(Page.SETTINGS) },
+                                )
+                            }
+
+                            Page.SETTINGS -> {
+                                val settings by container.settings.settings.collectAsState()
+                                val sphereVisible by container.spherePrefs.visible.collectAsState()
+                                BackHandler { go(Page.HOME) }
+                                SettingsScreen(
+                                    settings = settings,
+                                    onChange = container.settings::update,
+                                    sphere = SphereSetting(sphereVisible, state.accessibilityReady, container.spherePrefs::setVisible),
+                                )
+                            }
+
+                            Page.HELP -> {
+                                BackHandler { go(Page.HOME) }
+                                HelpScreen(
+                                    onBack = { go(Page.HOME) },
+                                    onPractice = { go(Page.PRACTICE) },
+                                    onWelcome = ::reviewPermissions,
+                                )
+                            }
+
+                            Page.HOME -> {
+                                val recorderState by container.recorder.state.collectAsState()
+                                val settings by container.settings.settings.collectAsState()
+                                HomeScreen(
+                                    state = state,
+                                    cameraDenied = !status.camera,
+                                    onTurnOn = ::turnOn,
+                                    onTurnOff = { VisionService.stop(this) },
+                                    shortcuts =
+                                        HomeShortcuts(
+                                            onGestures = { go(Page.GESTURES) },
+                                            onPractice = { go(Page.PRACTICE) },
+                                            onSettings = { go(Page.SETTINGS) },
+                                            onHelp = { go(Page.HELP) },
+                                            gesturesActive =
+                                                stringResource(
+                                                    R.string.gestures_active,
+                                                    GestureCatalog.activeCount(settings),
+                                                    GestureCatalog.entries.size,
+                                                ),
+                                            autoOff =
+                                                settings.autoOffMinutes?.let { stringResource(R.string.home_auto_off, it) }
+                                                    ?: stringResource(R.string.home_auto_off_never),
+                                        ),
+                                    onAddTile = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) ::requestAddTiles else null,
+                                    recorder = if (debuggable) RecorderUi(recorderState, container.recorder::record) else null,
+                                    permissions =
+                                        PermissionsSummary(
+                                            steps = PermissionFlow.steps(Build.VERSION.SDK_INT),
+                                            status = status,
+                                            decision = decision.value,
+                                            restricted =
+                                                RestrictedSettings.explain(
+                                                    Build.VERSION.SDK_INT,
+                                                    installer(),
+                                                    decision.value,
+                                                    status.accessibility,
+                                                ),
+                                            onReview = ::reviewPermissions,
+                                            onOpenAppSettings = ::openAppSettings,
+                                        ),
+                                )
+                            }
+                        }
+                    }
                 }
             }
         }
@@ -271,7 +309,7 @@ class MainActivity : ComponentActivity() {
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         setIntent(intent)
-        if (intent.getBooleanExtra(EXTRA_PRACTICE, false)) showPractice(true)
+        pageFrom(intent)?.let(::go)
     }
 
     /** La primera vez que la visión se enciende bien, ofrece añadir el botón al menú rápido (RF-13.7, T3.7). */
@@ -290,16 +328,31 @@ class MainActivity : ComponentActivity() {
         }
     }
 
-    /** Muestra el diálogo del sistema para añadir el botón "Manito" al menú rápido. */
+    /** Muestra el diálogo del sistema para añadir el botón "Manito" al menú rápido; luego, si se pide, el de Esfera. */
     @RequiresApi(Build.VERSION_CODES.TIRAMISU)
-    private fun requestAddTile() {
+    private fun requestAddTile(then: (() -> Unit)? = null) {
         runCatching {
             getSystemService(StatusBarManager::class.java).requestAddTileService(
                 ComponentName(this, ManitoTileService::class.java),
                 getString(R.string.tile_label),
                 Icon.createWithResource(this, R.drawable.ic_stat_hand),
                 mainExecutor,
-            ) { }
+            ) { then?.invoke() }
+        }
+    }
+
+    /** Desde Inicio: ofrece los dos botones del menú rápido, uno tras otro (Android muestra un diálogo por botón). */
+    @RequiresApi(Build.VERSION_CODES.TIRAMISU)
+    private fun requestAddTiles() {
+        requestAddTile {
+            runCatching {
+                getSystemService(StatusBarManager::class.java).requestAddTileService(
+                    ComponentName(this, SphereTileService::class.java),
+                    getString(R.string.tile_sphere_label),
+                    Icon.createWithResource(this, R.drawable.ic_sphere_eye),
+                    mainExecutor,
+                ) { }
+            }
         }
     }
 
@@ -314,9 +367,19 @@ class MainActivity : ComponentActivity() {
         super.onPause()
     }
 
-    private fun showPractice(show: Boolean) {
-        practicing.value = show
-        container.controller.setPracticeMode(show)
+    private fun showPractice(show: Boolean) = go(if (show) Page.PRACTICE else Page.HOME)
+
+    /** La pantalla que pide quien abrió la app (el menú de la esfera), o `null`. */
+    private fun pageFrom(intent: Intent?): Page? {
+        val name = intent?.getStringExtra(EXTRA_PAGE) ?: return null
+        return Page.entries.firstOrNull { it.name == name }
+    }
+
+    /** Cambia de pantalla; el modo práctica solo vale en Probar gestos. */
+    private fun go(target: Page) {
+        page.value = target
+        practicing.value = target == Page.PRACTICE
+        container.controller.setPracticeMode(target == Page.PRACTICE)
     }
 
     /**
@@ -339,14 +402,9 @@ class MainActivity : ComponentActivity() {
     private fun hasCamera() =
         ContextCompat.checkSelfPermission(this, Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED
 
-    private enum class Page {
-        HOME,
-        GESTURES,
-        SETTINGS,
-    }
 
     companion object {
-        /** Abre directo la pantalla Probar gestos (desde el menú de la esfera). */
-        const val EXTRA_PRACTICE = "dev.manito.extra.PRACTICE"
+        /** Abre directo una pantalla (el nombre de [Page]), desde el menú de la esfera. */
+        const val EXTRA_PAGE = "dev.manito.extra.PAGE"
     }
 }

@@ -4,6 +4,7 @@ import android.accessibilityservice.AccessibilityService
 import android.annotation.SuppressLint
 import android.content.Intent
 import android.graphics.PixelFormat
+import android.graphics.Typeface
 import android.graphics.Point
 import android.graphics.drawable.GradientDrawable
 import android.hardware.display.DisplayManager
@@ -17,17 +18,23 @@ import android.view.MotionEvent
 import android.view.View
 import android.view.ViewConfiguration
 import android.view.WindowManager
+import android.widget.FrameLayout
+import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.TextView
 import android.widget.Toast
+import androidx.core.content.ContextCompat
+import androidx.core.content.res.ResourcesCompat
 import dev.manito.AppContainer
 import dev.manito.R
 import dev.manito.core.ScreenArea
 import dev.manito.core.SphereGeometry
+import dev.manito.core.SphereIcon
 import dev.manito.core.SphereLooks
 import dev.manito.core.SphereSide
 import dev.manito.core.VisionState
 import dev.manito.ui.MainActivity
+import dev.manito.ui.Page
 import dev.manito.ui.VisionStarterActivity
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -60,6 +67,7 @@ class SphereOverlay(
     private var sphereParams: WindowManager.LayoutParams? = null
     private var menu: View? = null
     private var ticker: Job? = null
+    private var badge: Badge? = null
 
     /** Empieza a seguir el ajuste "esfera visible" del usuario. */
     fun start() {
@@ -77,6 +85,7 @@ class SphereOverlay(
     /** Giró la pantalla: la esfera vuelve a su borde y a su altura relativa. */
     fun onConfigurationChanged() {
         closeMenu()
+        showBadge(null)
         val view = sphere ?: return
         val params = sphereParams ?: return
         placeAtSavedPosition(params)
@@ -111,6 +120,8 @@ class SphereOverlay(
 
     private fun hide() {
         closeMenu()
+        badge?.remove()
+        badge = null
         ticker?.cancel()
         ticker = null
         sphere?.let { runCatching { windowManager.removeView(it) } }
@@ -128,7 +139,9 @@ class SphereOverlay(
         val window = controller.engineConfig.activationWindowMs
         while (scope.isActive) {
             val state = controller.state.value
-            view.show(SphereLooks.of(state, controller.diagnostics.value, SystemClock.uptimeMillis(), window))
+            val look = SphereLooks.of(state, controller.diagnostics.value, SystemClock.uptimeMillis(), window)
+            view.show(look)
+            showBadge(if (menu == null) SphereLooks.badge(look) else null)
             delay(if (state.vision == VisionState.OFF) 500 else 100)
         }
     }
@@ -175,6 +188,7 @@ class SphereOverlay(
                     if (!dragging && (abs(dx) > slop || abs(dy) > slop)) {
                         dragging = true
                         closeMenu()
+                        showBadge(null)
                     }
                     if (dragging) {
                         params.x = startX + dx.roundToInt()
@@ -205,32 +219,46 @@ class SphereOverlay(
         if (menu != null) closeMenu() else openMenu()
     }
 
-    /** Menú de la esfera (RF-2.3): encender o apagar la visión, probar gestos, abrir Manito y ocultar la esfera. */
+    /**
+     * Menú de la esfera (RF-2.3, diseño "Menú de la esfera"): encabezado con el estado de la visión, encender o
+     * apagar, Gestos, Probar gestos, Ajustes y ocultar la esfera.
+     */
     @SuppressLint("ClickableViewAccessibility")
     private fun openMenu() {
         val sphereParams = sphereParams ?: return
-        val visionOn = container.controller.state.value.vision != VisionState.OFF
+        showBadge(null)
+        val vision = container.controller.state.value.vision
+        val visionOn = vision != VisionState.OFF
         val panel =
             LinearLayout(service).apply {
                 orientation = LinearLayout.VERTICAL
                 val pad = dp(8)
                 setPadding(pad, pad, pad, pad)
-                background =
-                    GradientDrawable().apply {
-                        cornerRadius = dp(22).toFloat()
-                        setColor(PANEL)
-                    }
+                background = rounded(PANEL, 24, stroke = LINE)
                 elevation = dp(12).toFloat()
             }
+        panel.addView(menuHeader(vision))
         panel.addView(
-            item(if (visionOn) R.string.sphere_menu_turn_off else R.string.sphere_menu_turn_on, primary = !visionOn) {
-                if (visionOn) container.controller.stopVision() else startVision()
+            if (visionOn) {
+                item(R.string.sphere_menu_turn_off, R.drawable.ic_power) { container.controller.stopVision() }
+            } else {
+                item(R.string.sphere_menu_turn_on, R.drawable.ic_eye, primary = true) { startVision() }
             },
         )
-        panel.addView(item(R.string.sphere_menu_practice) { openApp(practice = true) })
-        panel.addView(item(R.string.sphere_menu_open_app) { openApp(practice = false) })
+        panel.addView(item(R.string.sphere_menu_gestures, R.drawable.ic_nav_gestures) { openApp(Page.GESTURES) })
+        panel.addView(item(R.string.sphere_menu_practice, R.drawable.ic_nav_practice) { openApp(Page.PRACTICE) })
+        panel.addView(item(R.string.sphere_menu_settings, R.drawable.ic_nav_settings) { openApp(Page.SETTINGS) })
         panel.addView(
-            item(R.string.sphere_menu_hide) {
+            View(service).apply {
+                setBackgroundColor(LINE)
+                layoutParams =
+                    LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(1)).apply {
+                        setMargins(dp(8), dp(2), dp(8), dp(2))
+                    }
+            },
+        )
+        panel.addView(
+            item(R.string.sphere_menu_hide, R.drawable.ic_eye_off, muted = true) {
                 // Ocultar la esfera también apaga la visión (RF-2.5).
                 container.controller.stopVision()
                 container.spherePrefs.setVisible(false)
@@ -238,7 +266,7 @@ class SphereOverlay(
             },
         )
         val (width, _) = screenSize()
-        val menuWidth = dp(240)
+        val menuWidth = dp(250)
         val onLeft = container.spherePrefs.position.side == SphereSide.LEFT
         val params =
             WindowManager.LayoutParams(
@@ -269,6 +297,41 @@ class SphereOverlay(
         sphere?.menuOpen = true
     }
 
+    /** "Manito" y, a la derecha, un punto de color con el estado de la visión. */
+    private fun menuHeader(vision: VisionState): View =
+        LinearLayout(service).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            setPadding(dp(10), dp(8), dp(10), dp(10))
+            addView(
+                TextView(service).apply {
+                    setText(R.string.home_title)
+                    setTextSize(TypedValue.COMPLEX_UNIT_SP, 16f)
+                    setTextColor(LIGHT_TEXT)
+                    typeface = font(R.font.space_grotesk_bold)
+                },
+                LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f),
+            )
+            val (dot, status) =
+                when (vision) {
+                    VisionState.OFF -> GRAY_DOT to R.string.sphere_menu_status_off
+                    VisionState.PAUSED -> AMBER to R.string.sphere_menu_status_paused
+                    else -> TURQUOISE to R.string.sphere_menu_status_on
+                }
+            addView(
+                View(service).apply { background = GradientDrawable().apply { shape = GradientDrawable.OVAL; setColor(dot) } },
+                LinearLayout.LayoutParams(dp(8), dp(8)).apply { marginEnd = dp(8) },
+            )
+            addView(
+                TextView(service).apply {
+                    setText(status)
+                    setTextSize(TypedValue.COMPLEX_UNIT_SP, 12f)
+                    setTextColor(MUTED_TEXT)
+                    typeface = font(R.font.inter_regular)
+                },
+            )
+        }
+
     private fun closeMenu() {
         menu?.let { runCatching { windowManager.removeView(it) } }
         menu = null
@@ -277,23 +340,38 @@ class SphereOverlay(
 
     private fun item(
         text: Int,
+        icon: Int,
         primary: Boolean = false,
+        muted: Boolean = false,
         onClick: () -> Unit,
     ): TextView =
         TextView(service).apply {
             setText(text)
             setTextSize(TypedValue.COMPLEX_UNIT_SP, 15f)
-            setTextColor(if (primary) ON_TURQUOISE else LIGHT_TEXT)
-            minHeight = dp(52)
+            val color =
+                when {
+                    primary -> ON_TURQUOISE
+                    muted -> SOFT_TEXT
+                    else -> LIGHT_TEXT
+                }
+            setTextColor(color)
+            typeface = font(if (primary) R.font.inter_semibold else R.font.inter_medium)
+            minHeight = dp(if (primary) 56 else 52)
             gravity = Gravity.CENTER_VERTICAL
             setPadding(dp(14), 0, dp(14), 0)
-            if (primary) {
-                background =
-                    GradientDrawable().apply {
-                        cornerRadius = dp(16).toFloat()
-                        setColor(TURQUOISE)
-                    }
+            compoundDrawablePadding = dp(12)
+            ContextCompat.getDrawable(service, icon)?.mutate()?.let { drawable ->
+                drawable.setTint(
+                    when {
+                        primary -> ON_TURQUOISE
+                        muted -> MUTED_TEXT
+                        else -> TURQUOISE
+                    },
+                )
+                drawable.setBounds(0, 0, dp(22), dp(22))
+                setCompoundDrawablesRelative(drawable, null, null, null)
             }
+            if (primary) background = rounded(TURQUOISE, 16)
             isClickable = true
             isFocusable = true
             setOnClickListener {
@@ -301,6 +379,124 @@ class SphereOverlay(
                 onClick()
             }
         }
+
+    /** Muestra el cartelito con [icon] junto a la esfera, o lo esconde con `null`. */
+    private fun showBadge(icon: SphereIcon?) {
+        if (icon == null) {
+            badge?.hide()
+            return
+        }
+        val current = badge ?: Badge().also { badge = it }
+        current.show(icon)
+    }
+
+    /**
+     * El cartelito del diseño "Visión encendida": junto a la esfera, el icono del gesto, lo que hizo y con qué pose.
+     * No recibe toques, así que no estorba al dedo ni al clic del cursor.
+     */
+    private inner class Badge {
+        private val iconView =
+            ImageView(service).apply { setColorFilter(TURQUOISE) }
+        private val action =
+            TextView(service).apply {
+                setTextSize(TypedValue.COMPLEX_UNIT_SP, 15f)
+                setTextColor(LIGHT_TEXT)
+                typeface = font(R.font.inter_semibold)
+                maxLines = 1
+            }
+        private val pose =
+            TextView(service).apply {
+                setTextSize(TypedValue.COMPLEX_UNIT_SP, 12f)
+                setTextColor(MUTED_TEXT)
+                typeface = font(R.font.inter_regular)
+                maxLines = 1
+            }
+        private val view =
+            LinearLayout(service).apply {
+                orientation = LinearLayout.HORIZONTAL
+                gravity = Gravity.CENTER_VERTICAL
+                setPadding(dp(10), dp(10), dp(12), dp(10))
+                background = rounded(BADGE, 18, stroke = TURQUOISE_LINE)
+                elevation = dp(10).toFloat()
+                val tile =
+                    FrameLayout(service).apply {
+                        background = rounded(TURQUOISE_TILE, 13)
+                        addView(iconView, FrameLayout.LayoutParams(dp(22), dp(22), Gravity.CENTER))
+                    }
+                addView(tile, LinearLayout.LayoutParams(dp(40), dp(40)).apply { marginEnd = dp(10) })
+                addView(
+                    LinearLayout(service).apply {
+                        orientation = LinearLayout.VERTICAL
+                        addView(action)
+                        addView(pose)
+                    },
+                )
+            }
+        private val params =
+            WindowManager.LayoutParams(
+                WindowManager.LayoutParams.WRAP_CONTENT,
+                WindowManager.LayoutParams.WRAP_CONTENT,
+                WindowManager.LayoutParams.TYPE_ACCESSIBILITY_OVERLAY,
+                WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or
+                    WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE or
+                    WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN,
+                PixelFormat.TRANSLUCENT,
+            ).apply { gravity = Gravity.TOP or Gravity.START }
+        private var shown: SphereIcon? = null
+        private var attached = false
+
+        fun show(icon: SphereIcon) {
+            if (icon == shown && attached) return
+            val sphereParams = sphereParams ?: return
+            iconView.setImageResource(sphereIconDrawable(icon))
+            val (actionText, poseText) = badgeText(icon)
+            action.setText(actionText)
+            pose.setText(poseText)
+            view.measure(View.MeasureSpec.UNSPECIFIED, View.MeasureSpec.UNSPECIFIED)
+            val onLeft = container.spherePrefs.position.side == SphereSide.LEFT
+            params.x =
+                if (onLeft) {
+                    sphereParams.x + sizePx + dp(6)
+                } else {
+                    (sphereParams.x - view.measuredWidth - dp(6)).coerceAtLeast(0)
+                }
+            params.y = (sphereParams.y + sizePx / 2 - view.measuredHeight / 2).coerceAtLeast(0)
+            if (attached) {
+                runCatching { windowManager.updateViewLayout(view, params) }
+            } else {
+                try {
+                    windowManager.addView(view, params)
+                    attached = true
+                } catch (e: RuntimeException) {
+                    Log.w(TAG, "No se pudo mostrar el cartelito del gesto", e)
+                    return
+                }
+            }
+            view.contentDescription = service.getString(actionText)
+            shown = icon
+        }
+
+        fun hide() {
+            if (!attached) return
+            runCatching { windowManager.removeView(view) }
+            attached = false
+            shown = null
+        }
+
+        fun remove() = hide()
+    }
+
+    private fun rounded(
+        color: Int,
+        radiusDp: Int,
+        stroke: Int? = null,
+    ) = GradientDrawable().apply {
+        cornerRadius = dp(radiusDp).toFloat()
+        setColor(color)
+        stroke?.let { setStroke(dp(1), it) }
+    }
+
+    private fun font(res: Int): Typeface? = runCatching { ResourcesCompat.getFont(service, res) }.getOrNull()
 
     /**
      * Enciende la visión desde la esfera. En Android 14+ el servicio de cámara solo puede empezar con una pantalla de
@@ -318,11 +514,11 @@ class SphereOverlay(
         }
     }
 
-    private fun openApp(practice: Boolean) {
+    private fun openApp(page: Page) {
         val intent =
             Intent(service, MainActivity::class.java)
                 .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP)
-                .putExtra(MainActivity.EXTRA_PRACTICE, practice)
+                .putExtra(MainActivity.EXTRA_PAGE, page.name)
         runCatching { service.startActivity(intent) }
     }
 
@@ -344,11 +540,34 @@ class SphereOverlay(
 
     private fun dp(value: Int) = (value * density).roundToInt()
 
+    /** Lo que dice el cartelito de cada gesto: la acción y la pose. */
+    private fun badgeText(icon: SphereIcon): Pair<Int, Int> =
+        when (icon) {
+            SphereIcon.ARROW_UP -> R.string.badge_scroll_up to R.string.badge_scroll_up_pose
+            SphereIcon.ARROW_DOWN -> R.string.badge_scroll_down to R.string.badge_scroll_down_pose
+            SphereIcon.CAMERA -> R.string.badge_screenshot to R.string.badge_screenshot_pose
+            SphereIcon.TAP -> R.string.badge_click to R.string.badge_click_pose
+            SphereIcon.VOLUME_UP -> R.string.badge_volume_up to R.string.badge_volume_up_pose
+            SphereIcon.VOLUME_DOWN -> R.string.badge_volume_down to R.string.badge_volume_down_pose
+            SphereIcon.HOME -> R.string.badge_home to R.string.badge_home_pose
+            SphereIcon.BACK -> R.string.badge_back to R.string.badge_back_pose
+            SphereIcon.ZOOM_IN -> R.string.badge_zoom_in to R.string.badge_zoom_in_pose
+            SphereIcon.ZOOM_OUT -> R.string.badge_zoom_out to R.string.badge_zoom_out_pose
+        }
+
     private companion object {
         const val TAG = "Manito"
         const val PANEL = 0xFF1A1D24.toInt()
         const val TURQUOISE = 0xFF3DD9C1.toInt()
         const val ON_TURQUOISE = 0xFF0B1F1C.toInt()
         const val LIGHT_TEXT = 0xFFF2F4F7.toInt()
+        const val SOFT_TEXT = 0xFFC9D0DC.toInt()
+        const val MUTED_TEXT = 0xFF9AA3B2.toInt()
+        const val LINE = 0xFF262B35.toInt()
+        const val GRAY_DOT = 0xFF5A6272.toInt()
+        const val AMBER = 0xFFFFB067.toInt()
+        const val BADGE = 0xFF14171C.toInt()
+        const val TURQUOISE_LINE = 0xFF2A6B62.toInt()
+        const val TURQUOISE_TILE = 0xFF16332F.toInt()
     }
 }
