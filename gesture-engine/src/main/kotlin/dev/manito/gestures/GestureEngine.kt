@@ -202,6 +202,13 @@ class GestureEngine(
         gate.config = config
     }
 
+    /**
+     * La mano que el motor elegiría en [frame], ya llevada a derecha, sin procesarla (para calibrar, diseño 16): no
+     * cambia nada del motor. `null` si no hay una mano que valga.
+     */
+    fun peekHand(frame: HandFrame): Hand? =
+        selectHand(frame.hands)?.let { (hand, handedness) -> HandCanonicalizer.canonicalize(hand, handedness) }
+
     /** Características de la mano elegida, o `null` si no hay mano (y entonces todo vuelve a inactivo). */
     private fun featuresOf(frame: HandFrame): HandFeatures? {
         val selected = selectHand(frame.hands)

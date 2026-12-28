@@ -241,6 +241,8 @@ stateDiagram-v2
 
 **Ajustes (RF-10, 2026-12-26):** `ManitoSettings` y `SettingsCodec` (Kotlin puro, probados) guardan en `SharedPreferences` la mano, cuánto duran armados (5, 10, 30 s o siempre, que apaga la pose de activación), el apagado automático (2, 5, 10 min o nunca) y los gestos desactivados. `ManitoController.applySettings` cambia el motor sin apagar la visión.
 
+**Calibración personal (diseño 16, 2026-12-28):** `HandShape` resume la forma de la mano en 9 números que no dependen de la posición ni del tamaño: cuánto se estira cada dedo, cuánto asoma el pulgar por arriba y por abajo del resto de la mano, y las aperturas pulgar–índice e índice–medio. `CalibrationRecorder` graba 2 s de la pose; guarda la mediana como centro y un radio de dos veces la distancia del 90 % de las formas (entre 0,12 y 0,3). No guarda si vio la mano menos de 12 veces, si la forma cambió mucho o si choca con otra pose ya calibrada. `Calibration` va en `EngineConfig`: `FeatureExtractor` mira primero si la mano cae dentro del radio de una pose grabada, y con margen claro sobre la segunda; si no, decide la versión de fábrica. Mientras graba, el motor no procesa (un puño grabado no pausa). Se guarda como JSON en `SharedPreferences`; si no se entiende, se lee como sin calibrar.
+
 ### 5.3 Valores por defecto (`EngineConfig`)
 
 | Parámetro | Baja | Media (defecto) | Alta |

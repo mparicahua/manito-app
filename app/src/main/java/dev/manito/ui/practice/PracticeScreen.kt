@@ -153,7 +153,7 @@ private fun GateTag(
 }
 
 @Composable
-private fun VisionOffCard(onTurnOn: () -> Unit) {
+internal fun VisionOffCard(onTurnOn: () -> Unit) {
     Surface(shape = RoundedCornerShape(20.dp), color = ManitoPalette.Card, modifier = Modifier.fillMaxWidth()) {
         Row(
             modifier = Modifier.padding(16.dp),
@@ -503,7 +503,7 @@ private fun TriedRow(tried: Set<PracticePose>) {
 
 /** Dibuja los 21 puntos de cada mano con sus huesos, en la vista del usuario (como un espejo). */
 @Composable
-private fun HandView(
+internal fun HandView(
     frame: HandFrame?,
     color: Color,
     modifier: Modifier = Modifier,
@@ -567,7 +567,7 @@ private fun actionName(action: PracticeAction): Int =
     }
 
 @StringRes
-private fun postureName(posture: Posture): Int =
+internal fun postureName(posture: Posture): Int =
     when (posture) {
         Posture.OPEN_PALM -> R.string.posture_open
         Posture.CLOSED_FIST -> R.string.posture_fist

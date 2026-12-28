@@ -3,6 +3,7 @@ package dev.manito.core
 import dev.manito.gestures.EngineConfig
 import dev.manito.gestures.GestureId
 import dev.manito.gestures.HandPreference
+import dev.manito.gestures.calibration.Calibration
 
 /** Ajustes que elige el usuario (RF-10, RF-16, RF-17). */
 data class ManitoSettings(
@@ -13,6 +14,8 @@ data class ManitoSettings(
     val autoOffMinutes: Int? = 2,
     /** Gestos desactivados en la pantalla Gestos (RF-9). */
     val disabled: Set<GestureId> = emptySet(),
+    /** Las poses grabadas con la mano del usuario (diseño 16); van encima de las de fábrica. */
+    val calibration: Calibration = Calibration.EMPTY,
 ) {
     fun engineConfig(base: EngineConfig = EngineConfig()): EngineConfig =
         base.copy(
@@ -20,6 +23,7 @@ data class ManitoSettings(
             requireActivationPose = armedSeconds != null,
             activationWindowMs = (armedSeconds ?: DEFAULT_ARMED_SECONDS) * 1_000L,
             enabledGestures = GestureId.entries.toSet() - disabled,
+            calibration = calibration,
         )
 
     /** Cuántas manos busca la cámara: dos solo con el zoom activo, que gasta algo más de batería. */
@@ -40,7 +44,8 @@ object SettingsCodec {
     const val ARMED = "armado"
     const val AUTO_OFF = "apagado"
     const val DISABLED = "desactivados"
-    val KEYS = listOf(HAND, ARMED, AUTO_OFF, DISABLED)
+    const val CALIBRATION = "calibracion"
+    val KEYS = listOf(HAND, ARMED, AUTO_OFF, DISABLED, CALIBRATION)
 
     private const val ALWAYS = "siempre"
     private const val NEVER = "nunca"
@@ -51,6 +56,7 @@ object SettingsCodec {
             ARMED to (settings.armedSeconds?.toString() ?: ALWAYS),
             AUTO_OFF to (settings.autoOffMinutes?.toString() ?: NEVER),
             DISABLED to settings.disabled.joinToString(",") { it.name },
+            CALIBRATION to settings.calibration.encode(),
         )
 
     /** Lee lo guardado; lo que falte o no se entienda (una versión vieja, un valor roto) vuelve a su valor por defecto. */
@@ -77,7 +83,7 @@ object SettingsCodec {
                 .split(",")
                 .mapNotNull { name -> GestureId.entries.firstOrNull { it.name == name.trim() } }
                 .toSet()
-        return ManitoSettings(hand, armed, autoOff, disabled)
+        return ManitoSettings(hand, armed, autoOff, disabled, Calibration.decode(values[CALIBRATION]))
     }
 }
 
