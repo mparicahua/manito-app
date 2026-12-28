@@ -31,6 +31,7 @@ class ManitoControllerTest {
     private val navigations = mutableListOf<NavTarget>()
     private val zoomSteps = mutableListOf<Boolean>()
     private var screenshots = 0
+    private val systemActions = mutableListOf<QuickAction>()
     private val actions =
         object : GestureActions {
             override fun scroll(
@@ -80,6 +81,10 @@ class ManitoControllerTest {
 
             override fun volume(up: Boolean) {
                 volumeSteps += up
+            }
+
+            override fun systemAction(action: QuickAction) {
+                systemActions += action
             }
         }
 
@@ -287,6 +292,43 @@ class ManitoControllerTest {
             feedThumb(c, 1_000, down = true)
 
             assertThat(navigations).containsExactly(NavTarget.HOME, NavTarget.BACK)
+        }
+
+    @Test
+    fun `con otra acción elegida el pulgar arriba hace esa acción`() =
+        runTest {
+            val c = poseController()
+            c.registerActions(actions)
+            c.applySettings(
+                ManitoSettings(
+                    armedSeconds = null,
+                    actions = ActionMap().with(ActionGesture.THUMB_UP, QuickAction.RECENTS).with(ActionGesture.THUMB_DOWN, QuickAction.SCREENSHOT),
+                ),
+            )
+            c.turnOn()
+
+            feedThumb(c, 800)
+            feed(c, 400, y = 0.5f, fist = true)
+            feedThumb(c, 1_000, down = true)
+
+            assertThat(navigations).isEmpty()
+            assertThat(systemActions).containsExactly(QuickAction.RECENTS)
+            assertThat(screenshots).isEqualTo(1)
+            assertThat(c.log.value.map { it.text }).anyMatch { it.contains("apps recientes") }
+        }
+
+    @Test
+    fun `un gesto puesto en nada no hace nada`() =
+        runTest {
+            val c = poseController()
+            c.registerActions(actions)
+            c.applySettings(ManitoSettings(armedSeconds = null, actions = ActionMap().with(ActionGesture.THUMB_UP, QuickAction.NONE)))
+            c.turnOn()
+
+            feedThumb(c, 800)
+
+            assertThat(navigations).isEmpty()
+            assertThat(systemActions).isEmpty()
         }
 
     @Test
@@ -553,6 +595,30 @@ class ManitoControllerTest {
 
             assertThat(scrolls).isNotEmpty()
             assertThat(scrolls.map { it.first }).allMatch { it }
+        }
+
+    @Test
+    fun `con el scroll invertido el índice baja la página y la paz puesta en nada no desliza`() =
+        runTest {
+            val c = poseController()
+            c.registerActions(actions)
+            c.applySettings(
+                ManitoSettings(
+                    armedSeconds = null,
+                    actions = ActionMap().with(ActionGesture.POINTING_UP, ScrollAction.PAGE_DOWN).with(ActionGesture.VICTORY, ScrollAction.NONE),
+                ),
+            )
+            c.turnOn()
+
+            feedPose(c, 1_000, victory = false)
+            assertThat(scrolls).isNotEmpty()
+            // Bajar la página es deslizar el dedo hacia arriba.
+            assertThat(scrolls.map { it.first }).allMatch { it }
+
+            scrolls.clear()
+            feed(c, 600, y = 0.5f, fist = true)
+            feedPose(c, 1_500, victory = true)
+            assertThat(scrolls).isEmpty()
         }
 
     @Test

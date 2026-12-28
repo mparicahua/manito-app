@@ -13,6 +13,8 @@ data class ManitoSettings(
     val autoOffMinutes: Int? = 2,
     /** Gestos desactivados en la pantalla Gestos (RF-9). */
     val disabled: Set<GestureId> = emptySet(),
+    /** Qué acción hace cada gesto que se puede cambiar (diseño 17). */
+    val actions: ActionMap = ActionMap(),
 ) {
     fun engineConfig(base: EngineConfig = EngineConfig()): EngineConfig =
         base.copy(
@@ -40,7 +42,8 @@ object SettingsCodec {
     const val ARMED = "armado"
     const val AUTO_OFF = "apagado"
     const val DISABLED = "desactivados"
-    val KEYS = listOf(HAND, ARMED, AUTO_OFF, DISABLED)
+    const val ACTIONS = "acciones"
+    val KEYS = listOf(HAND, ARMED, AUTO_OFF, DISABLED, ACTIONS)
 
     private const val ALWAYS = "siempre"
     private const val NEVER = "nunca"
@@ -51,6 +54,7 @@ object SettingsCodec {
             ARMED to (settings.armedSeconds?.toString() ?: ALWAYS),
             AUTO_OFF to (settings.autoOffMinutes?.toString() ?: NEVER),
             DISABLED to settings.disabled.joinToString(",") { it.name },
+            ACTIONS to settings.actions.encode(),
         )
 
     /** Lee lo guardado; lo que falte o no se entienda (una versión vieja, un valor roto) vuelve a su valor por defecto. */
@@ -77,7 +81,7 @@ object SettingsCodec {
                 .split(",")
                 .mapNotNull { name -> GestureId.entries.firstOrNull { it.name == name.trim() } }
                 .toSet()
-        return ManitoSettings(hand, armed, autoOff, disabled)
+        return ManitoSettings(hand, armed, autoOff, disabled, ActionMap.decode(values[ACTIONS]))
     }
 }
 

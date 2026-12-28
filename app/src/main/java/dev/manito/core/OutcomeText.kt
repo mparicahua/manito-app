@@ -15,9 +15,10 @@ object OutcomeText {
     fun describe(
         outcome: GestureOutcome,
         practice: Boolean = false,
+        actions: ActionMap = ActionMap(),
     ): String =
         when (outcome) {
-            is GestureOutcome.Accepted -> accepted(outcome.event, practice)
+            is GestureOutcome.Accepted -> accepted(outcome.event, practice, actions)
             is GestureOutcome.Blocked ->
                 when (outcome.reason) {
                     GestureOutcome.BlockReason.DISARMED ->
@@ -50,17 +51,20 @@ object OutcomeText {
     private fun accepted(
         event: GestureEvent,
         practice: Boolean,
+        actions: ActionMap,
     ): String =
         when (event) {
             is GestureEvent.Scroll -> {
-                val where = if (event.direction == Direction.UP) "arriba" else "abajo"
+                val direction = if (event.steady) actions.scrollFor(event.direction) else event.direction
+                if (direction == null) return "Sí: reconocí el gesto, pero lo tienes puesto para que no haga nada."
+                val where = if (direction == Direction.UP) "arriba" else "abajo"
                 val suffix = if (practice) " Se desliza el texto de prueba." else ""
                 "Sí: scroll hacia $where.$suffix"
             }
             GestureEvent.Armed -> "Gestos armados: tienes unos segundos para hacer un gesto."
             GestureEvent.Disarmed -> "Gestos desarmados: pasó el tiempo sin gestos."
             GestureEvent.TogglePause -> "Reconocí el puño: pausa o reanudación."
-            GestureEvent.OkSign -> "Sí: gesto OK, pido una captura de pantalla."
+            GestureEvent.OkSign -> quick("gesto OK", actions.quickFor(event), practice)
             is GestureEvent.CursorClick ->
                 if (practice) "Sí: clic. En práctica solo toca si el cursor está sobre el botón de prueba." else "Sí: clic donde apunta el cursor."
             is GestureEvent.CursorMoved -> "Cursor en pantalla."
@@ -69,11 +73,31 @@ object OutcomeText {
                 val what = if (event.direction == ZoomDirection.IN) "acerco con zoom" else "alejo con zoom"
                 if (practice) "Sí: $what. En práctica no hago zoom en esta pantalla." else "Sí: $what."
             }
-            is GestureEvent.Navigate -> {
-                val what = if (event.target == NavTarget.HOME) "pulgar arriba, Inicio" else "pulgar abajo, Volver"
-                if (practice) "Sí: $what. En práctica no salgo de esta pantalla." else "Sí: $what."
-            }
+            is GestureEvent.Navigate ->
+                quick(if (event.target == NavTarget.HOME) "pulgar arriba" else "pulgar abajo", actions.quickFor(event), practice)
             is GestureEvent.Volume -> if (event.direction == Direction.UP) "Sí: sube el volumen." else "Sí: baja el volumen."
+        }
+
+    /** Un gesto de acción rápida con la acción que el usuario le puso (diseño 17). */
+    private fun quick(
+        gesture: String,
+        action: QuickAction?,
+        practice: Boolean,
+    ): String =
+        when (action) {
+            null, QuickAction.NONE -> "Sí: $gesture, pero lo tienes puesto para que no haga nada."
+            QuickAction.SCREENSHOT -> "Sí: $gesture, pido una captura de pantalla."
+            else -> {
+                val what =
+                    when (action) {
+                        QuickAction.HOME -> "Inicio"
+                        QuickAction.BACK -> "Volver"
+                        QuickAction.RECENTS -> "apps recientes"
+                        QuickAction.NOTIFICATIONS -> "notificaciones"
+                        else -> "bloquear la pantalla"
+                    }
+                if (practice) "Sí: $gesture, $what. En práctica no salgo de esta pantalla." else "Sí: $gesture, $what."
+            }
         }
 
     private fun rejected(rejection: ScrollRejection): String =

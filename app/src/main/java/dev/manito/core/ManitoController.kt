@@ -103,6 +103,7 @@ class ManitoController(
         val pendingHide: Boolean
         val pendingVolume: List<Boolean>
         val pendingNav: NavTarget?
+        val pendingSystem: QuickAction?
         val pendingZoom: List<Boolean>
         val tapArea: ScreenArea?
         val avoidArea: ScreenArea?
@@ -121,6 +122,7 @@ class ManitoController(
             var hide = false
             val volume = mutableListOf<Boolean>()
             var nav: NavTarget? = null
+            var system: QuickAction? = null
             val zoom = mutableListOf<Boolean>()
             // En práctica el scroll va solo al texto de prueba; si no se ve, no se desliza nada.
             val area = if (practiceMode) practiceArea else null
@@ -136,7 +138,7 @@ class ManitoController(
                 mutablePractice.value = practiceMonitor.onFrame(frame.timestampMs, posture, events, engineConfig)
             }
             diagnostics.lastOutcome?.takeIf { it !== previousOutcome }?.let {
-                if (!isRepeatedStep(it) && !isRepeatedVolume(it)) addLog(OutcomeText.describe(it, practiceMode))
+                if (!isRepeatedStep(it) && !isRepeatedVolume(it)) addLog(OutcomeText.describe(it, practiceMode, actionMap))
             }
             for (event in events) {
                 next =
@@ -150,12 +152,24 @@ class ManitoController(
                             hide = true
                             next.copy(vision = if (next.vision == VisionState.PAUSED) VisionState.ACTIVE else VisionState.PAUSED)
                         }
-                        GestureEvent.OkSign -> {
-                            if (next.vision == VisionState.ACTIVE) screenshot = true
+                        GestureEvent.OkSign, is GestureEvent.Navigate -> {
+                            // La acción que el usuario eligió para el gesto (diseño 17). En práctica solo vale la
+                            // captura: lo demás saldría de la pantalla.
+                            when (val action = actionMap.quickFor(event)) {
+                                null, QuickAction.NONE -> Unit
+                                QuickAction.SCREENSHOT -> if (next.vision == VisionState.ACTIVE) screenshot = true
+                                QuickAction.HOME, QuickAction.BACK ->
+                                    if (next.vision == VisionState.ACTIVE && !practiceMode) {
+                                        nav = if (action == QuickAction.HOME) NavTarget.HOME else NavTarget.BACK
+                                    }
+                                else -> if (next.vision == VisionState.ACTIVE && !practiceMode) system = action
+                            }
                             next
                         }
                         is GestureEvent.Scroll -> {
-                            if (next.vision == VisionState.ACTIVE && canScroll) scroll = event
+                            // Con la pose, el gesto puede tener otra dirección o ninguna (diseño 17).
+                            val mapped = if (event.steady) actionMap.scrollFor(event.direction)?.let { event.copy(direction = it) } else event
+                            if (next.vision == VisionState.ACTIVE && canScroll && mapped != null) scroll = mapped
                             next
                         }
                         is GestureEvent.CursorMoved -> {
@@ -178,11 +192,6 @@ class ManitoController(
                             if (next.vision == VisionState.ACTIVE && !practiceMode) zoom += event.direction == ZoomDirection.IN
                             next
                         }
-                        is GestureEvent.Navigate -> {
-                            // En práctica no se sale de la pantalla: solo se cuenta en el registro.
-                            if (next.vision == VisionState.ACTIVE && !practiceMode) nav = event.target
-                            next
-                        }
                         is GestureEvent.Volume -> {
                             if (next.vision == VisionState.ACTIVE) volume += event.direction == Direction.UP
                             next
@@ -196,6 +205,7 @@ class ManitoController(
             pendingHide = hide
             pendingVolume = volume
             pendingNav = nav
+            pendingSystem = system
             pendingZoom = zoom
             avoidArea = sphereArea
             // En práctica el toque solo vale sobre el botón de prueba; sin el botón a la vista no se toca nada.
@@ -204,7 +214,7 @@ class ManitoController(
             tapArea = testButton
             scrollArea = area
             target = actions
-            if ((scroll != null || screenshot || tap != null || volume.isNotEmpty() || nav != null || zoom.isNotEmpty()) && target == null) {
+            if ((scroll != null || screenshot || tap != null || volume.isNotEmpty() || nav != null || system != null || zoom.isNotEmpty()) && target == null) {
                 addLog("El gesto no llegó a la pantalla: el servicio de accesibilidad de Manito no está conectado.")
             }
         }
@@ -226,6 +236,7 @@ class ManitoController(
         }
         pendingVolume.forEach { up -> target?.volume(up) }
         pendingNav?.let { target?.navigate(it) }
+        pendingSystem?.let { target?.systemAction(it) }
         pendingZoom.forEach { zoomIn -> target?.zoom(zoomIn) }
     }
 
@@ -252,6 +263,9 @@ class ManitoController(
     val log: StateFlow<List<LogEntry>> = mutableLog.asStateFlow()
 
     @Volatile private var practiceMode = false
+
+    /** Qué hace cada gesto que el usuario puede cambiar (diseño 17). */
+    private var actionMap = ActionMap()
 
     private val practiceMonitor = PracticeMonitor()
     private val mutablePractice = MutableStateFlow(PracticeView())
@@ -291,6 +305,7 @@ class ManitoController(
             engineConfig = config
             engine.updateConfig(config)
             autoOffMinutes = settings.autoOffMinutes
+            actionMap = settings.actions
             val state = mutableState.value
             if (state.vision == VisionState.ACTIVE || state.vision == VisionState.PAUSED) {
                 if (!config.requireActivationPose) mutableState.update { it.copy(armed = true) }

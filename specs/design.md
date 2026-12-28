@@ -241,6 +241,8 @@ stateDiagram-v2
 
 **Ajustes (RF-10, 2026-12-26):** `ManitoSettings` y `SettingsCodec` (Kotlin puro, probados) guardan en `SharedPreferences` la mano, cuánto duran armados (5, 10, 30 s o siempre, que apaga la pose de activación), el apagado automático (2, 5, 10 min o nunca) y los gestos desactivados. `ManitoController.applySettings` cambia el motor sin apagar la visión.
 
+**Qué hace cada gesto (diseño 17, 2026-12-28):** `ActionMap` (Kotlin puro, probado) guarda solo lo que el usuario cambió; lo demás queda de fábrica. El motor no cambia: sigue dando `Navigate`, `OkSign` y `Scroll`, y `ManitoController` traduce cada uno a la acción elegida antes de llamar al servicio de accesibilidad (`GestureActions.systemAction` para Apps recientes, Notificaciones y Bloquear pantalla). En práctica solo la captura actúa, como antes. El puño, tres dedos, "te quiero" y el zoom no se pueden cambiar: el puño tiene que poder parar todo y los otros hacen cosas continuas.
+
 ### 5.3 Valores por defecto (`EngineConfig`)
 
 | Parámetro | Baja | Media (defecto) | Alta |
