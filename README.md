@@ -1,18 +1,43 @@
 # Manito
 
 [![CI](https://github.com/mparicahua/manito-app/actions/workflows/ci.yml/badge.svg)](https://github.com/mparicahua/manito-app/actions/workflows/ci.yml)
+![Cobertura del motor](https://img.shields.io/badge/cobertura%20del%20motor-%E2%89%A5%2080%25-3DD9C1)
+![Kotlin](https://img.shields.io/badge/Kotlin-2.5-7F52FF?logo=kotlin&logoColor=white)
+![Android](https://img.shields.io/badge/Android-9%2B-3DDC84?logo=android&logoColor=white)
+![Sin internet](https://img.shields.io/badge/permiso%20de%20internet-ninguno-1A1D24)
 
 Controla tu Android con gestos de la mano, usando la cámara. Hecho en Kotlin con MediaPipe.
 
 Manito sirve para cuando no puedes o no quieres tocar la pantalla: manos sucias o mojadas mientras cocinas, o el celular lejos en un soporte. Enciendes la visión desde una esfera flotante o desde el menú rápido de Android, armas los gestos con la mano abierta, y luego desplazas, tocas, vuelves atrás o subes el volumen con la mano.
 
-**Estado:** fase 6 en prueba: pantallas Gestos (catálogo con interruptores) y Ajustes (mano, tiempo armado, apagado automático), y zoom con los dos índices. Fase 5 en main: volumen con tres dedos (índice, medio y anular) subiendo o bajando la mano, pulgar arriba para ir a Inicio y pulgar abajo para Volver, y el clic del cursor ya no toca la esfera. Fase 4 en main: recorrido de permisos con explicación y consentimiento de accesibilidad, como pide Google Play. Antes, fase 3: El scroll y la captura con el gesto OK ya funcionan en otras apps (probado en una Galaxy Tab S10 FE). El scroll ahora es con poses quietas (índice arriba sube, paz baja) y hay cursor con clic de gatillo (pose "te quiero"). Hay una esfera flotante que muestra si Manito te mira, si los gestos están armados y qué gesto reconoció, y un botón "Manito" en el menú rápido de Android. Guía de prueba: [docs/pruebas-fase2.md](docs/pruebas-fase2.md).
+![Estados de la esfera](docs/img/esfera-estados.png)
+
+**Estado:** fases 0 a 6 terminadas y probadas en una Galaxy Tab S10 FE: motor de gestos, cámara, esfera flotante, botones del menú rápido, permisos con consentimiento, cursor, volumen, Inicio y Volver, zoom con dos manos, y las pantallas Inicio, Gestos, Probar gestos, Ajustes y Ayuda. Ahora va la fase 7, el pulido para el portafolio; la 8 deja todo listo para Google Play. Plan completo en [specs/tasks.md](specs/tasks.md).
+
+## Gestos
+
+| Pose | Qué hace |
+|------|----------|
+| Mano abierta, quieta 1 s | Arma los gestos por 10 s (cada gesto reinicia la cuenta) |
+| Índice arriba | Scroll hacia arriba; sostenida, otro cada segundo |
+| Paz (índice y medio) | Scroll hacia abajo; en TikTok pasa de video |
+| "Te quiero" (pulgar, índice y meñique) | Muestra un cursor en la punta del índice |
+| Gatillo: pegar el pulgar al costado y soltarlo | Clic donde está el cursor |
+| OK (pulgar con índice) | Captura de pantalla |
+| Tres dedos (índice, medio y anular), subir o bajar la mano | Volumen |
+| Pulgar arriba, bien estirado, 0,6 s | Inicio |
+| Pulgar abajo, bien estirado, 0,6 s | Volver |
+| Dos índices, uno con cada mano, separar o juntar | Acercar o alejar |
+| Puño 1 s | Pausar o seguir |
+
+Cada gesto se puede apagar en la pantalla Gestos, y en Ajustes se elige la mano (derecha, izquierda o ambas) y cuánto duran armados.
 
 ## Ideas clave
 
-- **La cámara solo mira cuando tú la enciendes**, para cuidar la batería y evitar gestos accidentales.
-- **Todo pasa en el teléfono.** Las imágenes no se guardan ni se envían; la app no pide acceso a internet.
-- **Pocos gestos, bien reconocidos:** scroll, pinza para hacer clic, volver, inicio, apps recientes, volumen y pausa.
+- **La cámara solo mira cuando tú la enciendes**, para cuidar la batería y evitar gestos accidentales. Se apaga sola si no ve tu mano un rato.
+- **Todo pasa en el teléfono.** Las imágenes no se guardan ni se envían; la app no pide acceso a internet. El motor solo ve los 21 puntos de la mano.
+- **Nada se dispara sin querer:** los gestos se arman con la mano abierta, y si Manito duda entre dos poses (por ejemplo puño o pulgar arriba) no hace nada y la esfera se pone ámbar.
+- **Probar antes de usar:** la pantalla Probar gestos muestra qué pose ve, qué haría y cuánto falta, sin tocar otras apps.
 
 ## Especificación (Spec Driven Development)
 
@@ -74,12 +99,18 @@ flowchart TB
     FE --> FIST[Puño]
     FE --> OK[OK]
     FE --> CUR[Cursor y clic]
+    FE --> NAV[Inicio y Volver]
+    FE --> VOL[Volumen]
+    F --> ZOOM["Zoom<br/>dos manos"]
     SCR --> ARB["Árbitro<br/>un gesto por fotograma"]
     FIST --> ARB
     OK --> ARB
     CUR --> ARB
+    NAV --> ARB
+    VOL --> ARB
+    ZOOM --> ARB
     ARB --> GATE{"Compuerta de activación<br/>¿armado?"}
-    GATE -- Sí --> OUT["GestureEvent<br/>Scroll, TogglePause, OkSign,<br/>CursorMoved, CursorClick"]
+    GATE -- Sí --> OUT["GestureEvent<br/>Scroll, TogglePause, OkSign, Cursor,<br/>Navigate, Volume, Zoom"]
     GATE -- No --> DROP[Se descarta]
     FE --> GATE
 ```
@@ -159,7 +190,17 @@ stateDiagram-v2
 
 ### Inicio y Volver
 
-**Pulgar arriba** medio segundo va a la pantalla de Inicio de Android; **pulgar abajo** vuelve atrás. Cada pose navega una vez: para repetir, la sueltas y la vuelves a hacer.
+**Pulgar arriba** 0,6 s va a la pantalla de Inicio de Android; **pulgar abajo** vuelve atrás. Cada pose navega una vez: para repetir, la sueltas y la vuelves a hacer.
+
+Lo que decide entre pulgar y puño es la punta del pulgar: tiene que sobresalir de los nudillos más o menos medio dedo. Recogida a la altura de los nudillos es puño (pausa). A medio sacar, Manito no está seguro y no hace nada. Después de navegar no pausa durante 1 s, y al revés, para que pasar de una pose a la otra no dispare las dos.
+
+```mermaid
+flowchart LR
+    T["Pulgar estirado,<br/>casi vertical"] --> M{"¿Cuánto sobresale<br/>de los nudillos?"}
+    M -- "nada" --> P["Puño<br/>1 s → pausa"]
+    M -- "poco" --> U["No está seguro<br/>no hace nada, esfera ámbar"]
+    M -- "medio dedo o más" --> N["Pulgar arriba o abajo<br/>0,6 s → Inicio o Volver"]
+```
 
 ### Zoom con dos manos
 
@@ -177,7 +218,7 @@ stateDiagram-v2
 
 ### La esfera
 
-La esfera flotante dice de un vistazo qué está pasando, también fuera de la app.
+La esfera flotante dice de un vistazo qué está pasando, también fuera de la app (la imagen de arriba muestra cada estado). Al lado aparece un cartel con el gesto que reconoció, y al tocarla abre su menú: encender o apagar la visión, Gestos, Probar gestos, Ajustes y ocultar la esfera.
 
 ```mermaid
 stateDiagram-v2
@@ -188,6 +229,8 @@ stateDiagram-v2
     Gesto --> Armada: después de 1 s
     Mirando --> GestoGris: gesto visto sin armar
     GestoGris --> Mirando: después de 1 s
+    Armada --> Duda: entre puño y pulgar
+    Duda --> Armada: pose clara
     Armada --> Mirando: 10 s sin gestos
     Armada --> Ambar: puño 1 s
     Ambar --> Armada: puño 1 s
@@ -195,7 +238,8 @@ stateDiagram-v2
 
     Mirando: Contorno turquesa con un ojo (late si ve la mano)
     Armada: Turquesa con anillo y segundos que quedan
-    Gesto: Flecha o cámara sobre turquesa
+    Gesto: Icono del gesto sobre turquesa, con un cartel al lado
+    Duda: Contorno ámbar con un signo de pregunta
     GestoGris: Icono gris con borde ámbar
     Ambar: Ámbar, en pausa
 ```
@@ -211,9 +255,10 @@ flowchart LR
 
 | Módulo | Qué es |
 |--------|--------|
-| `app/` | Aplicación Android (Kotlin, Jetpack Compose): pantalla de Inicio, servicio de cámara (CameraX + MediaPipe), servicio de accesibilidad con la esfera flotante, botón del menú rápido y grabador de gestos de depuración. Su lógica sin Android vive en `dev.manito.core` y se prueba en la JVM. |
+| `app/` | Aplicación Android (Kotlin, Jetpack Compose): pantallas Inicio, Gestos, Probar gestos, Ajustes y Ayuda; servicio de cámara (CameraX + MediaPipe); servicio de accesibilidad con la esfera flotante; botones Manito y Esfera del menú rápido; y un grabador de gestos escondido en un modo desarrollador. Su lógica sin Android vive en `dev.manito.core` y se prueba en la JVM. |
 | `gesture-engine/` | Motor de gestos en Kotlin puro, sin Android: recibe los puntos de la mano y decide qué gesto es. Se desarrolla con TDD. |
 | `specs/` | Especificación: requisitos, diseño y plan de tareas. |
+| `docs/` | Guía de prueba en el celular e imágenes del README (`docs/img/generar_esfera_estados.py` dibuja la de la esfera). |
 
 ## Compilar y probar
 
@@ -229,6 +274,10 @@ Requisitos: JDK 17 o superior. Para la app, Android Studio (o el SDK de Android 
 
 El CI corre todo esto en cada push y pull request, y deja el APK de depuración y el reporte de cobertura como artefactos descargables del run.
 
-## Tecnología prevista
+## Para desarrolladores: grabar gestos
 
-Kotlin · Jetpack Compose · CameraX · MediaPipe Tasks (Gesture Recognizer) · AccessibilityService · Quick Settings tile · DataStore · JUnit 5 · Kover · GitHub Actions
+En Ajustes, siete toques seguidos en la línea de abajo ("Manito · Kotlin y MediaPipe") activan el modo desarrollador. Aparece un grabador que guarda 5 s de los puntos de la mano (nunca imágenes) en `Descargas/Manito`, para copiarlos a las pruebas del motor y ajustar los umbrales con manos reales.
+
+## Tecnología
+
+Kotlin · Jetpack Compose · CameraX · MediaPipe Tasks (Gesture Recognizer) · AccessibilityService · Quick Settings tiles · SharedPreferences · JUnit 5 · AssertJ · Kover · ktlint · GitHub Actions
