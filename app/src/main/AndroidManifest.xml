@@ -1,6 +1,15 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- Sin permiso INTERNET: las imágenes nunca salen del teléfono (RNF-1). -->
-<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+  xmlns:tools="http://schemas.android.com/tools">
+
+  <!-- Si alguna biblioteca pidiera la red, se quita aquí; verificarSinInternet lo comprueba en cada compilación. -->
+  <uses-permission
+    android:name="android.permission.INTERNET"
+    tools:node="remove" />
+  <uses-permission
+    android:name="android.permission.ACCESS_NETWORK_STATE"
+    tools:node="remove" />
 
   <uses-feature
     android:name="android.hardware.camera"
