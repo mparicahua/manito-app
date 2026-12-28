@@ -54,7 +54,7 @@ class SphereView(
                 R.drawable.ic_sphere_eye,
                 R.drawable.ic_sphere_pause,
                 R.drawable.ic_sphere_close,
-            ) + SphereIcon.entries.map(::sphereIconDrawable)
+            ) + SphereIcon.entries.map(::sphereIconDrawable) + R.drawable.ic_help
         ).associateWith { ContextCompat.getDrawable(context, it)?.mutate() }
 
     init {
@@ -128,6 +128,12 @@ class SphereView(
             SphereLook.Paused -> {
                 circle(canvas, cx, cy, core, AMBER)
                 icon(canvas, R.drawable.ic_sphere_pause, cx, cy, DARK_ON_AMBER)
+            }
+
+            SphereLook.Unsure -> {
+                circle(canvas, cx, cy, core, DARK)
+                ring(canvas, cx, cy, core, AMBER, 3f)
+                icon(canvas, R.drawable.ic_help, cx, cy, AMBER)
             }
 
             is SphereLook.Gesture -> {
@@ -215,6 +221,7 @@ class SphereView(
                     is SphereLook.Looking -> R.string.sphere_looking
                     is SphereLook.Armed -> R.string.sphere_armed
                     SphereLook.Paused -> R.string.sphere_paused
+                    SphereLook.Unsure -> R.string.sphere_unsure
                     is SphereLook.Gesture -> R.string.sphere_gesture
                 },
             )

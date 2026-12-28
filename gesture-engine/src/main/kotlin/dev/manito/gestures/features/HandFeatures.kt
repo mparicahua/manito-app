@@ -39,6 +39,12 @@ enum class Posture {
 
     /** Índice, medio y anular extendidos; meñique recogido (RF-8). Controla el volumen; se reconoce por los puntos. */
     THREE_FINGERS,
+
+    /**
+     * Entre puño y pulgar arriba o abajo: el pulgar asoma un poco, pero no lo bastante (diseño 11c). Manito no hace
+     * nada hasta verlo claro.
+     */
+    UNSURE,
     UNKNOWN,
 }
 

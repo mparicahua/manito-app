@@ -37,6 +37,8 @@ class GestureEngine(
     private val cursor = CursorRecognizer(config)
     private val volume = VolumeRecognizer(config)
     private val navigation = NavigationRecognizer(config)
+    private var lastNavMs: Long? = null
+    private var lastPauseMs: Long? = null
     private val zoom = ZoomRecognizer(config)
 
     /** Solo para saber la postura de cada mano del zoom; su velocidad no se usa. */
@@ -90,8 +92,16 @@ class GestureEngine(
                 }
             }
         }
+        // Tras navegar no pausa por un momento, y tras pausar no navega: al pasar del pulgar al puño, o al revés, no se
+        // dispara el otro gesto por el camino (diseño 11c).
+        val sinceNav = lastNavMs?.let { frame.timestampMs - it }
+        val sincePause = lastPauseMs?.let { frame.timestampMs - it }
         if (GestureId.PAUSE in config.enabledGestures) {
-            fist.process(features, frame.timestampMs)?.let(candidates::add)
+            if (sinceNav != null && sinceNav < config.pauseNavGapMs) {
+                fist.reset()
+            } else {
+                fist.process(features, frame.timestampMs)?.let(candidates::add)
+            }
         }
         if (GestureId.SCREENSHOT in config.enabledGestures) {
             ok.process(features, frame.timestampMs)?.let(candidates::add)
@@ -100,7 +110,11 @@ class GestureEngine(
             cursor.process(features, indexTip, frame.timestampMs)?.let(candidates::add)
         }
         if (GestureId.NAVIGATION in config.enabledGestures) {
-            navigation.process(features, frame.timestampMs)?.let(candidates::add)
+            if (sincePause != null && sincePause < config.pauseNavGapMs) {
+                navigation.reset()
+            } else {
+                navigation.process(features, frame.timestampMs)?.let(candidates::add)
+            }
         }
         if (GestureId.VOLUME in config.enabledGestures) {
             volume.process(features, frame.timestampMs)?.let(candidates::add)
@@ -118,6 +132,11 @@ class GestureEngine(
 
         val gateBefore = gate.state
         val chosen = GestureArbiter.choose(candidates)
+        when (chosen) {
+            is GestureEvent.Navigate -> lastNavMs = frame.timestampMs
+            GestureEvent.TogglePause -> lastPauseMs = frame.timestampMs
+            else -> Unit
+        }
         val events = gate.process(features, frame.timestampMs, chosen)
         diagnostics =
             EngineDiagnostics(

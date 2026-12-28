@@ -133,13 +133,40 @@ enum class Pose(
         },
     ),
 
-    /** Pulgar arriba: puño con el pulgar extendido hacia arriba. Va a Inicio. */
+    /** Pulgar arriba: puño con el pulgar extendido hacia arriba, sobresaliendo de los nudillos. Va a Inicio. */
     THUMB_UP(
         FIST.offsets.mapIndexed { i, point ->
             when (i) {
                 2 -> -0.45f to -0.5f
-                3 -> -0.5f to -0.85f
-                4 -> -0.52f to -1.2f
+                3 -> -0.5f to -1.0f
+                4 -> -0.52f to -1.5f
+                else -> point
+            }
+        },
+    ),
+
+    /** El pulgar asoma un poco sobre los nudillos, pero no lo bastante: ni puño ni pulgar arriba (diseño 11c). */
+    THUMB_HALF(
+        FIST.offsets.mapIndexed { i, point ->
+            when (i) {
+                2 -> -0.45f to -0.5f
+                3 -> -0.5f to -0.9f
+                4 -> -0.52f to -1.28f
+                else -> point
+            }
+        },
+    ),
+
+    /**
+     * Puño con el pulgar algo suelto, apoyado de pie al costado del índice: es la pausa, aunque el pulgar quede casi
+     * vertical. La punta no sobresale de los nudillos.
+     */
+    FIST_LOOSE_THUMB(
+        FIST.offsets.mapIndexed { i, point ->
+            when (i) {
+                2 -> -0.5f to -0.4f
+                3 -> -0.5f to -0.7f
+                4 -> -0.42f to -0.98f
                 else -> point
             }
         },

@@ -131,6 +131,10 @@ class ManitoController(
             val diagnostics = engine.diagnostics
             mutableDiagnostics.value = diagnostics
             mutableLastFrame.value = frame
+            if (practiceMode) {
+                val posture = if (diagnostics.handVisible) diagnostics.posture else null
+                mutablePractice.value = practiceMonitor.onFrame(frame.timestampMs, posture, events, engineConfig)
+            }
             diagnostics.lastOutcome?.takeIf { it !== previousOutcome }?.let {
                 if (!isRepeatedStep(it) && !isRepeatedVolume(it)) addLog(OutcomeText.describe(it, practiceMode))
             }
@@ -249,9 +253,21 @@ class ManitoController(
 
     @Volatile private var practiceMode = false
 
+    private val practiceMonitor = PracticeMonitor()
+    private val mutablePractice = MutableStateFlow(PracticeView())
+
+    /** Lo que muestra Probar gestos: la pose, la acción, el anillo, las poses más vistas y las ya probadas. */
+    val practice: StateFlow<PracticeView> = mutablePractice.asStateFlow()
+
     /** En modo práctica se reconocen los gestos pero no se ejecutan acciones (design.md §10, modo Probar). */
     fun setPracticeMode(enabled: Boolean) {
-        practiceMode = enabled
+        synchronized(lock) {
+            if (practiceMode && !enabled) {
+                practiceMonitor.reset()
+                mutablePractice.value = PracticeView()
+            }
+            practiceMode = enabled
+        }
     }
 
     @Volatile private var practiceArea: ScreenArea? = null

@@ -87,7 +87,15 @@ class FeatureExtractor(
         // un puño. Solo con el pulgar largo y casi vertical, para no confundirlo con un puño de pulgar algo suelto.
         if (longFingers.isEmpty() && Finger.THUMB in extended) thumbDirection(hand)?.let { return it }
         if (canned != null && canned.type != CannedGestureType.NONE && canned.score >= config.minGestureScore) {
-            return canned.type.toPosture()
+            // MediaPipe a veces dice pulgar arriba o abajo con un puño de pulgar algo suelto: si el pulgar no sobresale
+            // de la mano, es un puño (la pausa), no Inicio ni Volver.
+            val cannedThumb = canned.type == CannedGestureType.THUMB_UP || canned.type == CannedGestureType.THUMB_DOWN
+            if (!cannedThumb || longFingers.isNotEmpty()) return canned.type.toPosture()
+            when (thumbReach(hand, up = canned.type == CannedGestureType.THUMB_UP)) {
+                ThumbReach.OUT -> return canned.type.toPosture()
+                ThumbReach.HALF -> return Posture.UNSURE
+                ThumbReach.TUCKED -> Unit
+            }
         }
         return when {
             extended.size >= OPEN_PALM_MIN_FINGERS -> Posture.OPEN_PALM
@@ -111,7 +119,43 @@ class FeatureExtractor(
         val fromVertical = Math.toDegrees(kotlin.math.atan2(kotlin.math.abs(dx), kotlin.math.abs(dy)).toDouble())
         if (fromVertical > config.thumbMaxAngleDegrees) return null
         // En la imagen la `y` crece hacia abajo.
-        return if (dy < 0) Posture.THUMB_UP else Posture.THUMB_DOWN
+        val up = dy < 0
+        return when (thumbReach(hand, up)) {
+            ThumbReach.OUT -> if (up) Posture.THUMB_UP else Posture.THUMB_DOWN
+            ThumbReach.HALF -> Posture.UNSURE
+            ThumbReach.TUCKED -> null
+        }
+    }
+
+    /** Cuánto asoma la punta del pulgar fuera del resto de la mano. */
+    private enum class ThumbReach {
+        /** Recogida a la altura de los nudillos o por dentro: puño. */
+        TUCKED,
+
+        /** Asoma, pero menos de [EngineConfig.thumbClearance]: no está claro. */
+        HALF,
+
+        /** Sobresale lo bastante: pulgar arriba o abajo. */
+        OUT,
+    }
+
+    /**
+     * Cuánto sobresale la punta del pulgar de todo el resto de la mano hacia arriba ([up]) o hacia abajo, en tamaños de
+     * mano (diseño 11c): en un puño queda apoyada a la altura de los nudillos.
+     */
+    private fun thumbReach(
+        hand: Hand,
+        up: Boolean,
+    ): ThumbReach {
+        val size = distance(hand[HandLandmark.WRIST], hand[HandLandmark.MIDDLE_MCP]).coerceAtLeast(MIN_HAND_SIZE)
+        val tip = hand[HandLandmark.THUMB_TIP].y
+        val others = NON_THUMB_POINTS.map { hand[it].y }
+        val out = (if (up) others.min() - tip else tip - others.max()) / size
+        return when {
+            out >= config.thumbClearance -> ThumbReach.OUT
+            out > config.thumbFistMax -> ThumbReach.HALF
+            else -> ThumbReach.TUCKED
+        }
     }
 
     private companion object {
@@ -122,6 +166,10 @@ class FeatureExtractor(
         val VICTORY_FINGERS = setOf(Finger.INDEX, Finger.MIDDLE)
         val I_LOVE_YOU_FINGERS = setOf(Finger.INDEX, Finger.PINKY)
         val THREE_FINGERS = setOf(Finger.INDEX, Finger.MIDDLE, Finger.RING)
+
+        /** La muñeca y los cuatro dedos largos: todo menos el pulgar. */
+        val NON_THUMB_POINTS =
+            intArrayOf(HandLandmark.WRIST) + (HandLandmark.INDEX_MCP..HandLandmark.PINKY_TIP).toList()
 
         val PALM_POINTS =
             intArrayOf(

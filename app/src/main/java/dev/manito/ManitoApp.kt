@@ -6,6 +6,7 @@ import android.util.Log
 import dev.manito.core.ManitoController
 import dev.manito.gestures.EngineConfig
 import dev.manito.overlay.SpherePrefs
+import dev.manito.settings.DeveloperPrefs
 import dev.manito.settings.SettingsRepository
 import dev.manito.tile.ManitoTileService
 import dev.manito.tile.SphereTileService
@@ -38,6 +39,8 @@ class AppContainer(
 
     /** Ajustes guardados (Fase 6): se aplican al controlador cada vez que cambian, sin apagar la visión. */
     val settings = SettingsRepository(app)
+
+    val developerPrefs = DeveloperPrefs(app)
 
     val controller =
         ManitoController(

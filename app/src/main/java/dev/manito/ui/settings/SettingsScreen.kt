@@ -1,5 +1,7 @@
 package dev.manito.ui.settings
 
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -16,6 +18,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
@@ -47,6 +50,10 @@ fun SettingsScreen(
     onChange: ((ManitoSettings) -> ManitoSettings) -> Unit,
     sphere: SphereSetting,
     modifier: Modifier = Modifier,
+    /** `null` con el modo desarrollador apagado. */
+    developer: DeveloperUi? = null,
+    /** Un toque en la línea de la versión: siete seguidos activan el modo desarrollador. */
+    onVersionTap: () -> Unit = {},
 ) {
     Surface(modifier = modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
         Box(Modifier.fillMaxSize().verticalScroll(rememberScrollState()), contentAlignment = Alignment.TopCenter) {
@@ -107,12 +114,21 @@ fun SettingsScreen(
                         Switch(checked = sphere.visible, onCheckedChange = sphere.onVisible)
                     }
                 }
+                developer?.let { ui -> Section(R.string.settings_developer) { DeveloperContent(ui) } }
                 Text(
                     stringResource(R.string.settings_footer),
                     style = MaterialTheme.typography.bodySmall,
                     color = ManitoPalette.TextMuted,
                     textAlign = TextAlign.Center,
-                    modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
+                    modifier =
+                        Modifier
+                            .fillMaxWidth()
+                            .padding(top = 8.dp)
+                            .clickable(
+                                interactionSource = remember { MutableInteractionSource() },
+                                indication = null,
+                                onClick = onVersionTap,
+                            ),
                 )
             }
         }

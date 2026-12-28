@@ -9,6 +9,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
@@ -30,15 +31,10 @@ import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -64,7 +60,6 @@ import dev.manito.ui.theme.ManitoAmber
 import dev.manito.ui.theme.ManitoPalette
 import dev.manito.ui.theme.ManitoTheme
 import dev.manito.ui.theme.ManitoTurquoise
-import dev.manito.vision.LandmarkRecorder
 
 /** Lo que Inicio muestra en sus accesos, ya armado en texto. */
 data class HomeShortcuts(
@@ -93,27 +88,46 @@ fun HomeScreen(
     modifier: Modifier = Modifier,
     /** `null` antes de Android 13: entonces se explica cómo añadir los botones a mano. */
     onAddTile: (() -> Unit)? = null,
-    recorder: RecorderUi? = null,
     permissions: PermissionsSummary? = null,
 ) {
     Surface(modifier = modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
-        Box(Modifier.fillMaxSize().verticalScroll(rememberScrollState()), contentAlignment = Alignment.TopCenter) {
-            Column(
-                modifier = Modifier.widthIn(max = 640.dp).padding(horizontal = 20.dp, vertical = 16.dp),
-                verticalArrangement = Arrangement.spacedBy(16.dp),
-            ) {
-                Header(permissions)
-                VisionCard(state, cameraDenied, onTurnOn, onTurnOff)
-                permissions?.takeIf { it.needsAttention }?.let { PermissionsCard(it) }
-                ShortcutGrid(shortcuts)
-                TileRow(onAddTile)
-                recorder?.let {
-                    RecorderCard(it, visionOn = state.vision == VisionState.ACTIVE || state.vision == VisionState.PAUSED)
+        BoxWithConstraints(Modifier.fillMaxSize()) {
+            if (maxWidth >= WIDE_HOME) {
+                // Tablet (diseño "Manito en tablet"): la tarjeta de la visión a la izquierda y los accesos a la derecha.
+                Column(
+                    modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 40.dp, vertical = 32.dp),
+                    verticalArrangement = Arrangement.spacedBy(24.dp),
+                ) {
+                    Header(permissions, large = true)
+                    permissions?.takeIf { it.needsAttention }?.let { PermissionsCard(it) }
+                    Row(horizontalArrangement = Arrangement.spacedBy(20.dp), modifier = Modifier.fillMaxWidth().height(IntrinsicSize.Min)) {
+                        VisionCard(state, cameraDenied, onTurnOn, onTurnOff, Modifier.weight(3f).fillMaxHeight(), large = true)
+                        Column(Modifier.weight(2f), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+                            ShortcutGrid(shortcuts, large = true)
+                            TileRow(onAddTile)
+                        }
+                    }
+                }
+            } else {
+                Box(Modifier.fillMaxSize().verticalScroll(rememberScrollState()), contentAlignment = Alignment.TopCenter) {
+                    Column(
+                        modifier = Modifier.widthIn(max = 640.dp).padding(horizontal = 20.dp, vertical = 16.dp),
+                        verticalArrangement = Arrangement.spacedBy(16.dp),
+                    ) {
+                        Header(permissions)
+                        VisionCard(state, cameraDenied, onTurnOn, onTurnOff)
+                        permissions?.takeIf { it.needsAttention }?.let { PermissionsCard(it) }
+                        ShortcutGrid(shortcuts)
+                        TileRow(onAddTile)
+                    }
                 }
             }
         }
     }
 }
+
+/** Desde este ancho, Inicio se arma en dos columnas como en el diseño de tablet. */
+private val WIDE_HOME = 700.dp
 
 /** El estado de los permisos para Inicio (RF-1). */
 data class PermissionsSummary(
@@ -131,18 +145,18 @@ data class PermissionsSummary(
     val needsAttention: Boolean get() = restricted || !status.camera || !status.accessibility
 }
 
-/** Lo que la pantalla necesita del grabador de depuración. */
-data class RecorderUi(
-    val state: LandmarkRecorder.State,
-    val onRecord: (String) -> Unit,
-)
-
 @Composable
-private fun Header(permissions: PermissionsSummary?) {
+private fun Header(
+    permissions: PermissionsSummary?,
+    large: Boolean = false,
+) {
     Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth().padding(top = 8.dp)) {
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
             Text(stringResource(R.string.home_greeting), style = MaterialTheme.typography.bodyMedium, color = ManitoPalette.TextMuted)
-            Text(stringResource(R.string.home_title), style = MaterialTheme.typography.headlineLarge)
+            Text(
+                stringResource(R.string.home_title),
+                style = if (large) MaterialTheme.typography.displaySmall else MaterialTheme.typography.headlineLarge,
+            )
         }
         if (permissions != null) {
             val ok = permissions.allDone
@@ -180,18 +194,22 @@ private fun VisionCard(
     cameraDenied: Boolean,
     onTurnOn: () -> Unit,
     onTurnOff: () -> Unit,
+    modifier: Modifier = Modifier,
+    large: Boolean = false,
 ) {
     val vision = state.vision
     val on = vision != VisionState.OFF
     val paused = vision == VisionState.PAUSED
-    val shape = RoundedCornerShape(28.dp)
+    val shape = RoundedCornerShape(if (large) 32.dp else 28.dp)
+    val iconSize = if (large) 100.dp else 70.dp
+    val buttonWidth = if (large) Modifier else Modifier.fillMaxWidth()
     val ring = if (on) ManitoPalette.RingOn else ManitoPalette.Ring
     val ringInner = if (on) ManitoPalette.TurquoiseLine else ManitoPalette.Ring
     Surface(
         shape = shape,
         color = if (on) ManitoPalette.TurquoiseDeep else ManitoPalette.Card,
         border = BorderStroke(1.dp, if (on) ManitoPalette.TurquoiseLine else ManitoPalette.Line),
-        modifier = Modifier.fillMaxWidth(),
+        modifier = modifier.fillMaxWidth(),
     ) {
         Box {
             // Anillos decorativos que salen de la esquina, como en el diseño.
@@ -200,17 +218,18 @@ private fun VisionCard(
                     .matchParentSize()
                     .clip(shape)
                     .drawBehind {
-                        val center = Offset(size.width - 49.dp.toPx(), 49.dp.toPx())
-                        drawCircle(ring, radius = 95.dp.toPx(), center = center, style = Stroke(density))
-                        drawCircle(ringInner, radius = 65.dp.toPx(), center = center, style = Stroke(density))
+                        val k = if (large) 1.8f else 1f
+                        val center = Offset(size.width - 49.dp.toPx() * k, 49.dp.toPx() * k)
+                        drawCircle(ring, radius = 95.dp.toPx() * k, center = center, style = Stroke(density))
+                        drawCircle(ringInner, radius = 65.dp.toPx() * k, center = center, style = Stroke(density))
                     },
             )
             Box(
                 modifier =
                     Modifier
                         .align(Alignment.TopEnd)
-                        .padding(14.dp)
-                        .size(70.dp)
+                        .padding(if (large) 40.dp else 14.dp)
+                        .size(iconSize)
                         .background(
                             when {
                                 !on -> ManitoPalette.Track
@@ -225,11 +244,14 @@ private fun VisionCard(
                     painterResource(if (on) R.drawable.ic_eye else R.drawable.ic_eye_off),
                     contentDescription = null,
                     tint = if (on) ManitoPalette.OnTurquoise else ManitoPalette.TextMuted,
-                    modifier = Modifier.size(30.dp),
+                    modifier = Modifier.size(iconSize * 0.42f),
                 )
             }
-            Column(Modifier.padding(22.dp), verticalArrangement = Arrangement.spacedBy(18.dp)) {
-                Column(Modifier.widthIn(max = 220.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            Column(
+                Modifier.padding(if (large) 32.dp else 22.dp).then(if (large) Modifier.fillMaxHeight() else Modifier),
+                verticalArrangement = if (large) Arrangement.SpaceBetween else Arrangement.spacedBy(18.dp),
+            ) {
+                Column(Modifier.widthIn(max = if (large) 340.dp else 220.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     val soft = if (on) ManitoPalette.TurquoiseSoft else ManitoPalette.TextMuted
                     Text(
                         stringResource(R.string.home_vision_label).uppercase(),
@@ -247,7 +269,8 @@ private fun VisionCard(
                                     VisionState.PAUSED -> R.string.home_paused_title
                                 },
                             ),
-                            style = MaterialTheme.typography.headlineSmall,
+                            style = if (large) MaterialTheme.typography.displaySmall else MaterialTheme.typography.headlineSmall,
+                            fontSize = if (large) 44.sp else MaterialTheme.typography.headlineSmall.fontSize,
                         )
                     }
                     Text(
@@ -281,13 +304,13 @@ private fun VisionCard(
                         shape = RoundedCornerShape(18.dp),
                         border = BorderStroke(1.dp, ManitoTurquoise),
                         colors = ButtonDefaults.outlinedButtonColors(contentColor = ManitoTurquoise),
-                        modifier = Modifier.fillMaxWidth().height(54.dp),
+                        modifier = buttonWidth.height(56.dp),
                     ) { Text(stringResource(R.string.home_turn_off), style = MaterialTheme.typography.labelLarge, fontSize = 16.sp) }
                 } else {
                     Button(
                         onClick = onTurnOn,
                         shape = RoundedCornerShape(18.dp),
-                        modifier = Modifier.fillMaxWidth().height(54.dp),
+                        modifier = buttonWidth.height(56.dp),
                     ) {
                         Icon(painterResource(R.drawable.ic_power), contentDescription = null, modifier = Modifier.size(20.dp))
                         Spacer(Modifier.width(10.dp))
@@ -301,8 +324,11 @@ private fun VisionCard(
 
 /** Los cuatro accesos del diseño: Gestos, Probar gestos, Batería y Ayuda. */
 @Composable
-private fun ShortcutGrid(shortcuts: HomeShortcuts) {
-    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+private fun ShortcutGrid(
+    shortcuts: HomeShortcuts,
+    large: Boolean = false,
+) {
+    Column(verticalArrangement = Arrangement.spacedBy(if (large) 16.dp else 12.dp)) {
         Row(horizontalArrangement = Arrangement.spacedBy(12.dp), modifier = Modifier.height(IntrinsicSize.Min)) {
             Shortcut(
                 R.drawable.ic_nav_gestures,
@@ -426,40 +452,6 @@ private fun TileRow(onAddTile: (() -> Unit)?) {
     }
 }
 
-@Composable
-private fun RecorderCard(
-    recorder: RecorderUi,
-    visionOn: Boolean,
-) {
-    var label by remember { mutableStateOf("scroll_arriba") }
-    ManitoCard(modifier = Modifier.fillMaxWidth()) {
-        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Text(stringResource(R.string.recorder_title), style = MaterialTheme.typography.titleMedium)
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                OutlinedTextField(
-                    value = label,
-                    onValueChange = { label = it },
-                    label = { Text(stringResource(R.string.recorder_label)) },
-                    singleLine = true,
-                    modifier = Modifier.weight(1f),
-                )
-                Button(
-                    onClick = { recorder.onRecord(label) },
-                    enabled = visionOn && recorder.state !is LandmarkRecorder.State.Recording,
-                ) { Text(stringResource(R.string.recorder_record)) }
-            }
-            val status =
-                when (val s = recorder.state) {
-                    LandmarkRecorder.State.Idle -> if (visionOn) null else stringResource(R.string.recorder_needs_vision)
-                    is LandmarkRecorder.State.Recording -> stringResource(R.string.recorder_recording)
-                    is LandmarkRecorder.State.Saved -> stringResource(R.string.recorder_saved, "${s.fileName} (${s.frames})")
-                    is LandmarkRecorder.State.Failed -> s.message
-                }
-            status?.let { Text(it, color = MaterialTheme.colorScheme.onSurfaceVariant) }
-        }
-    }
-}
-
 @Preview
 @Composable
 private fun HomeScreenPreview() {
@@ -470,7 +462,6 @@ private fun HomeScreenPreview() {
             onTurnOn = {},
             onTurnOff = {},
             shortcuts = HomeShortcuts({}, {}, {}, {}, "7 de 7 activos", "Se apaga sola a los 2 min"),
-            recorder = RecorderUi(LandmarkRecorder.State.Idle) {},
         )
     }
 }

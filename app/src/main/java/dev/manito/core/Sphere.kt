@@ -6,6 +6,7 @@ import dev.manito.gestures.GestureEvent
 import dev.manito.gestures.GestureOutcome
 import dev.manito.gestures.NavTarget
 import dev.manito.gestures.ZoomDirection
+import dev.manito.gestures.features.Posture
 import kotlin.math.ceil
 import kotlin.math.roundToInt
 
@@ -49,6 +50,9 @@ sealed interface SphereLook {
     /** En pausa: ámbar. */
     data object Paused : SphereLook
 
+    /** No sabe si es puño o pulgar (diseño 11c): contorno ámbar, y no hace nada hasta verlo claro. */
+    data object Unsure : SphereLook
+
     /** Acaba de reconocer un gesto: muestra su icono. [done] es `false` si lo vio pero no actuó (desarmada o en pausa). */
     data class Gesture(
         val icon: SphereIcon,
@@ -78,6 +82,7 @@ object SphereLooks {
         }
         recentGesture(diagnostics, nowMs)?.let { return it }
         if (state.vision == VisionState.PAUSED) return SphereLook.Paused
+        if (diagnostics.handVisible && diagnostics.posture == Posture.UNSURE) return SphereLook.Unsure
         if (!state.armed) return SphereLook.Looking(state.handDetected)
         val until = diagnostics.armedUntilMs ?: return SphereLook.Armed(1f, null, state.handDetected)
         val left = (until - nowMs).coerceAtLeast(0)

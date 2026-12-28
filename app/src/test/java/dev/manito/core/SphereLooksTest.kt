@@ -184,4 +184,11 @@ class SphereLooksTest {
         assertThat(SphereLooks.badge(SphereLook.Armed(0.5f, 5, handVisible = true))).isNull()
         assertThat(SphereLooks.badge(SphereLook.Off)).isNull()
     }
+
+    @Test
+    fun `si no sabe si es puño o pulgar se pone ámbar`() {
+        val diagnostics = EngineDiagnostics(handVisible = true, posture = dev.manito.gestures.features.Posture.UNSURE)
+
+        assertThat(look(on.copy(armed = true, handDetected = true), diagnostics)).isEqualTo(SphereLook.Unsure)
+    }
 }

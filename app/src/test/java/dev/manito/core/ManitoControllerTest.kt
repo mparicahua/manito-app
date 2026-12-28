@@ -269,7 +269,8 @@ class ManitoControllerTest {
         val gesture = CannedGesture(if (down) CannedGestureType.THUMB_DOWN else CannedGestureType.THUMB_UP, 0.9f)
         repeat(steps) {
             advanceTimeBy(66)
-            val landmarks = FIST.map { (dx, dy) -> Landmark(0.5f + dx * 0.2f, 0.5f + (dy + 0.75f) * 0.2f) }
+            val pose = if (down) THUMB_DOWN else THUMB_UP
+            val landmarks = pose.map { (dx, dy) -> Landmark(0.5f + dx * 0.2f, 0.5f + (dy + 0.75f) * 0.2f) }
             controller.onHandFrame(HandFrame(testScheduler.currentTime, listOf(Hand(landmarks, Handedness.RIGHT, 0.95f, gesture))))
         }
     }
@@ -1116,5 +1117,27 @@ class ManitoControllerTest {
                 0.25f to -0.95f, 0.26f to -1.2f, 0.26f to -0.95f, 0.25f to -0.8f,
                 0.48f to -0.85f, 0.5f to -1.05f, 0.5f to -0.85f, 0.48f to -0.72f,
             )
+
+        /** Puño con el pulgar estirado hacia arriba, sobresaliendo de los nudillos. */
+        val THUMB_UP =
+            FIST.mapIndexed { i, point ->
+                when (i) {
+                    2 -> -0.45f to -0.5f
+                    3 -> -0.5f to -1.0f
+                    4 -> -0.52f to -1.5f
+                    else -> point
+                }
+            }
+
+        /** Puño con el pulgar estirado hacia abajo, por debajo de la muñeca. */
+        val THUMB_DOWN =
+            FIST.mapIndexed { i, point ->
+                when (i) {
+                    2 -> -0.4f to 0.1f
+                    3 -> -0.45f to 0.4f
+                    4 -> -0.48f to 0.7f
+                    else -> point
+                }
+            }
     }
 }

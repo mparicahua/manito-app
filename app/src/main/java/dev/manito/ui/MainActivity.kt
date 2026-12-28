@@ -10,7 +10,9 @@ import android.graphics.drawable.Icon
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
+import android.os.SystemClock
 import android.provider.Settings
+import android.widget.Toast
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
@@ -31,12 +33,14 @@ import androidx.lifecycle.repeatOnLifecycle
 import dev.manito.ManitoApp
 import dev.manito.R
 import dev.manito.core.ConsentDecision
+import dev.manito.core.DeveloperUnlock
 import dev.manito.core.PermissionFlow
 import dev.manito.core.PermissionStatus
 import dev.manito.core.PermissionStep
 import dev.manito.core.GestureCatalog
 import dev.manito.core.RestrictedSettings
 import dev.manito.core.TileLogic
+import dev.manito.core.VisionState
 import dev.manito.tile.ManitoTileService
 import dev.manito.tile.SphereTileService
 import dev.manito.ui.gestures.GesturesScreen
@@ -44,11 +48,11 @@ import dev.manito.ui.help.HelpScreen
 import dev.manito.ui.home.HomeScreen
 import dev.manito.ui.home.HomeShortcuts
 import dev.manito.ui.home.PermissionsSummary
-import dev.manito.ui.home.RecorderUi
 import dev.manito.ui.permissions.PermissionsActions
 import dev.manito.ui.permissions.PermissionsScreen
 import dev.manito.ui.permissions.PermissionsUi
 import dev.manito.ui.practice.PracticeScreen
+import dev.manito.ui.settings.DeveloperUi
 import dev.manito.ui.settings.SettingsScreen
 import dev.manito.ui.settings.SphereSetting
 import dev.manito.ui.theme.ManitoTheme
@@ -64,6 +68,8 @@ class MainActivity : ComponentActivity() {
      * primer plano: al salir con el botón Inicio hacia otra app, el scroll tiene que volver a funcionar.
      */
     private val practicing = mutableStateOf(false)
+
+    private val developerUnlock = DeveloperUnlock()
 
     /** Pantallas Gestos y Ajustes (Fase 6), abiertas desde Inicio. */
     private val page = mutableStateOf(Page.HOME)
@@ -144,11 +150,13 @@ class MainActivity : ComponentActivity() {
                                 val diagnostics by container.controller.diagnostics.collectAsState()
                                 val frame by container.controller.lastFrame.collectAsState()
                                 val log by container.controller.log.collectAsState()
+                                val practice by container.controller.practice.collectAsState()
                                 BackHandler { go(Page.HOME) }
                                 PracticeScreen(
                                     state = state,
                                     diagnostics = diagnostics,
                                     frame = frame,
+                                    practice = practice,
                                     log = log,
                                     onTurnOn = ::turnOn,
                                     onTextArea = container.controller::setPracticeArea,
@@ -169,11 +177,26 @@ class MainActivity : ComponentActivity() {
                             Page.SETTINGS -> {
                                 val settings by container.settings.settings.collectAsState()
                                 val sphereVisible by container.spherePrefs.visible.collectAsState()
+                                val developerOn by container.developerPrefs.enabled.collectAsState()
+                                val recorderState by container.recorder.state.collectAsState()
                                 BackHandler { go(Page.HOME) }
                                 SettingsScreen(
                                     settings = settings,
                                     onChange = container.settings::update,
                                     sphere = SphereSetting(sphereVisible, state.accessibilityReady, container.spherePrefs::setVisible),
+                                    developer =
+                                        if (developerOn) {
+                                            DeveloperUi(
+                                                recorder = recorderState,
+                                                visionOn = state.vision == VisionState.ACTIVE || state.vision == VisionState.PAUSED,
+                                                onRecord = container.recorder::record,
+                                                onShare = ::shareRecording,
+                                                onDisable = { container.developerPrefs.setEnabled(false) },
+                                            )
+                                        } else {
+                                            null
+                                        },
+                                    onVersionTap = ::onVersionTap,
                                 )
                             }
 
@@ -187,7 +210,6 @@ class MainActivity : ComponentActivity() {
                             }
 
                             Page.HOME -> {
-                                val recorderState by container.recorder.state.collectAsState()
                                 val settings by container.settings.settings.collectAsState()
                                 HomeScreen(
                                     state = state,
@@ -211,7 +233,6 @@ class MainActivity : ComponentActivity() {
                                                     ?: stringResource(R.string.home_auto_off_never),
                                         ),
                                     onAddTile = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) ::requestAddTiles else null,
-                                    recorder = if (debuggable) RecorderUi(recorderState, container.recorder::record) else null,
                                     permissions =
                                         PermissionsSummary(
                                             steps = PermissionFlow.steps(Build.VERSION.SDK_INT),
@@ -365,6 +386,35 @@ class MainActivity : ComponentActivity() {
     override fun onPause() {
         container.controller.setPracticeMode(false)
         super.onPause()
+    }
+
+    /** Siete toques seguidos en la línea de abajo de Ajustes activan el modo desarrollador, como en Android. */
+    private fun onVersionTap() {
+        if (container.developerPrefs.enabled.value) {
+            Toast.makeText(this, R.string.dev_already, Toast.LENGTH_SHORT).show()
+            return
+        }
+        when (val result = developerUnlock.tap(SystemClock.uptimeMillis())) {
+            DeveloperUnlock.Result.Unlocked -> {
+                container.developerPrefs.setEnabled(true)
+                Toast.makeText(this, R.string.dev_unlocked, Toast.LENGTH_LONG).show()
+            }
+
+            is DeveloperUnlock.Result.Counting ->
+                if (result.left <= DeveloperUnlock.HINT_FROM) {
+                    Toast.makeText(this, getString(R.string.dev_taps_left, result.left), Toast.LENGTH_SHORT).show()
+                }
+        }
+    }
+
+    /** Comparte una grabación del modo desarrollador (por ejemplo, a Drive o al correo). */
+    private fun shareRecording(uri: Uri) {
+        val send =
+            Intent(Intent.ACTION_SEND)
+                .setType("application/json")
+                .putExtra(Intent.EXTRA_STREAM, uri)
+                .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+        runCatching { startActivity(Intent.createChooser(send, getString(R.string.recorder_share))) }
     }
 
     private fun showPractice(show: Boolean) = go(if (show) Page.PRACTICE else Page.HOME)

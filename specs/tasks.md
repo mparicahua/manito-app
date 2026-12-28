@@ -135,6 +135,9 @@ Código:
 - [ ] **T6.3** (código listo el 2026-12-26: catálogo con filtros, interruptores y botón Probar gestos, `GestureCatalogTest`; falta probarlo en la tablet) Pantalla Gestos con interruptores y modo "Probar" (muestra el gesto reconocido y los puntos de la mano, sin ejecutar acciones). — **[Mharco]** (RF-9)
 - [ ] **T6.4** (código listo el 2026-12-26 con los dos índices arriba en vez de las manos abiertas: `ZoomRecognizer`, `ZoomTest`; falta probarlo en Google Maps o la galería) Pruebas y luego `ZoomRecognizer` con dos manos; `GestureDispatcher.zoom()`; `numHands = 2` solo si el zoom está activo. — **[Claude]** pruebas, **[Mharco]** en Google Maps o la galería. (RF-8)
 - [ ] **T6.5** (Opcional) Gesto victoria para apagar la visión, desactivado por defecto. — (RF-11)
+- [ ] **T6.6** (código listo el 2026-12-28, diseño 11c aprobado por Mharco) Puño y pulgar sin confundirse: la punta del pulgar tiene que sobresalir unos 0,2 tamaños de mano de los nudillos para ser pulgar arriba o abajo; recogida a la altura de los nudillos es puño; en medio es `Posture.UNSURE` (no pausa ni navega, esfera ámbar). Pulgar 0,6 s para navegar y 1 s sin pausar tras navegar (y al revés). `NavigationTest`. — **[Mharco]** prueba en la tablet.
+- [ ] **T6.7** (código listo el 2026-12-28, diseño 11b aprobado) Probar gestos nueva: visor con la acción y un anillo, las tres poses más vistas en el último segundo con aviso de duda (`PracticeMonitor`, `PracticeMonitorTest`), zona de prueba con clic, scroll y zoom, y fila de poses probadas. — **[Mharco]** prueba.
+- [ ] **T6.8** (código listo el 2026-12-28) Grabador de gestos (T2.7) en un modo desarrollador escondido: siete toques en la línea de abajo de Ajustes (`DeveloperUnlock`). Guarda en Descargas/Manito y se puede compartir; mientras graba, los gestos no actúan. — **[Mharco]** graba puño y pulgar para ajustar umbrales.
 
 ## Fase 7 — Pulido para el portafolio
 

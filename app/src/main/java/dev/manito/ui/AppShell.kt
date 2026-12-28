@@ -6,11 +6,14 @@ import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
@@ -22,6 +25,7 @@ import androidx.compose.material3.NavigationRailItemDefaults
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
@@ -106,6 +110,20 @@ fun AppShell(
             if (wide) {
                 NavigationRail(
                     containerColor = ManitoPalette.NavBar,
+                    header = {
+                        // El logo del diseño de tablet: la mano en un círculo turquesa.
+                        Box(
+                            Modifier.padding(top = 12.dp, bottom = 16.dp).size(48.dp).background(ManitoTurquoise, CircleShape),
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            Icon(
+                                painterResource(R.drawable.ic_nav_gestures),
+                                contentDescription = null,
+                                tint = ManitoPalette.OnTurquoise,
+                                modifier = Modifier.size(24.dp),
+                            )
+                        }
+                    },
                     modifier =
                         Modifier.fillMaxHeight().drawBehind {
                             drawLine(
