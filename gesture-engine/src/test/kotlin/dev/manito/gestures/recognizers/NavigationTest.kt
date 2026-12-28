@@ -7,6 +7,7 @@ import dev.manito.gestures.GestureEvent.Navigate
 import dev.manito.gestures.GestureId
 import dev.manito.gestures.NavTarget
 import dev.manito.gestures.features.Posture
+import dev.manito.gestures.model.CannedGestureType
 import dev.manito.gestures.model.Handedness
 import dev.manito.gestures.testsupport.Pose
 import dev.manito.gestures.testsupport.hand
@@ -44,25 +45,25 @@ class NavigationTest {
 
     @Test
     fun `un pulgar breve no navega`() {
-        assertThat(navigations(engine.processAll(hand(Pose.THUMB_UP).at(holdMs = 300)))).isEmpty()
+        assertThat(navigations(engine.processAll(hand(Pose.THUMB_UP).at(holdMs = 500)))).isEmpty()
     }
 
     @Test
     fun `soltar y volver a hacer la pose navega otra vez`() {
         val script =
             hand(Pose.THUMB_DOWN)
-                .at(holdMs = 700)
+                .at(holdMs = 900)
                 .pose(Pose.FIST)
                 .hold(500)
                 .pose(Pose.THUMB_DOWN)
-                .hold(700)
+                .hold(900)
 
         assertThat(navigations(engine.processAll(script))).containsExactly(NavTarget.BACK, NavTarget.BACK)
     }
 
     @Test
     fun `pasar de pulgar arriba a pulgar abajo espera el enfriamiento`() {
-        val script = hand(Pose.THUMB_UP).at(holdMs = 600).pose(Pose.THUMB_DOWN).hold(1_000)
+        val script = hand(Pose.THUMB_UP).at(holdMs = 800).pose(Pose.THUMB_DOWN).hold(1_000)
 
         val events = engine.processAll(script)
         val times = events.withIndex().filter { it.value is Navigate }.map { it.index }
@@ -130,5 +131,116 @@ class NavigationTest {
         val script = hand(Pose.THUMB_UP).at(holdMs = 300).gone(200).at(holdMs = 300)
 
         assertThat(navigations(engine.processAll(script))).isEmpty()
+    }
+
+    @Test
+    fun `pulgar abajo vuelve atrás aunque MediaPipe no lo reconozca`() {
+        val events = engine.processAll(hand(Pose.THUMB_DOWN).canned(null).at(holdMs = 800))
+
+        assertThat(navigations(events)).containsExactly(NavTarget.BACK)
+    }
+
+    @Test
+    fun `pulgar arriba va a Inicio aunque MediaPipe no lo reconozca`() {
+        val events = engine.processAll(hand(Pose.THUMB_UP).canned(null).at(holdMs = 800))
+
+        assertThat(navigations(events)).containsExactly(NavTarget.HOME)
+    }
+
+    @Test
+    fun `pulgar abajo algo inclinado también vuelve atrás`() {
+        val events = engine.processAll(hand(Pose.THUMB_DOWN_TILTED).canned(null).at(holdMs = 800))
+
+        assertThat(navigations(events)).containsExactly(NavTarget.BACK)
+    }
+
+    @Test
+    fun `pulgar abajo vuelve atrás aunque MediaPipe crea que es un puño`() {
+        val events = engine.processAll(hand(Pose.THUMB_DOWN).canned(CannedGestureType.CLOSED_FIST).at(holdMs = 800))
+
+        assertThat(navigations(events)).containsExactly(NavTarget.BACK)
+    }
+
+    @Test
+    fun `el pulgar de lado no navega si MediaPipe no lo dice`() {
+        val events = engine.processAll(hand(Pose.THUMB_SIDE).canned(null).at(holdMs = 1_200))
+
+        assertThat(navigations(events)).isEmpty()
+    }
+
+    @Test
+    fun `un puño sin gesto de MediaPipe no navega`() {
+        val events = engine.processAll(hand(Pose.FIST).canned(null).at(holdMs = 1_500))
+
+        assertThat(navigations(events)).isEmpty()
+        assertThat(events).contains(GestureEvent.TogglePause)
+    }
+
+    @Test
+    fun `un puño con el pulgar suelto pausa y no va a Inicio`() {
+        val events = engine.processAll(hand(Pose.FIST_LOOSE_THUMB).canned(null).at(holdMs = 1_500))
+
+        assertThat(navigations(events)).isEmpty()
+        assertThat(events).contains(GestureEvent.TogglePause)
+    }
+
+    @Test
+    fun `un puño que MediaPipe lee como pulgar arriba pausa y no va a Inicio`() {
+        val events =
+            engine.processAll(
+                hand(Pose.FIST_LOOSE_THUMB).canned(CannedGestureType.THUMB_UP).at(holdMs = 1_500),
+            )
+
+        assertThat(navigations(events)).isEmpty()
+        assertThat(events).contains(GestureEvent.TogglePause)
+    }
+
+    @Test
+    fun `un puño que MediaPipe lee como pulgar abajo pausa y no vuelve atrás`() {
+        val events = engine.processAll(hand(Pose.FIST).canned(CannedGestureType.THUMB_DOWN).at(holdMs = 1_500))
+
+        assertThat(navigations(events)).isEmpty()
+        assertThat(events).contains(GestureEvent.TogglePause)
+    }
+
+    @Test
+    fun `cerrar el puño pasando un momento por el pulgar arriba no navega`() {
+        // Al cerrar la mano el pulgar puede quedar arriba medio segundo antes de recogerse.
+        val script = hand(Pose.THUMB_UP).at(holdMs = 500).pose(Pose.FIST).hold(1_500)
+
+        val events = engine.processAll(script)
+
+        assertThat(navigations(events)).isEmpty()
+        assertThat(events).contains(GestureEvent.TogglePause)
+    }
+
+    @Test
+    fun `con el pulgar a medio sacar no pausa ni navega`() {
+        val events = engine.processAll(hand(Pose.THUMB_HALF).at(holdMs = 1_500))
+
+        assertThat(navigations(events)).isEmpty()
+        assertThat(events).doesNotContain(GestureEvent.TogglePause)
+        assertThat(engine.diagnostics.posture).isEqualTo(Posture.UNSURE)
+    }
+
+    @Test
+    fun `con el pulgar a medio sacar no navega aunque MediaPipe diga pulgar arriba`() {
+        val events = engine.processAll(hand(Pose.THUMB_HALF).canned(CannedGestureType.THUMB_UP).at(holdMs = 1_500))
+
+        assertThat(navigations(events)).isEmpty()
+        assertThat(engine.diagnostics.posture).isEqualTo(Posture.UNSURE)
+    }
+
+    @Test
+    fun `justo después de ir a Inicio, cerrar el puño no pausa enseguida`() {
+        // Inicio a los 600 ms; el puño empieza a los 700 ms y no cuenta hasta 1 s después de navegar.
+        val short = hand(Pose.THUMB_UP).at(holdMs = 700).pose(Pose.FIST).hold(1_300)
+        assertThat(engine.processAll(short)).doesNotContain(GestureEvent.TogglePause)
+
+        val fresh = GestureEngine(EngineConfig(requireActivationPose = false))
+        val long = hand(Pose.THUMB_UP).at(holdMs = 700).pose(Pose.FIST).hold(2_200)
+        val events = fresh.processAll(long)
+        assertThat(navigations(events)).containsExactly(NavTarget.HOME)
+        assertThat(events).contains(GestureEvent.TogglePause)
     }
 }

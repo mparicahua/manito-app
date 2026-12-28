@@ -4,6 +4,7 @@ import dev.manito.gestures.Direction
 import dev.manito.gestures.GestureEvent
 import dev.manito.gestures.GestureOutcome
 import dev.manito.gestures.NavTarget
+import dev.manito.gestures.ZoomDirection
 import dev.manito.gestures.ScrollRejection
 import org.assertj.core.api.Assertions.assertThat
 import org.junit.jupiter.api.Test
@@ -127,6 +128,14 @@ class OutcomeTextTest {
             .contains("Inicio")
         assertThat(OutcomeText.describe(GestureOutcome.Accepted(GestureEvent.Navigate(NavTarget.BACK), 0))).contains("Volver")
         assertThat(OutcomeText.describe(GestureOutcome.Accepted(GestureEvent.Navigate(NavTarget.HOME), 0), practice = true))
+            .contains("práctica")
+    }
+
+    @Test
+    fun `el zoom dice si acerca o aleja, y en práctica que no hace zoom`() {
+        assertThat(OutcomeText.describe(GestureOutcome.Accepted(GestureEvent.Zoom(ZoomDirection.IN), 0))).startsWith("Sí").contains("acerco")
+        assertThat(OutcomeText.describe(GestureOutcome.Accepted(GestureEvent.Zoom(ZoomDirection.OUT), 0))).contains("alejo")
+        assertThat(OutcomeText.describe(GestureOutcome.Accepted(GestureEvent.Zoom(ZoomDirection.IN), 0), practice = true))
             .contains("práctica")
     }
 }

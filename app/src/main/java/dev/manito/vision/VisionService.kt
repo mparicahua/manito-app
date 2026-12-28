@@ -93,7 +93,8 @@ class VisionService : LifecycleService() {
         )
         controller.onVisionStarting()
         try {
-            val handTracker = HandTracker(this, controller::onHandFrame) { controller.onCameraError(it) }
+            val maxHands = (application as ManitoApp).container.settings.settings.value.maxHands
+            val handTracker = HandTracker(this, controller::onHandFrame, { controller.onCameraError(it) }, maxHands)
             tracker = handTracker
             camera =
                 CameraSource(this, this, MAX_FPS, handTracker::analyze).also {

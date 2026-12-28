@@ -177,7 +177,7 @@ class HandScript internal constructor(
             when (pose) {
                 Pose.OPEN_PALM, Pose.EDGE -> CannedGesture(CannedGestureType.OPEN_PALM, 0.9f)
 
-                Pose.FIST -> CannedGesture(CannedGestureType.CLOSED_FIST, 0.9f)
+                Pose.FIST, Pose.FIST_LOOSE_THUMB -> CannedGesture(CannedGestureType.CLOSED_FIST, 0.9f)
 
                 Pose.POINTING -> CannedGesture(CannedGestureType.POINTING_UP, 0.9f)
 
@@ -193,7 +193,9 @@ class HandScript internal constructor(
 
                 Pose.THUMB_UP -> CannedGesture(CannedGestureType.THUMB_UP, 0.9f)
 
-                Pose.THUMB_DOWN -> CannedGesture(CannedGestureType.THUMB_DOWN, 0.9f)
+                Pose.THUMB_DOWN, Pose.THUMB_DOWN_TILTED -> CannedGesture(CannedGestureType.THUMB_DOWN, 0.9f)
+
+                Pose.THUMB_SIDE, Pose.THUMB_HALF -> null
 
                 Pose.I_LOVE_YOU -> CannedGesture(CannedGestureType.I_LOVE_YOU, 0.9f)
 

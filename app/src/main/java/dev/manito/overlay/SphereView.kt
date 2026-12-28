@@ -54,7 +54,7 @@ class SphereView(
                 R.drawable.ic_sphere_eye,
                 R.drawable.ic_sphere_pause,
                 R.drawable.ic_sphere_close,
-            ) + SphereIcon.entries.map(::drawableFor)
+            ) + SphereIcon.entries.map(::sphereIconDrawable) + R.drawable.ic_help
         ).associateWith { ContextCompat.getDrawable(context, it)?.mutate() }
 
     init {
@@ -130,8 +130,14 @@ class SphereView(
                 icon(canvas, R.drawable.ic_sphere_pause, cx, cy, DARK_ON_AMBER)
             }
 
+            SphereLook.Unsure -> {
+                circle(canvas, cx, cy, core, DARK)
+                ring(canvas, cx, cy, core, AMBER, 3f)
+                icon(canvas, R.drawable.ic_help, cx, cy, AMBER)
+            }
+
             is SphereLook.Gesture -> {
-                val res = drawableFor(look.icon)
+                val res = sphereIconDrawable(look.icon)
                 if (look.done) {
                     circle(canvas, cx, cy, outer - 1 * density, HALO)
                     circle(canvas, cx, cy, core, TURQUOISE)
@@ -190,19 +196,6 @@ class SphereView(
         canvas.drawCircle(cx, cy, core + (outer - core - 2 * density) * wave + 1 * density, stroke)
     }
 
-    @DrawableRes
-    private fun drawableFor(icon: SphereIcon): Int =
-        when (icon) {
-            SphereIcon.ARROW_UP -> R.drawable.ic_sphere_arrow_up
-            SphereIcon.ARROW_DOWN -> R.drawable.ic_sphere_arrow_down
-            SphereIcon.CAMERA -> R.drawable.ic_sphere_camera
-            SphereIcon.TAP -> R.drawable.ic_sphere_tap
-            SphereIcon.VOLUME_UP -> R.drawable.ic_sphere_volume_up
-            SphereIcon.VOLUME_DOWN -> R.drawable.ic_sphere_volume_down
-            SphereIcon.HOME -> R.drawable.ic_sphere_home
-            SphereIcon.BACK -> R.drawable.ic_sphere_back
-        }
-
     private fun icon(
         canvas: Canvas,
         @DrawableRes res: Int,
@@ -228,6 +221,7 @@ class SphereView(
                     is SphereLook.Looking -> R.string.sphere_looking
                     is SphereLook.Armed -> R.string.sphere_armed
                     SphereLook.Paused -> R.string.sphere_paused
+                    SphereLook.Unsure -> R.string.sphere_unsure
                     is SphereLook.Gesture -> R.string.sphere_gesture
                 },
             )
@@ -255,3 +249,19 @@ class SphereView(
         private const val DARK_ON_LIGHT = 0xFF14171C.toInt()
     }
 }
+
+/** El dibujo de cada icono de gesto, en la esfera y en su cartelito. */
+@DrawableRes
+fun sphereIconDrawable(icon: SphereIcon): Int =
+    when (icon) {
+        SphereIcon.ARROW_UP -> R.drawable.ic_sphere_arrow_up
+        SphereIcon.ARROW_DOWN -> R.drawable.ic_sphere_arrow_down
+        SphereIcon.CAMERA -> R.drawable.ic_sphere_camera
+        SphereIcon.TAP -> R.drawable.ic_sphere_tap
+        SphereIcon.VOLUME_UP -> R.drawable.ic_sphere_volume_up
+        SphereIcon.VOLUME_DOWN -> R.drawable.ic_sphere_volume_down
+        SphereIcon.HOME -> R.drawable.ic_sphere_home
+        SphereIcon.BACK -> R.drawable.ic_sphere_back
+        SphereIcon.ZOOM_IN -> R.drawable.ic_sphere_zoom_in
+        SphereIcon.ZOOM_OUT -> R.drawable.ic_sphere_zoom_out
+    }

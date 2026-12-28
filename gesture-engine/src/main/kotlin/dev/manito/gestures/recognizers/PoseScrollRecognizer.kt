@@ -3,6 +3,7 @@ package dev.manito.gestures.recognizers
 import dev.manito.gestures.Direction
 import dev.manito.gestures.EngineConfig
 import dev.manito.gestures.GestureEvent
+import dev.manito.gestures.GestureId
 import dev.manito.gestures.features.HandFeatures
 import dev.manito.gestures.features.Posture
 
@@ -51,7 +52,8 @@ class PoseScrollRecognizer(
         if (wanted != direction || state == State.IDLE) {
             direction = wanted
             state = State.HOLDING
-            nextStepAtMs = timestampMs + config.poseScrollHoldMs
+            val waitForZoom = wanted == Direction.UP && GestureId.ZOOM in config.enabledGestures
+            nextStepAtMs = timestampMs + if (waitForZoom) config.poseScrollZoomHoldMs else config.poseScrollHoldMs
             return null
         }
         if (timestampMs < nextStepAtMs) return null

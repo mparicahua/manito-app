@@ -5,6 +5,8 @@ import dev.manito.gestures.EngineDiagnostics
 import dev.manito.gestures.GestureEvent
 import dev.manito.gestures.GestureOutcome
 import dev.manito.gestures.NavTarget
+import dev.manito.gestures.ZoomDirection
+import dev.manito.gestures.features.Posture
 import kotlin.math.ceil
 import kotlin.math.roundToInt
 
@@ -18,6 +20,8 @@ enum class SphereIcon {
     VOLUME_DOWN,
     HOME,
     BACK,
+    ZOOM_IN,
+    ZOOM_OUT,
 }
 
 /** Lo que dibuja la esfera (RF-2.4, diseño "Estados de la esfera"). */
@@ -45,6 +49,9 @@ sealed interface SphereLook {
 
     /** En pausa: ámbar. */
     data object Paused : SphereLook
+
+    /** No sabe si es puño o pulgar (diseño 11c): contorno ámbar, y no hace nada hasta verlo claro. */
+    data object Unsure : SphereLook
 
     /** Acaba de reconocer un gesto: muestra su icono. [done] es `false` si lo vio pero no actuó (desarmada o en pausa). */
     data class Gesture(
@@ -75,6 +82,7 @@ object SphereLooks {
         }
         recentGesture(diagnostics, nowMs)?.let { return it }
         if (state.vision == VisionState.PAUSED) return SphereLook.Paused
+        if (diagnostics.handVisible && diagnostics.posture == Posture.UNSURE) return SphereLook.Unsure
         if (!state.armed) return SphereLook.Looking(state.handDetected)
         val until = diagnostics.armedUntilMs ?: return SphereLook.Armed(1f, null, state.handDetected)
         val left = (until - nowMs).coerceAtLeast(0)
@@ -84,6 +92,12 @@ object SphereLooks {
             handVisible = state.handDetected,
         )
     }
+
+    /**
+     * El gesto que el cartelito junto a la esfera nombra ahora (diseño "Visión encendida"), o `null` si no hay que
+     * mostrarlo. Solo los gestos que se ejecutaron: uno visto sin armar se queda en el icono gris de la esfera.
+     */
+    fun badge(look: SphereLook): SphereIcon? = (look as? SphereLook.Gesture)?.takeIf { it.done }?.icon
 
     private fun recentGesture(
         diagnostics: EngineDiagnostics,
@@ -102,6 +116,7 @@ object SphereLooks {
                 is GestureEvent.Scroll -> if (event.direction == Direction.UP) SphereIcon.ARROW_UP else SphereIcon.ARROW_DOWN
                 GestureEvent.OkSign -> SphereIcon.CAMERA
                 is GestureEvent.CursorClick -> SphereIcon.TAP
+                is GestureEvent.Zoom -> if (event.direction == ZoomDirection.IN) SphereIcon.ZOOM_IN else SphereIcon.ZOOM_OUT
                 is GestureEvent.Navigate -> if (event.target == NavTarget.HOME) SphereIcon.HOME else SphereIcon.BACK
                 is GestureEvent.Volume -> if (event.direction == Direction.UP) SphereIcon.VOLUME_UP else SphereIcon.VOLUME_DOWN
                 else -> return null

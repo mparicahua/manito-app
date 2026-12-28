@@ -29,6 +29,7 @@ class ManitoControllerTest {
     private val avoided = mutableListOf<ScreenArea?>()
     private val volumeSteps = mutableListOf<Boolean>()
     private val navigations = mutableListOf<NavTarget>()
+    private val zoomSteps = mutableListOf<Boolean>()
     private var screenshots = 0
     private val actions =
         object : GestureActions {
@@ -67,6 +68,10 @@ class ManitoControllerTest {
             ) {
                 taps += Triple(x, y, area)
                 avoided += avoid
+            }
+
+            override fun zoom(zoomIn: Boolean) {
+                zoomSteps += zoomIn
             }
 
             override fun navigate(target: NavTarget) {
@@ -150,6 +155,110 @@ class ManitoControllerTest {
         }
     }
 
+    /** Los dos índices arriba: la mano derecha en [rightX] y la izquierda en 1 − [rightX], moviéndose hasta [toRightX]. */
+    private fun TestScope.feedZoom(
+        controller: ManitoController,
+        ms: Long,
+        rightX: Float,
+        toRightX: Float = rightX,
+    ) {
+        val steps = (ms / 66).toInt()
+        val gesture = CannedGesture(CannedGestureType.POINTING_UP, 0.9f)
+        for (i in 1..steps) {
+            advanceTimeBy(66)
+            val x = rightX + (toRightX - rightX) * i / steps
+            val right = POINTING.map { (dx, dy) -> Landmark(x + dx * 0.2f, 0.5f + (dy + 0.75f) * 0.2f) }
+            val left = POINTING.map { (dx, dy) -> Landmark(1 - x - dx * 0.2f, 0.5f + (dy + 0.75f) * 0.2f) }
+            controller.onHandFrame(
+                HandFrame(
+                    testScheduler.currentTime,
+                    listOf(Hand(right, Handedness.RIGHT, 0.95f, gesture), Hand(left, Handedness.LEFT, 0.95f, gesture)),
+                ),
+            )
+        }
+    }
+
+    @Test
+    fun `separar los dos índices acerca con zoom`() =
+        runTest {
+            val c = poseController()
+            c.registerActions(actions)
+            c.turnOn()
+
+            feedZoom(c, 500, rightX = 0.7f)
+            feedZoom(c, 600, rightX = 0.7f, toRightX = 0.9f)
+
+            assertThat(zoomSteps).isNotEmpty().allMatch { it }
+            assertThat(scrolls).isEmpty()
+        }
+
+    @Test
+    fun `en práctica el zoom solo se cuenta`() =
+        runTest {
+            val c = poseController()
+            c.registerActions(actions)
+            c.turnOn()
+            c.setPracticeMode(true)
+
+            feedZoom(c, 500, rightX = 0.7f)
+            feedZoom(c, 600, rightX = 0.7f, toRightX = 0.9f)
+
+            assertThat(zoomSteps).isEmpty()
+            assertThat(c.log.value.map { it.text }).anyMatch { it.contains("acerco") }
+        }
+
+    @Test
+    fun `aplicar ajustes cambia los gestos sin apagar la visión`() =
+        runTest {
+            val c = poseController()
+            c.registerActions(actions)
+            c.turnOn()
+
+            c.applySettings(ManitoSettings(armedSeconds = null, disabled = setOf(dev.manito.gestures.GestureId.SCROLL)))
+            feedPose(c, 1_500, victory = true)
+
+            assertThat(c.state.value.vision).isEqualTo(VisionState.ACTIVE)
+            assertThat(scrolls).isEmpty()
+        }
+
+    @Test
+    fun `con apagado automático en nunca la visión sigue sin mano`() =
+        runTest {
+            val c = controller()
+            c.applySettings(ManitoSettings(autoOffMinutes = null))
+            c.turnOn()
+
+            advanceTimeBy(10 * 60_000L)
+            runCurrent()
+
+            assertThat(c.state.value.vision).isEqualTo(VisionState.ACTIVE)
+        }
+
+    @Test
+    fun `cambiar el apagado automático con la visión encendida usa el nuevo tiempo`() =
+        runTest {
+            val c = controller()
+            c.turnOn()
+            c.applySettings(ManitoSettings(autoOffMinutes = 5))
+
+            advanceTimeBy(3 * 60_000L)
+            runCurrent()
+            assertThat(c.state.value.vision).isEqualTo(VisionState.ACTIVE)
+            advanceTimeBy(3 * 60_000L)
+            runCurrent()
+            assertThat(c.state.value.vision).isEqualTo(VisionState.OFF)
+        }
+
+    @Test
+    fun `la ventana de armado de los ajustes es la que usa la esfera`() =
+        runTest {
+            val c = poseController()
+
+            c.applySettings(ManitoSettings(armedSeconds = 30))
+
+            assertThat(c.engineConfig.activationWindowMs).isEqualTo(30_000)
+        }
+
     /** Pulgar arriba (o abajo con [down]) quieto durante [ms]; MediaPipe lo reconoce. */
     private fun TestScope.feedThumb(
         controller: ManitoController,
@@ -160,7 +269,8 @@ class ManitoControllerTest {
         val gesture = CannedGesture(if (down) CannedGestureType.THUMB_DOWN else CannedGestureType.THUMB_UP, 0.9f)
         repeat(steps) {
             advanceTimeBy(66)
-            val landmarks = FIST.map { (dx, dy) -> Landmark(0.5f + dx * 0.2f, 0.5f + (dy + 0.75f) * 0.2f) }
+            val pose = if (down) THUMB_DOWN else THUMB_UP
+            val landmarks = pose.map { (dx, dy) -> Landmark(0.5f + dx * 0.2f, 0.5f + (dy + 0.75f) * 0.2f) }
             controller.onHandFrame(HandFrame(testScheduler.currentTime, listOf(Hand(landmarks, Handedness.RIGHT, 0.95f, gesture))))
         }
     }
@@ -424,7 +534,7 @@ class ManitoControllerTest {
             c.registerActions(actions)
             c.turnOn()
 
-            feedPose(c, 2_700, victory = false)
+            feedPose(c, 2_900, victory = false)
 
             assertThat(scrolls).hasSizeGreaterThanOrEqualTo(3)
             // Subir la página es deslizar el dedo hacia abajo.
@@ -452,7 +562,7 @@ class ManitoControllerTest {
             c.registerActions(actions)
             c.turnOn()
 
-            feedPose(c, 2_700, victory = false)
+            feedPose(c, 2_900, victory = false)
             repeat(scrolls.size) { c.onScrollDispatched(true) }
 
             val texts = c.log.value.map { it.text }
@@ -1007,5 +1117,27 @@ class ManitoControllerTest {
                 0.25f to -0.95f, 0.26f to -1.2f, 0.26f to -0.95f, 0.25f to -0.8f,
                 0.48f to -0.85f, 0.5f to -1.05f, 0.5f to -0.85f, 0.48f to -0.72f,
             )
+
+        /** Puño con el pulgar estirado hacia arriba, sobresaliendo de los nudillos. */
+        val THUMB_UP =
+            FIST.mapIndexed { i, point ->
+                when (i) {
+                    2 -> -0.45f to -0.5f
+                    3 -> -0.5f to -1.0f
+                    4 -> -0.52f to -1.5f
+                    else -> point
+                }
+            }
+
+        /** Puño con el pulgar estirado hacia abajo, por debajo de la muñeca. */
+        val THUMB_DOWN =
+            FIST.mapIndexed { i, point ->
+                when (i) {
+                    2 -> -0.4f to 0.1f
+                    3 -> -0.45f to 0.4f
+                    4 -> -0.48f to 0.7f
+                    else -> point
+                }
+            }
     }
 }

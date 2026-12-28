@@ -15,6 +15,7 @@ enum class GestureId {
     SCREENSHOT,
     VOLUME,
     NAVIGATION,
+    ZOOM,
 }
 
 /** Cómo se hace el scroll (RF-4). */
@@ -87,6 +88,7 @@ data class EngineConfig(
             GestureId.SCREENSHOT,
             GestureId.VOLUME,
             GestureId.NAVIGATION,
+            GestureId.ZOOM,
         ),
     /** Distancia punta del pulgar ↔ base del índice (tamaños de mano) bajo la que el pulgar cuenta como pegado (gatillo). */
     val thumbPressMax: Float = 0.4f,
@@ -98,10 +100,39 @@ data class EngineConfig(
     val cursorMinCutoff: Float = 1.0f,
     /** Filtro One Euro del cursor: cuánto sube el corte con la velocidad (más alto, menos retraso al moverse rápido). */
     val cursorBeta: Float = 5.0f,
-    /** Tiempo con el pulgar arriba o abajo para navegar (RF-15). */
-    val navHoldMs: Long = 500,
+    /** Tiempo con los dos índices arriba antes de tomar la distancia de partida del zoom (RF-8). */
+    val zoomHoldMs: Long = 300,
+    /** Cuántas veces tiene que crecer (o achicarse) la distancia entre los índices para un paso de zoom. */
+    val zoomStepRatio: Float = 1.25f,
+    /** Largo mínimo del pulgar (base → punta, en tamaños de mano) para reconocer pulgar arriba o abajo por los puntos. */
+    val thumbMinLength: Float = 0.45f,
+    /** Ángulo máximo del pulgar respecto de la vertical para contar como pulgar arriba o abajo. */
+    val thumbMaxAngleDegrees: Float = 40f,
+    /**
+     * Cuánto tiene que sobresalir la punta del pulgar (tamaños de mano) por encima de los nudillos y de todo el resto de
+     * la mano (o por debajo, en pulgar abajo) para ser pulgar arriba o abajo: más o menos medio dedo (diseño 11c,
+     * aprobado por Mharco el 2026-12-28). En un puño el pulgar queda apoyado a la altura de los nudillos.
+     */
+    val thumbClearance: Float = 0.2f,
+    /**
+     * Hasta dónde puede asomar la punta del pulgar sobre los nudillos y seguir siendo puño. Entre esto y
+     * [thumbClearance] Manito no está seguro: no pausa ni navega, y la esfera se pone ámbar.
+     */
+    val thumbFistMax: Float = 0f,
+    /**
+     * Con el zoom activo, el primer paso del índice arriba espera esto en vez de [poseScrollHoldMs]: da tiempo a que
+     * aparezca la otra mano si el usuario va a hacer zoom.
+     */
+    val poseScrollZoomHoldMs: Long = 500,
+    /** Tiempo con el pulgar arriba o abajo para navegar (RF-15). Era 500 ms; 600 ms desde el diseño 11c. */
+    val navHoldMs: Long = 600,
     /** Tiempo mínimo entre dos navegaciones (design.md §5.2). */
-    val navCooldownMs: Long = 800,
+    val navCooldownMs: Long = 1_000,
+    /**
+     * Después de pausar no navega, y después de navegar no pausa, durante este tiempo (diseño 11c): al pasar del puño
+     * al pulgar, o al revés, no se dispara el otro gesto por el camino.
+     */
+    val pauseNavGapMs: Long = 1_000,
     /** Tiempo con los tres dedos antes de tomar el punto de partida del volumen (RF-8). */
     val volumeHoldMs: Long = 300,
     /** Cuánto subir o bajar la mano (tamaños de mano) por cada paso de volumen. */

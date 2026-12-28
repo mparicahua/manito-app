@@ -14,7 +14,14 @@ enum class TileAction {
     OPEN_APP,
 }
 
-/** La lógica del botón del menú rápido, sin Android (T3.2). */
+/** Qué hace el botón "Esfera" al tocarlo (pedido del 2026-12-26). */
+enum class SphereTileAction {
+    SHOW,
+    HIDE,
+    OPEN_APP,
+}
+
+/** La lógica de los botones del menú rápido, sin Android (T3.2). */
 object TileLogic {
     fun status(
         vision: VisionState,
@@ -31,6 +38,27 @@ object TileLogic {
             TileStatus.ACTIVE -> TileAction.STOP_VISION
             TileStatus.INACTIVE -> TileAction.START_VISION
             TileStatus.UNAVAILABLE -> TileAction.OPEN_APP
+        }
+
+    /**
+     * Botón "Esfera": muestra u oculta la esfera flotante, sin tocar la visión. La esfera vive en el servicio de
+     * accesibilidad, así que sin él no está disponible y abre la app.
+     */
+    fun sphereStatus(
+        visible: Boolean,
+        accessibilityReady: Boolean,
+    ): TileStatus =
+        when {
+            !accessibilityReady -> TileStatus.UNAVAILABLE
+            visible -> TileStatus.ACTIVE
+            else -> TileStatus.INACTIVE
+        }
+
+    fun onSphereClick(status: TileStatus): SphereTileAction =
+        when (status) {
+            TileStatus.ACTIVE -> SphereTileAction.HIDE
+            TileStatus.INACTIVE -> SphereTileAction.SHOW
+            TileStatus.UNAVAILABLE -> SphereTileAction.OPEN_APP
         }
 
     /** Se ofrece añadir el botón una vez, tras el primer encendido que funcionó, en Android 13+ (RF-13.7, T3.7). */

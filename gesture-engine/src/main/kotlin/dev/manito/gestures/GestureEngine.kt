@@ -3,6 +3,7 @@ package dev.manito.gestures
 import dev.manito.gestures.features.FeatureExtractor
 import dev.manito.gestures.features.HandFeatures
 import dev.manito.gestures.features.Point
+import dev.manito.gestures.features.Posture
 import dev.manito.gestures.model.Hand
 import dev.manito.gestures.model.HandFrame
 import dev.manito.gestures.model.HandLandmark
@@ -14,6 +15,7 @@ import dev.manito.gestures.recognizers.OkSignRecognizer
 import dev.manito.gestures.recognizers.PoseScrollRecognizer
 import dev.manito.gestures.recognizers.ScrollRecognizer
 import dev.manito.gestures.recognizers.VolumeRecognizer
+import dev.manito.gestures.recognizers.ZoomRecognizer
 
 /**
  * Motor de gestos: recibe un [HandFrame] por fotograma y devuelve los [GestureEvent] reconocidos.
@@ -35,6 +37,12 @@ class GestureEngine(
     private val cursor = CursorRecognizer(config)
     private val volume = VolumeRecognizer(config)
     private val navigation = NavigationRecognizer(config)
+    private var lastNavMs: Long? = null
+    private var lastPauseMs: Long? = null
+    private val zoom = ZoomRecognizer(config)
+
+    /** Solo para saber la postura de cada mano del zoom; su velocidad no se usa. */
+    private val zoomExtractor = FeatureExtractor(config)
 
     /** Punta del índice de la mano elegida en la vista del usuario, para el cursor. */
     private var indexTip: Point? = null
@@ -58,16 +66,42 @@ class GestureEngine(
         val features = featuresOf(frame)
         val handedness = lockedHandedness
         val candidates = mutableListOf<GestureEvent>()
-        if (GestureId.SCROLL in config.enabledGestures) {
-            val recognizer =
-                when (config.scrollMode) {
-                    ScrollMode.POSE -> poseScroll::process
-                    ScrollMode.SWIPE -> scroll::process
-                }
-            recognizer(features, frame.timestampMs)?.let(candidates::add)
+        if (GestureId.ZOOM in config.enabledGestures) {
+            val postures = frame.hands.map { zoomExtractor.extract(it, frame.timestampMs).posture }
+            zoom.process(frame.hands, postures, frame.timestampMs)?.let(candidates::add)
         }
+        // Con los dos índices arriba es zoom: el índice de una mano no debe hacer scroll a la vez. Tampoco si la otra mano
+        // ya está a la vista: puede estar subiendo para el zoom.
+        val zooming = zoom.state != ZoomRecognizer.State.IDLE
+        val otherHandMayZoom =
+            GestureId.ZOOM in config.enabledGestures &&
+                frame.hands.size >= 2 &&
+                features?.posture == Posture.POINTING_UP
+        if (GestureId.SCROLL in config.enabledGestures) {
+            when (config.scrollMode) {
+                ScrollMode.POSE -> {
+                    if (zooming || otherHandMayZoom) {
+                        poseScroll.reset()
+                    } else {
+                        poseScroll.process(features, frame.timestampMs)?.let(candidates::add)
+                    }
+                }
+
+                ScrollMode.SWIPE -> {
+                    scroll.process(features, frame.timestampMs)?.let(candidates::add)
+                }
+            }
+        }
+        // Tras navegar no pausa por un momento, y tras pausar no navega: al pasar del pulgar al puño, o al revés, no se
+        // dispara el otro gesto por el camino (diseño 11c).
+        val sinceNav = lastNavMs?.let { frame.timestampMs - it }
+        val sincePause = lastPauseMs?.let { frame.timestampMs - it }
         if (GestureId.PAUSE in config.enabledGestures) {
-            fist.process(features, frame.timestampMs)?.let(candidates::add)
+            if (sinceNav != null && sinceNav < config.pauseNavGapMs) {
+                fist.reset()
+            } else {
+                fist.process(features, frame.timestampMs)?.let(candidates::add)
+            }
         }
         if (GestureId.SCREENSHOT in config.enabledGestures) {
             ok.process(features, frame.timestampMs)?.let(candidates::add)
@@ -76,7 +110,11 @@ class GestureEngine(
             cursor.process(features, indexTip, frame.timestampMs)?.let(candidates::add)
         }
         if (GestureId.NAVIGATION in config.enabledGestures) {
-            navigation.process(features, frame.timestampMs)?.let(candidates::add)
+            if (sincePause != null && sincePause < config.pauseNavGapMs) {
+                navigation.reset()
+            } else {
+                navigation.process(features, frame.timestampMs)?.let(candidates::add)
+            }
         }
         if (GestureId.VOLUME in config.enabledGestures) {
             volume.process(features, frame.timestampMs)?.let(candidates::add)
@@ -87,12 +125,18 @@ class GestureEngine(
                 cursor.state != CursorRecognizer.State.IDLE ||
                 volume.state != VolumeRecognizer.State.IDLE ||
                 navigation.state != NavigationRecognizer.State.IDLE ||
+                zoom.state != ZoomRecognizer.State.IDLE ||
                 fist.state != FistHoldRecognizer.State.IDLE ||
                 ok.state != OkSignRecognizer.State.IDLE
         if (!inProgress) lockedHandedness = null
 
         val gateBefore = gate.state
         val chosen = GestureArbiter.choose(candidates)
+        when (chosen) {
+            is GestureEvent.Navigate -> lastNavMs = frame.timestampMs
+            GestureEvent.TogglePause -> lastPauseMs = frame.timestampMs
+            else -> Unit
+        }
         val events = gate.process(features, frame.timestampMs, chosen)
         diagnostics =
             EngineDiagnostics(
@@ -151,6 +195,8 @@ class GestureEngine(
         cursor.config = config
         volume.config = config
         navigation.config = config
+        zoom.config = config
+        zoomExtractor.config = config
         fist.config = config
         ok.config = config
         gate.config = config

@@ -6,12 +6,16 @@ import android.util.Log
 import dev.manito.core.ManitoController
 import dev.manito.gestures.EngineConfig
 import dev.manito.overlay.SpherePrefs
+import dev.manito.settings.DeveloperPrefs
+import dev.manito.settings.SettingsRepository
 import dev.manito.tile.ManitoTileService
+import dev.manito.tile.SphereTileService
 import dev.manito.ui.permissions.PermissionPrefs
 import dev.manito.vision.LandmarkRecorder
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
@@ -27,21 +31,23 @@ class ManitoApp : Application() {
     }
 }
 
-/**
- * Objetos compartidos por la app, el servicio de cámara y el de accesibilidad. Los ajustes reales (DataStore) llegan
- * en la Fase 6; por ahora se usan los valores por defecto de la especificación.
- */
+/** Objetos compartidos por la app, el servicio de cámara y el de accesibilidad. */
 class AppContainer(
     app: Application,
 ) {
     val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
 
+    /** Ajustes guardados (Fase 6): se aplican al controlador cada vez que cambian, sin apagar la visión. */
+    val settings = SettingsRepository(app)
+
+    val developerPrefs = DeveloperPrefs(app)
+
     val controller =
         ManitoController(
             scope = scope,
             now = SystemClock::uptimeMillis,
-            engineConfig = EngineConfig(),
-            autoOffMinutes = 2,
+            engineConfig = settings.settings.value.engineConfig(EngineConfig()),
+            autoOffMinutes = settings.settings.value.autoOffMinutes,
             naturalScroll = true,
             logger = { Log.i("Manito", it) },
         )
@@ -53,10 +59,17 @@ class AppContainer(
     val permissionPrefs = PermissionPrefs(app)
 
     init {
+        scope.launch { settings.settings.collect(controller::applySettings) }
         // El botón del menú rápido refleja la visión aunque la cambie la esfera, la notificación o el apagado
         // automático (RF-13.4).
         scope.launch {
             controller.state.map { it.vision }.distinctUntilChanged().collect { ManitoTileService.requestUpdate(app) }
+        }
+        // El botón "Esfera" refleja si la esfera se ve, la cambie quien la cambie, y si hay accesibilidad.
+        scope.launch {
+            combine(spherePrefs.visible, controller.state.map { it.accessibilityReady }) { visible, ready -> visible to ready }
+                .distinctUntilChanged()
+                .collect { SphereTileService.requestUpdate(app) }
         }
     }
 }

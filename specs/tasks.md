@@ -130,28 +130,35 @@ Código:
 
 ## Fase 6 — Pantallas Gestos y Ajustes, zoom
 
-- [ ] **T6.1** Pruebas de `SettingsRepository` (valores por defecto, guardar, leer, migración) y del cambio de `EngineConfig` sin reiniciar la cámara. — **[Claude]** (RF-10)
-- [ ] **T6.2** Pantalla Ajustes con DataStore, incluidos "Pedir pose de activación" y la duración de la ventana (5–30 s), "Mano para los gestos" y el sentido de los gestos laterales. — **[Mharco]** prueba con las dos manos. (RF-10, RF-16, RF-17)
-- [ ] **T6.3** Pantalla Gestos con interruptores y modo "Probar" (muestra el gesto reconocido y los puntos de la mano, sin ejecutar acciones). — **[Mharco]** (RF-9)
-- [ ] **T6.4** Pruebas y luego `ZoomRecognizer` con dos manos; `GestureDispatcher.zoom()`; `numHands = 2` solo si el zoom está activo. — **[Claude]** pruebas, **[Mharco]** en Google Maps o la galería. (RF-8)
+- [x] **T6.1** (`SettingsTest`, `ManitoControllerTest`: ajustes con `SharedPreferences` y `SettingsCodec` en vez de DataStore) Pruebas de `SettingsRepository` (valores por defecto, guardar, leer, migración) y del cambio de `EngineConfig` sin reiniciar la cámara. — **[Claude]** (RF-10)
+- [ ] **T6.2** (código listo el 2026-12-26: apagado automático, mano para los gestos y "Los gestos funcionan por" 5, 10, 30 s o siempre; el sentido de los gestos laterales ya no aplica; falta probarlo en la tablet) Pantalla Ajustes con DataStore, incluidos "Pedir pose de activación" y la duración de la ventana (5–30 s), "Mano para los gestos" y el sentido de los gestos laterales. — **[Mharco]** prueba con las dos manos. (RF-10, RF-16, RF-17)
+- [ ] **T6.3** (código listo el 2026-12-26: catálogo con filtros, interruptores y botón Probar gestos, `GestureCatalogTest`; falta probarlo en la tablet) Pantalla Gestos con interruptores y modo "Probar" (muestra el gesto reconocido y los puntos de la mano, sin ejecutar acciones). — **[Mharco]** (RF-9)
+- [ ] **T6.4** (código listo el 2026-12-26 con los dos índices arriba en vez de las manos abiertas: `ZoomRecognizer`, `ZoomTest`; falta probarlo en Google Maps o la galería) Pruebas y luego `ZoomRecognizer` con dos manos; `GestureDispatcher.zoom()`; `numHands = 2` solo si el zoom está activo. — **[Claude]** pruebas, **[Mharco]** en Google Maps o la galería. (RF-8)
 - [ ] **T6.5** (Opcional) Gesto victoria para apagar la visión, desactivado por defecto. — (RF-11)
+- [ ] **T6.6** (código listo el 2026-12-28, diseño 11c aprobado por Mharco) Puño y pulgar sin confundirse: la punta del pulgar tiene que sobresalir unos 0,2 tamaños de mano de los nudillos para ser pulgar arriba o abajo; recogida a la altura de los nudillos es puño; en medio es `Posture.UNSURE` (no pausa ni navega, esfera ámbar). Pulgar 0,6 s para navegar y 1 s sin pausar tras navegar (y al revés). `NavigationTest`. — **[Mharco]** prueba en la tablet.
+- [ ] **T6.7** (código listo el 2026-12-28, diseño 11b aprobado) Probar gestos nueva: visor con la acción y un anillo, las tres poses más vistas en el último segundo con aviso de duda (`PracticeMonitor`, `PracticeMonitorTest`), zona de prueba con clic, scroll y zoom, y fila de poses probadas. — **[Mharco]** prueba.
+- [ ] **T6.8** (código listo el 2026-12-28) Grabador de gestos (T2.7) en un modo desarrollador escondido: siete toques en la línea de abajo de Ajustes (`DeveloperUnlock`). Guarda en Descargas/Manito y se puede compartir; mientras graba, los gestos no actúan. — **[Mharco]** graba puño y pulgar para ajustar umbrales.
 
-## Fase 7 — Preparación para Google Play
+## Fase 7 — Pulido para el portafolio
+
+> Cambiado el 2026-12-26 a pedido de Mharco: el pulido para el portafolio va antes de la publicación en Google Play (antes eran las fases 8 y 7).
+
+- [ ] **T7.1** Protocolo de precisión (RNF-4): 5 minutos moviendo la mano sin intención (contar acciones accidentales) y 20 intentos de cada gesto (contar aciertos). Repetir con poca luz y a 1 m. — **[Mharco]** mide, **[Claude]** ajusta umbrales con nuevas grabaciones.
+- [ ] **T7.2** README con diagramas (como en Nido), capturas de las pantallas, arquitectura resumida, insignias de CI y cobertura. — **[Claude]** redacta, **[Mharco]** toma las capturas.
+- [ ] **T7.3** Versión 1.0: etiqueta en git y APK en GitHub Releases. — **[Mharco]**
+
+> El video demo para el portafolio queda para después (Mharco, 2026-12-27: "el video demo todavía no"). No es parte de esta fase.
+
+## Fase 8 — Preparación para Google Play
 
 Publicar queda fuera de este plan; esta fase deja todo listo para hacerlo.
 
-- [ ] **T7.1** Revisar de nuevo la política vigente de Google Play sobre la API de Accesibilidad y servicios en primer plano, y actualizar design §14 si cambió. — **[Claude]**
-- [ ] **T7.2** Escribir la política de privacidad (español e inglés) en `docs/privacidad.md` y publicarla en GitHub Pages. — **[Claude]** redacta, **[Mharco]** la revisa y activa Pages. (RNF-14)
-- [ ] **T7.3** Verificar el manifiesto: sin `INTERNET`, `foregroundServiceType="camera"` con `FOREGROUND_SERVICE_CAMERA`, `isAccessibilityTool="false"`, descripción del servicio de accesibilidad en español. Añadir una prueba que falle si aparece `INTERNET` en el manifiesto final. — **[Claude + CI]** (RNF-1, RNF-14)
-- [ ] **T7.4** Borradores de las declaraciones de Play Console: Accesibilidad (motivo: funcionalidad; datos: ninguno), servicio en primer plano de cámara (función, impacto si se pausa o reinicia, caso de uso) y Seguridad de los datos. — **[Claude]** en `docs/play/`. (RNF-14)
-- [ ] **T7.5** Grabar los videos de demostración: (a) abrir la app, llegar al consentimiento, aceptar y no aceptar, volver a verlo, y usar el scroll; (b) el usuario encendiendo la cámara. — **[Mharco]**
-- [ ] **T7.6** Firma de release, `assembleRelease` con minificación (R8) y reglas para MediaPipe; tamaño del APK medido en CI. — **[Claude + CI]**, **[Mharco]** prueba el APK de release.
-
-## Fase 8 — Pulido para el portafolio
-
-- [ ] **T8.1** Protocolo de precisión (RNF-4): 5 minutos moviendo la mano sin intención (contar acciones accidentales) y 20 intentos de cada gesto (contar aciertos). Repetir con poca luz y a 1 m. — **[Mharco]** mide, **[Claude]** ajusta umbrales con nuevas grabaciones.
-- [ ] **T8.2** README con GIF de demostración, arquitectura resumida, insignias de CI y cobertura. — **[Claude]** redacta, **[Mharco]** graba el GIF.
-- [ ] **T8.3** Versión 1.0: etiqueta en git y APK en GitHub Releases. — **[Mharco]**
+- [ ] **T8.1** Revisar de nuevo la política vigente de Google Play sobre la API de Accesibilidad y servicios en primer plano, y actualizar design §14 si cambió. — **[Claude]**
+- [ ] **T8.2** Escribir la política de privacidad (español e inglés) en `docs/privacidad.md` y publicarla en GitHub Pages. — **[Claude]** redacta, **[Mharco]** la revisa y activa Pages. (RNF-14)
+- [ ] **T8.3** Verificar el manifiesto: sin `INTERNET`, `foregroundServiceType="camera"` con `FOREGROUND_SERVICE_CAMERA`, `isAccessibilityTool="false"`, descripción del servicio de accesibilidad en español. Añadir una prueba que falle si aparece `INTERNET` en el manifiesto final. — **[Claude + CI]** (RNF-1, RNF-14)
+- [ ] **T8.4** Borradores de las declaraciones de Play Console: Accesibilidad (motivo: funcionalidad; datos: ninguno), servicio en primer plano de cámara (función, impacto si se pausa o reinicia, caso de uso) y Seguridad de los datos. — **[Claude]** en `docs/play/`. (RNF-14)
+- [ ] **T8.5** Grabar los videos de demostración: (a) abrir la app, llegar al consentimiento, aceptar y no aceptar, volver a verlo, y usar el scroll; (b) el usuario encendiendo la cámara. — **[Mharco]**
+- [ ] **T8.6** Firma de release, `assembleRelease` con minificación (R8) y reglas para MediaPipe; tamaño del APK medido en CI. — **[Claude + CI]**, **[Mharco]** prueba el APK de release.
 
 ---
 

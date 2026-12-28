@@ -7,6 +7,7 @@ import dev.manito.gestures.EngineDiagnostics
 import dev.manito.gestures.GestureEvent
 import dev.manito.gestures.GestureOutcome
 import dev.manito.gestures.NavTarget
+import dev.manito.gestures.ZoomDirection
 import dev.manito.gestures.model.HandFrame
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
@@ -28,14 +29,21 @@ import kotlinx.coroutines.launch
 class ManitoController(
     private val scope: CoroutineScope,
     private val now: () -> Long,
-    val engineConfig: EngineConfig = EngineConfig(),
+    engineConfig: EngineConfig = EngineConfig(),
     /** Minutos sin mano antes de apagar la visión; `null` = nunca (RF-3, design.md §9). */
-    private val autoOffMinutes: Int? = 2,
+    private var autoOffMinutes: Int? = 2,
     /** Scroll natural: la mano sube y el contenido sube, como arrastrar con el dedo (RF-4.2). */
     private val naturalScroll: Boolean = true,
     /** Dónde escribir el registro (Logcat en la app). */
     private val logger: (String) -> Unit = {},
 ) {
+    /** Configuración del motor; cambia con los ajustes sin reiniciar la visión (RF-10.2). */
+    @Volatile var engineConfig: EngineConfig = engineConfig
+        private set
+
+    /** La configuración de partida, sobre la que se aplican los ajustes. */
+    private val baseConfig = engineConfig
+
     private val mutableState = MutableStateFlow(ManitoState())
     val state: StateFlow<ManitoState> = mutableState.asStateFlow()
 
@@ -95,6 +103,7 @@ class ManitoController(
         val pendingHide: Boolean
         val pendingVolume: List<Boolean>
         val pendingNav: NavTarget?
+        val pendingZoom: List<Boolean>
         val tapArea: ScreenArea?
         val avoidArea: ScreenArea?
         val scrollArea: ScreenArea?
@@ -112,6 +121,7 @@ class ManitoController(
             var hide = false
             val volume = mutableListOf<Boolean>()
             var nav: NavTarget? = null
+            val zoom = mutableListOf<Boolean>()
             // En práctica el scroll va solo al texto de prueba; si no se ve, no se desliza nada.
             val area = if (practiceMode) practiceArea else null
             val canScroll = !practiceMode || area != null
@@ -121,6 +131,10 @@ class ManitoController(
             val diagnostics = engine.diagnostics
             mutableDiagnostics.value = diagnostics
             mutableLastFrame.value = frame
+            if (practiceMode) {
+                val posture = if (diagnostics.handVisible) diagnostics.posture else null
+                mutablePractice.value = practiceMonitor.onFrame(frame.timestampMs, posture, events, engineConfig)
+            }
             diagnostics.lastOutcome?.takeIf { it !== previousOutcome }?.let {
                 if (!isRepeatedStep(it) && !isRepeatedVolume(it)) addLog(OutcomeText.describe(it, practiceMode))
             }
@@ -159,6 +173,11 @@ class ManitoController(
                             hide = true
                             next
                         }
+                        is GestureEvent.Zoom -> {
+                            // En práctica no se hace zoom: solo se cuenta en el registro.
+                            if (next.vision == VisionState.ACTIVE && !practiceMode) zoom += event.direction == ZoomDirection.IN
+                            next
+                        }
                         is GestureEvent.Navigate -> {
                             // En práctica no se sale de la pantalla: solo se cuenta en el registro.
                             if (next.vision == VisionState.ACTIVE && !practiceMode) nav = event.target
@@ -177,6 +196,7 @@ class ManitoController(
             pendingHide = hide
             pendingVolume = volume
             pendingNav = nav
+            pendingZoom = zoom
             avoidArea = sphereArea
             // En práctica el toque solo vale sobre el botón de prueba; sin el botón a la vista no se toca nada.
             val testButton = if (practiceMode) practiceTapArea else null
@@ -184,7 +204,7 @@ class ManitoController(
             tapArea = testButton
             scrollArea = area
             target = actions
-            if ((scroll != null || screenshot || tap != null || volume.isNotEmpty() || nav != null) && target == null) {
+            if ((scroll != null || screenshot || tap != null || volume.isNotEmpty() || nav != null || zoom.isNotEmpty()) && target == null) {
                 addLog("El gesto no llegó a la pantalla: el servicio de accesibilidad de Manito no está conectado.")
             }
         }
@@ -206,6 +226,7 @@ class ManitoController(
         }
         pendingVolume.forEach { up -> target?.volume(up) }
         pendingNav?.let { target?.navigate(it) }
+        pendingZoom.forEach { zoomIn -> target?.zoom(zoomIn) }
     }
 
     /** El servicio de accesibilidad se conecta (con sus acciones) o se desconecta (`null`). */
@@ -232,9 +253,21 @@ class ManitoController(
 
     @Volatile private var practiceMode = false
 
+    private val practiceMonitor = PracticeMonitor()
+    private val mutablePractice = MutableStateFlow(PracticeView())
+
+    /** Lo que muestra Probar gestos: la pose, la acción, el anillo, las poses más vistas y las ya probadas. */
+    val practice: StateFlow<PracticeView> = mutablePractice.asStateFlow()
+
     /** En modo práctica se reconocen los gestos pero no se ejecutan acciones (design.md §10, modo Probar). */
     fun setPracticeMode(enabled: Boolean) {
-        practiceMode = enabled
+        synchronized(lock) {
+            if (practiceMode && !enabled) {
+                practiceMonitor.reset()
+                mutablePractice.value = PracticeView()
+            }
+            practiceMode = enabled
+        }
     }
 
     @Volatile private var practiceArea: ScreenArea? = null
@@ -250,6 +283,20 @@ class ManitoController(
     fun setPracticeTapArea(area: ScreenArea?) {
         practiceTapArea = area
     }
+
+    /** Aplica los ajustes al momento, sin apagar la visión (RF-10.2). */
+    fun applySettings(settings: ManitoSettings) =
+        synchronized(lock) {
+            val config = settings.engineConfig(baseConfig)
+            engineConfig = config
+            engine.updateConfig(config)
+            autoOffMinutes = settings.autoOffMinutes
+            val state = mutableState.value
+            if (state.vision == VisionState.ACTIVE || state.vision == VisionState.PAUSED) {
+                if (!config.requireActivationPose) mutableState.update { it.copy(armed = true) }
+                startAutoOff()
+            }
+        }
 
     /** Dónde está la esfera en la pantalla (píxeles), o `null` si no se ve: el clic no la toca (RF-7). */
     fun setSphereArea(area: ScreenArea?) {

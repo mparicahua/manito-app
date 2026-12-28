@@ -28,9 +28,10 @@ class PoseScrollTest {
     @ParameterizedTest
     @EnumSource(Handedness::class)
     fun `el índice arriba sostenido sube la página y sigue mientras se sostiene`(handedness: Handedness) {
-        val events = engine.processAll(hand(Pose.POINTING, handedness).at(holdMs = 2_600))
+        val events = engine.processAll(hand(Pose.POINTING, handedness).at(holdMs = 2_700))
 
-        // A los 0,3 s, 1,3 s y 2,4 s (fotogramas de 66 ms): un deslizamiento largo por segundo, para que una app de videos pase uno a la vez.
+        // A los 0,5 s, 1,6 s y 2,6 s (fotogramas de 66 ms; el primero espera medio segundo por si viene el zoom): un
+        // deslizamiento largo por segundo, para que una app de videos pase uno a la vez.
         val scrolls = scrolls(events)
         assertThat(scrolls).hasSize(3)
         assertThat(scrolls).allSatisfy {
@@ -56,7 +57,7 @@ class PoseScrollTest {
             scrolls(
                 GestureEngine(
                     EngineConfig(requireActivationPose = false),
-                ).processAll(hand(Pose.POINTING, handedness).at(holdMs = 400)),
+                ).processAll(hand(Pose.POINTING, handedness).at(holdMs = 600)),
             ),
         ).hasSize(1)
     }
@@ -109,7 +110,7 @@ class PoseScrollTest {
                 .pose(Pose.OPEN_PALM)
                 .hold(66)
                 .pose(Pose.POINTING)
-                .hold(1_000)
+                .hold(1_200)
 
         val times = scrolls(engine.processAll(script))
 

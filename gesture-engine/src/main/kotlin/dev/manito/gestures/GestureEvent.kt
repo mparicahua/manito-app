@@ -6,6 +6,15 @@ enum class Direction {
     DOWN,
 }
 
+/** Sentido del zoom con las dos manos (RF-8). */
+enum class ZoomDirection {
+    /** Los índices se separan: acercar. */
+    IN,
+
+    /** Los índices se juntan: alejar. */
+    OUT,
+}
+
 /** A dónde lleva un gesto de navegación (RF-15). */
 enum class NavTarget {
     /** Pulgar arriba: la pantalla de Inicio de Android. */
@@ -65,6 +74,11 @@ sealed interface GestureEvent {
 
     /** Se dejó la pose "te quiero": el cursor desaparece. */
     data object CursorHidden : GestureEvent
+
+    /** Un paso de zoom (RF-8): los dos índices se separaron ([ZoomDirection.IN]) o se juntaron. */
+    data class Zoom(
+        val direction: ZoomDirection,
+    ) : GestureEvent
 
     /** Pulgar arriba o abajo sostenido: ir a Inicio o volver atrás (RF-15). */
     data class Navigate(
