@@ -53,6 +53,9 @@ import dev.manito.ui.permissions.PermissionsScreen
 import dev.manito.ui.permissions.PermissionsUi
 import dev.manito.ui.practice.PracticeScreen
 import dev.manito.ui.gestures.ActionsScreen
+import dev.manito.ui.settings.CalibrationScreen
+import dev.manito.gestures.calibration.Calibration
+import dev.manito.gestures.calibration.CalibrationResult
 import dev.manito.ui.settings.DeveloperUi
 import dev.manito.ui.settings.SettingsScreen
 import dev.manito.ui.settings.SphereSetting
@@ -107,7 +110,7 @@ class MainActivity : ComponentActivity() {
         skippedNotifications.value = prefs.skippedNotifications
         pageFrom(intent)?.let {
             page.value = it
-            practicing.value = it == Page.PRACTICE
+            practicing.value = it == Page.PRACTICE || it == Page.CALIBRATION
         }
         if (PermissionFlow.showOnLaunch(currentStatus(), decision.value, prefs.flowFinished)) permissionsOpen.value = true
         offerTileAfterFirstStart()
@@ -209,6 +212,44 @@ class MainActivity : ComponentActivity() {
                                             null
                                         },
                                     onVersionTap = ::onVersionTap,
+                                    onCalibrate = { go(Page.CALIBRATION) },
+                                )
+                            }
+
+                            Page.CALIBRATION -> {
+                                val settings by container.settings.settings.collectAsState()
+                                val recording by container.controller.calibration.collectAsState()
+                                val diagnostics by container.controller.diagnostics.collectAsState()
+                                val frame by container.controller.lastFrame.collectAsState()
+                                val visionOn = state.vision == VisionState.ACTIVE || state.vision == VisionState.PAUSED
+                                fun leave(to: Page) {
+                                    container.controller.closeCalibration()
+                                    go(to)
+                                }
+                                BackHandler { if (recording != null) container.controller.closeCalibration() else leave(Page.SETTINGS) }
+                                CalibrationScreen(
+                                    calibration = settings.calibration,
+                                    recording = recording,
+                                    visionOn = visionOn,
+                                    frame = frame,
+                                    livePosture = diagnostics.posture.takeIf { visionOn && diagnostics.handVisible },
+                                    onTurnOn = ::turnOn,
+                                    onRecord = { posture -> container.controller.startCalibration(posture, settings.calibration) },
+                                    onSave = { view ->
+                                        val saved = view.result as? CalibrationResult.Saved
+                                        if (saved != null) {
+                                            container.settings.update { it.copy(calibration = it.calibration.with(view.posture, saved.prototype)) }
+                                        }
+                                    },
+                                    onClose = container.controller::closeCalibration,
+                                    onReset = { posture ->
+                                        container.controller.closeCalibration()
+                                        container.settings.update {
+                                            it.copy(calibration = if (posture == null) Calibration.EMPTY else it.calibration.without(posture))
+                                        }
+                                    },
+                                    onPractice = { leave(Page.PRACTICE) },
+                                    onBack = { leave(Page.SETTINGS) },
                                 )
                             }
 
@@ -437,11 +478,14 @@ class MainActivity : ComponentActivity() {
         return Page.entries.firstOrNull { it.name == name }
     }
 
-    /** Cambia de pantalla; el modo práctica solo vale en Probar gestos. */
+    /**
+     * Cambia de pantalla; el modo práctica vale en Probar gestos y en la calibración, para que un pulgar hecho ahí
+     * no saque de la app.
+     */
     private fun go(target: Page) {
         page.value = target
-        practicing.value = target == Page.PRACTICE
-        container.controller.setPracticeMode(target == Page.PRACTICE)
+        practicing.value = target == Page.PRACTICE || target == Page.CALIBRATION
+        container.controller.setPracticeMode(practicing.value)
     }
 
     /**

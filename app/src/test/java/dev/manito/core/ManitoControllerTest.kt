@@ -1,6 +1,9 @@
 package dev.manito.core
 
 import dev.manito.gestures.EngineConfig
+import dev.manito.gestures.calibration.Calibration
+import dev.manito.gestures.calibration.CalibrationResult
+import dev.manito.gestures.features.Posture
 import dev.manito.gestures.NavTarget
 import dev.manito.gestures.ScrollMode
 import dev.manito.gestures.model.CannedGesture
@@ -329,6 +332,34 @@ class ManitoControllerTest {
 
             assertThat(navigations).isEmpty()
             assertThat(systemActions).isEmpty()
+        }
+
+    @Test
+    fun `calibrar el pulgar arriba graba dos segundos sin actuar y da la pose personal`() =
+        runTest {
+            val c = poseController()
+            c.registerActions(actions)
+            c.turnOn()
+
+            c.startCalibration(Posture.THUMB_UP, Calibration.EMPTY)
+            assertThat(c.calibration.value).isEqualTo(CalibrationView(Posture.THUMB_UP))
+            feedThumb(c, 1_000)
+            assertThat(c.calibration.value!!.progress).isBetween(0.4f, 0.6f)
+            assertThat(c.calibration.value!!.handVisible).isTrue()
+            assertThat(c.calibration.value!!.result).isNull()
+            feedThumb(c, 1_200)
+
+            assertThat(navigations).isEmpty()
+            val result = c.calibration.value!!.result
+            assertThat(result).isInstanceOf(CalibrationResult.Saved::class.java)
+
+            // Con la calibración guardada, el pulgar vuelve a actuar.
+            val saved = (result as CalibrationResult.Saved).prototype
+            c.closeCalibration()
+            c.applySettings(ManitoSettings(armedSeconds = null, calibration = Calibration().with(Posture.THUMB_UP, saved)))
+            feedThumb(c, 1_000)
+            assertThat(c.calibration.value).isNull()
+            assertThat(navigations).containsExactly(NavTarget.HOME)
         }
 
     @Test

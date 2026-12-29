@@ -1,5 +1,7 @@
 package dev.manito.gestures
 
+import dev.manito.gestures.calibration.Calibration
+
 /** Sensibilidad que elige el usuario en Ajustes (RF-10). */
 enum class Sensitivity {
     LOW,
@@ -157,6 +159,8 @@ data class EngineConfig(
     val palmFacingMinWidth: Float = 0.5f,
     /** Ventana de activación: tiempo armado sin gestos antes de desarmar (RF-16.4). */
     val activationWindowMs: Long = 10_000,
+    /** Las poses que el usuario grabó con su mano (diseño 16); van encima de las de fábrica. */
+    val calibration: Calibration = Calibration.EMPTY,
 ) {
     companion object {
         /** Valores de partida por sensibilidad (design.md §5.3); se ajustan con grabaciones reales. */

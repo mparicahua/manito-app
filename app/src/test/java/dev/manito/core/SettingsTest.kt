@@ -1,6 +1,10 @@
 package dev.manito.core
 
 import dev.manito.gestures.EngineConfig
+import dev.manito.gestures.calibration.Calibration
+import dev.manito.gestures.calibration.HandShape
+import dev.manito.gestures.calibration.PosePrototype
+import dev.manito.gestures.features.Posture
 import dev.manito.gestures.GestureId
 import dev.manito.gestures.HandPreference
 import org.assertj.core.api.Assertions.assertThat
@@ -140,5 +144,15 @@ class SettingsTest {
         assertThat(read.sensitivity).isEqualTo(Sensitivity.MEDIUM)
         assertThat(read.sphereSize).isEqualTo(SphereSize.NORMAL)
         assertThat(read.vibrate).isTrue()
+    }
+
+    @Test
+    fun `la calibración se guarda y llega al motor`() {
+        val mine = Calibration().with(Posture.CLOSED_FIST, PosePrototype(List(HandShape.SIZE) { 0.5f }, 0.2f))
+        val settings = ManitoSettings(calibration = mine)
+
+        assertThat(SettingsCodec.decode(SettingsCodec.encode(settings)).calibration).isEqualTo(mine)
+        assertThat(settings.engineConfig().calibration).isEqualTo(mine)
+        assertThat(SettingsCodec.decode(emptyMap()).calibration.isEmpty).isTrue()
     }
 }

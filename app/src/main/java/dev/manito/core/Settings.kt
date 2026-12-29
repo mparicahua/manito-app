@@ -3,6 +3,7 @@ package dev.manito.core
 import dev.manito.gestures.EngineConfig
 import dev.manito.gestures.GestureId
 import dev.manito.gestures.HandPreference
+import dev.manito.gestures.calibration.Calibration
 
 /** Ajustes que elige el usuario (RF-10, RF-16, RF-17). */
 data class ManitoSettings(
@@ -21,6 +22,8 @@ data class ManitoSettings(
     val sphereSize: SphereSize = SphereSize.NORMAL,
     /** Qué acción hace cada gesto que se puede cambiar (diseño 17). */
     val actions: ActionMap = ActionMap(),
+    /** Las poses grabadas con la mano del usuario (diseño 16); van encima de las de fábrica. */
+    val calibration: Calibration = Calibration.EMPTY,
 ) {
     fun engineConfig(base: EngineConfig = EngineConfig()): EngineConfig {
         val k = sensitivity.holdFactor
@@ -38,6 +41,7 @@ data class ManitoSettings(
             poseScrollZoomHoldMs = hold(base.poseScrollZoomHoldMs),
             volumeHoldMs = hold(base.volumeHoldMs),
             zoomHoldMs = hold(base.zoomHoldMs),
+            calibration = calibration,
         )
     }
 
@@ -84,7 +88,8 @@ object SettingsCodec {
     const val VIBRATE = "vibrar"
     const val SPHERE_SIZE = "tamano_esfera"
     const val ACTIONS = "acciones"
-    val KEYS = listOf(HAND, ARMED, AUTO_OFF, DISABLED, SENSITIVITY, VIBRATE, SPHERE_SIZE, ACTIONS)
+    const val CALIBRATION = "calibracion"
+    val KEYS = listOf(HAND, ARMED, AUTO_OFF, DISABLED, SENSITIVITY, VIBRATE, SPHERE_SIZE, ACTIONS, CALIBRATION)
 
     private const val ALWAYS = "siempre"
     private const val NEVER = "nunca"
@@ -99,6 +104,7 @@ object SettingsCodec {
             VIBRATE to settings.vibrate.toString(),
             SPHERE_SIZE to settings.sphereSize.name,
             ACTIONS to settings.actions.encode(),
+            CALIBRATION to settings.calibration.encode(),
         )
 
     /** Lee lo guardado; lo que falte o no se entienda (una versión vieja, un valor roto) vuelve a su valor por defecto. */
@@ -128,7 +134,17 @@ object SettingsCodec {
         val sensitivity = Sensitivity.entries.firstOrNull { it.name == values[SENSITIVITY] } ?: defaults.sensitivity
         val vibrate = values[VIBRATE]?.toBooleanStrictOrNull() ?: defaults.vibrate
         val sphereSize = SphereSize.entries.firstOrNull { it.name == values[SPHERE_SIZE] } ?: defaults.sphereSize
-        return ManitoSettings(hand, armed, autoOff, disabled, sensitivity, vibrate, sphereSize, ActionMap.decode(values[ACTIONS]))
+        return ManitoSettings(
+            hand,
+            armed,
+            autoOff,
+            disabled,
+            sensitivity,
+            vibrate,
+            sphereSize,
+            ActionMap.decode(values[ACTIONS]),
+            Calibration.decode(values[CALIBRATION]),
+        )
     }
 }
 

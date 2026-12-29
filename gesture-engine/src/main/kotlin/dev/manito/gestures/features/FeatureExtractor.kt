@@ -1,6 +1,7 @@
 package dev.manito.gestures.features
 
 import dev.manito.gestures.EngineConfig
+import dev.manito.gestures.calibration.HandShape
 import dev.manito.gestures.model.CannedGestureType
 import dev.manito.gestures.model.Hand
 import dev.manito.gestures.model.HandLandmark
@@ -72,6 +73,9 @@ class FeatureExtractor(
         extended: Set<Finger>,
         pinch: Float,
     ): Posture {
+        // Primero la calibración personal (diseño 16): si la mano se parece claramente a una pose grabada por el
+        // usuario, manda esa. Si no, decide la versión de fábrica de abajo.
+        if (!config.calibration.isEmpty) config.calibration.classify(HandShape.of(hand))?.let { return it }
         // MediaPipe no tiene un gesto OK entrenado (suele decir mano abierta o nada): se mira primero en los puntos.
         if (pinch <= config.okMaxAperture && extended.containsAll(OK_FINGERS)) return Posture.OK
         val canned = hand.cannedGesture

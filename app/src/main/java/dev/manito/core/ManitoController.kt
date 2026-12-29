@@ -5,6 +5,9 @@ import dev.manito.gestures.EngineConfig
 import dev.manito.gestures.GestureEngine
 import dev.manito.gestures.EngineDiagnostics
 import dev.manito.gestures.GestureEvent
+import dev.manito.gestures.calibration.Calibration
+import dev.manito.gestures.calibration.CalibrationRecorder
+import dev.manito.gestures.features.Posture
 import dev.manito.gestures.GestureOutcome
 import dev.manito.gestures.NavTarget
 import dev.manito.gestures.ZoomDirection
@@ -129,7 +132,9 @@ class ManitoController(
             val canScroll = !practiceMode || area != null
             var next = mutableState.value.copy(handDetected = hasHand)
             val previousOutcome = engine.diagnostics.lastOutcome
-            val events = engine.process(frame)
+            // Mientras se graba una calibración, el motor no procesa nada (un puño grabado no pausa): solo se mira la
+            // forma de la mano.
+            val events = if (feedCalibration(frame)) emptyList() else engine.process(frame)
             val diagnostics = engine.diagnostics
             mutableDiagnostics.value = diagnostics
             mutableLastFrame.value = frame
@@ -261,6 +266,46 @@ class ManitoController(
 
     /** Registro de lo que pasó, el más reciente primero (máximo [LOG_SIZE] líneas). */
     val log: StateFlow<List<LogEntry>> = mutableLog.asStateFlow()
+
+    private var calibrationRecorder: CalibrationRecorder? = null
+    private var calibrationBase = Calibration.EMPTY
+    private val mutableCalibration = MutableStateFlow<CalibrationView?>(null)
+
+    /** La grabación de calibración en curso o recién terminada (diseño 16), o `null` si no hay ninguna. */
+    val calibration: StateFlow<CalibrationView?> = mutableCalibration.asStateFlow()
+
+    /** Empieza a grabar [posture] para la calibración personal; [current] es lo ya calibrado, para no confundirlas. */
+    fun startCalibration(
+        posture: Posture,
+        current: Calibration,
+    ) = synchronized(lock) {
+        calibrationRecorder = CalibrationRecorder(posture)
+        calibrationBase = current
+        mutableCalibration.value = CalibrationView(posture)
+    }
+
+    /** Cierra la grabación o su resultado. */
+    fun closeCalibration() =
+        synchronized(lock) {
+            calibrationRecorder = null
+            mutableCalibration.value = null
+        }
+
+    /** Suma la mano del fotograma a la grabación en curso; `true` si se está grabando (y los gestos no actúan). */
+    private fun feedCalibration(frame: HandFrame): Boolean {
+        val recorder = calibrationRecorder ?: return false
+        if (mutableCalibration.value?.result != null) return false
+        val hand = engine.peekHand(frame)
+        recorder.add(hand, frame.timestampMs)
+        mutableCalibration.value =
+            CalibrationView(
+                posture = recorder.target,
+                progress = recorder.progress,
+                handVisible = hand != null,
+                result = if (recorder.isDone) recorder.result(calibrationBase) else null,
+            )
+        return true
+    }
 
     @Volatile private var practiceMode = false
 

@@ -2,6 +2,8 @@ package dev.manito.ui.settings
 
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.material3.Icon
+import androidx.compose.ui.res.painterResource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
@@ -60,6 +62,8 @@ fun SettingsScreen(
     developer: DeveloperUi? = null,
     /** Un toque en la línea de la versión: siete seguidos activan el modo desarrollador. */
     onVersionTap: () -> Unit = {},
+    /** Abre "Calibrar gestos" (diseño 16). */
+    onCalibrate: () -> Unit = {},
 ) {
     Surface(modifier = modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
         Box(Modifier.fillMaxSize().verticalScroll(rememberScrollState()), contentAlignment = Alignment.TopCenter) {
@@ -162,6 +166,25 @@ fun SettingsScreen(
                             Note(stringResource(R.string.settings_vibrate_text))
                         }
                         Switch(checked = settings.vibrate, onCheckedChange = { on -> onChange { it.copy(vibrate = on) } })
+                    }
+                }
+                Section(R.string.settings_your_gestures) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth().clickable(onClick = onCalibrate),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    ) {
+                        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                            Text(stringResource(R.string.settings_calibrate), style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Medium)
+                            Note(
+                                if (settings.calibration.isEmpty) {
+                                    stringResource(R.string.settings_calibrate_text)
+                                } else {
+                                    stringResource(R.string.settings_calibrate_count, settings.calibration.poses.size)
+                                },
+                            )
+                        }
+                        Icon(painterResource(R.drawable.ic_chevron), contentDescription = null, tint = ManitoPalette.TextMuted)
                     }
                 }
                 developer?.let { ui -> Section(R.string.settings_developer) { DeveloperContent(ui) } }
