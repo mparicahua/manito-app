@@ -12,6 +12,7 @@ import android.os.SystemClock
 import android.util.Log
 import android.view.Display
 import dev.manito.core.GestureActions
+import dev.manito.core.QuickAction
 import dev.manito.gestures.NavTarget
 import dev.manito.core.ScreenArea
 import dev.manito.core.TapResult
@@ -178,6 +179,23 @@ class GestureDispatcher(
                 }
             val ok = service.performGlobalAction(action)
             Log.i(TAG, "Navegación $target: ${if (ok) "Android la aceptó" else "Android la rechazó"}")
+        }
+    }
+
+    override fun systemAction(action: QuickAction) {
+        val global =
+            when (action) {
+                QuickAction.RECENTS -> AccessibilityService.GLOBAL_ACTION_RECENTS
+                QuickAction.NOTIFICATIONS -> AccessibilityService.GLOBAL_ACTION_NOTIFICATIONS
+                QuickAction.LOCK_SCREEN -> AccessibilityService.GLOBAL_ACTION_LOCK_SCREEN
+                QuickAction.HOME -> AccessibilityService.GLOBAL_ACTION_HOME
+                QuickAction.BACK -> AccessibilityService.GLOBAL_ACTION_BACK
+                QuickAction.SCREENSHOT -> AccessibilityService.GLOBAL_ACTION_TAKE_SCREENSHOT
+                QuickAction.NONE -> return
+            }
+        main.post {
+            val ok = service.performGlobalAction(global)
+            Log.i(TAG, "Acción $action: ${if (ok) "Android la aceptó" else "Android la rechazó"}")
         }
     }
 

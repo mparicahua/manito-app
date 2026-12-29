@@ -91,6 +91,9 @@ interface GestureActions {
 
     /** Sube ([up]) o baja un paso el volumen de lo que suena (RF-8). */
     fun volume(up: Boolean) = Unit
+
+    /** Una acción del sistema elegida para un gesto (apps recientes, notificaciones, bloquear; diseño 17). */
+    fun systemAction(action: QuickAction) = Unit
 }
 
 /** Cómo terminó un toque del cursor. */

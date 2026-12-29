@@ -49,14 +49,16 @@ enum class Page(
     PRACTICE(R.string.nav_practice, R.drawable.ic_nav_practice),
     SETTINGS(R.string.nav_settings, R.drawable.ic_nav_settings),
     HELP(R.string.help_title, R.drawable.ic_help, inNav = false),
+    ACTIONS(R.string.actions_title, R.drawable.ic_nav_gestures, inNav = false),
     CALIBRATION(R.string.calibration_title, R.drawable.ic_nav_settings, inNav = false),
     ;
 
-    /** La pestaña que queda marcada: Ayuda cuelga de Inicio y la calibración, de Ajustes. */
+    /** La pestaña que queda marcada: Ayuda cuelga de Inicio, "Qué hace cada gesto" de Gestos y la calibración de Ajustes. */
     val tab: Page
         get() =
             when {
                 inNav -> this
+                this == ACTIONS -> GESTURES
                 this == CALIBRATION -> SETTINGS
                 else -> HOME
             }

@@ -60,6 +60,7 @@ fun GesturesScreen(
     settings: ManitoSettings,
     onToggle: (GestureId) -> Unit,
     onSettings: () -> Unit,
+    onActions: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     var filter by rememberSaveable { mutableStateOf<GestureCategory?>(null) }
@@ -83,6 +84,7 @@ fun GesturesScreen(
                     }
                 }
                 ActivationCard(settings, onSettings)
+                ActionsCard(changed = !settings.actions.isFactory, onActions = onActions)
                 GestureCatalog.filter(filter).forEach { entry ->
                     GestureRow(entry.id, enabled = entry.id !in settings.disabled, onToggle = { onToggle(entry.id) })
                 }
@@ -144,6 +146,38 @@ private fun ActivationCard(
                 )
             }
             Icon(painterResource(R.drawable.ic_chevron), contentDescription = null, tint = ManitoPalette.TurquoiseSoft)
+        }
+    }
+}
+
+/** Entrada a "Qué hace cada gesto" (diseño 17). */
+@Composable
+private fun ActionsCard(
+    changed: Boolean,
+    onActions: () -> Unit,
+) {
+    Surface(
+        onClick = onActions,
+        shape = RoundedCornerShape(20.dp),
+        color = ManitoPalette.Card,
+        border = BorderStroke(1.dp, ManitoPalette.Line),
+        modifier = Modifier.fillMaxWidth(),
+    ) {
+        Row(
+            modifier = Modifier.padding(14.dp),
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            IconBadge(R.drawable.ic_apps, size = 46.dp)
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                Text(stringResource(R.string.actions_title), style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.SemiBold)
+                Text(
+                    stringResource(if (changed) R.string.actions_card_changed else R.string.actions_card_text),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = ManitoPalette.TextMuted,
+                )
+            }
+            Icon(painterResource(R.drawable.ic_chevron), contentDescription = null, tint = ManitoPalette.TextMuted)
         }
     }
 }

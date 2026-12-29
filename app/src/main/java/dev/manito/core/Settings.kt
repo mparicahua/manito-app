@@ -20,6 +20,8 @@ data class ManitoSettings(
     val vibrate: Boolean = true,
     /** Tamaño de la esfera flotante. */
     val sphereSize: SphereSize = SphereSize.NORMAL,
+    /** Qué acción hace cada gesto que se puede cambiar (diseño 17). */
+    val actions: ActionMap = ActionMap(),
     /** Las poses grabadas con la mano del usuario (diseño 16); van encima de las de fábrica. */
     val calibration: Calibration = Calibration.EMPTY,
 ) {
@@ -85,8 +87,9 @@ object SettingsCodec {
     const val SENSITIVITY = "sensibilidad"
     const val VIBRATE = "vibrar"
     const val SPHERE_SIZE = "tamano_esfera"
+    const val ACTIONS = "acciones"
     const val CALIBRATION = "calibracion"
-    val KEYS = listOf(HAND, ARMED, AUTO_OFF, DISABLED, SENSITIVITY, VIBRATE, SPHERE_SIZE, CALIBRATION)
+    val KEYS = listOf(HAND, ARMED, AUTO_OFF, DISABLED, SENSITIVITY, VIBRATE, SPHERE_SIZE, ACTIONS, CALIBRATION)
 
     private const val ALWAYS = "siempre"
     private const val NEVER = "nunca"
@@ -100,6 +103,7 @@ object SettingsCodec {
             SENSITIVITY to settings.sensitivity.name,
             VIBRATE to settings.vibrate.toString(),
             SPHERE_SIZE to settings.sphereSize.name,
+            ACTIONS to settings.actions.encode(),
             CALIBRATION to settings.calibration.encode(),
         )
 
@@ -130,7 +134,17 @@ object SettingsCodec {
         val sensitivity = Sensitivity.entries.firstOrNull { it.name == values[SENSITIVITY] } ?: defaults.sensitivity
         val vibrate = values[VIBRATE]?.toBooleanStrictOrNull() ?: defaults.vibrate
         val sphereSize = SphereSize.entries.firstOrNull { it.name == values[SPHERE_SIZE] } ?: defaults.sphereSize
-        return ManitoSettings(hand, armed, autoOff, disabled, sensitivity, vibrate, sphereSize, Calibration.decode(values[CALIBRATION]))
+        return ManitoSettings(
+            hand,
+            armed,
+            autoOff,
+            disabled,
+            sensitivity,
+            vibrate,
+            sphereSize,
+            ActionMap.decode(values[ACTIONS]),
+            Calibration.decode(values[CALIBRATION]),
+        )
     }
 }
 
