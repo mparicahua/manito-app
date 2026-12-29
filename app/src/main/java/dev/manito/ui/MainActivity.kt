@@ -52,6 +52,7 @@ import dev.manito.ui.permissions.PermissionsActions
 import dev.manito.ui.permissions.PermissionsScreen
 import dev.manito.ui.permissions.PermissionsUi
 import dev.manito.ui.practice.PracticeScreen
+import dev.manito.ui.gestures.ActionsScreen
 import dev.manito.ui.settings.DeveloperUi
 import dev.manito.ui.settings.SettingsScreen
 import dev.manito.ui.settings.SphereSetting
@@ -171,6 +172,17 @@ class MainActivity : ComponentActivity() {
                                     settings = settings,
                                     onToggle = { id -> container.settings.update { GestureCatalog.toggle(it, id) } },
                                     onSettings = { go(Page.SETTINGS) },
+                                    onActions = { go(Page.ACTIONS) },
+                                )
+                            }
+
+                            Page.ACTIONS -> {
+                                val settings by container.settings.settings.collectAsState()
+                                BackHandler { go(Page.GESTURES) }
+                                ActionsScreen(
+                                    actions = settings.actions,
+                                    onChange = { map -> container.settings.update { it.copy(actions = map) } },
+                                    onBack = { go(Page.GESTURES) },
                                 )
                             }
 

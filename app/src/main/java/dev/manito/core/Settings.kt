@@ -19,6 +19,8 @@ data class ManitoSettings(
     val vibrate: Boolean = true,
     /** Tamaño de la esfera flotante. */
     val sphereSize: SphereSize = SphereSize.NORMAL,
+    /** Qué acción hace cada gesto que se puede cambiar (diseño 17). */
+    val actions: ActionMap = ActionMap(),
 ) {
     fun engineConfig(base: EngineConfig = EngineConfig()): EngineConfig {
         val k = sensitivity.holdFactor
@@ -81,7 +83,8 @@ object SettingsCodec {
     const val SENSITIVITY = "sensibilidad"
     const val VIBRATE = "vibrar"
     const val SPHERE_SIZE = "tamano_esfera"
-    val KEYS = listOf(HAND, ARMED, AUTO_OFF, DISABLED, SENSITIVITY, VIBRATE, SPHERE_SIZE)
+    const val ACTIONS = "acciones"
+    val KEYS = listOf(HAND, ARMED, AUTO_OFF, DISABLED, SENSITIVITY, VIBRATE, SPHERE_SIZE, ACTIONS)
 
     private const val ALWAYS = "siempre"
     private const val NEVER = "nunca"
@@ -95,6 +98,7 @@ object SettingsCodec {
             SENSITIVITY to settings.sensitivity.name,
             VIBRATE to settings.vibrate.toString(),
             SPHERE_SIZE to settings.sphereSize.name,
+            ACTIONS to settings.actions.encode(),
         )
 
     /** Lee lo guardado; lo que falte o no se entienda (una versión vieja, un valor roto) vuelve a su valor por defecto. */
@@ -124,7 +128,7 @@ object SettingsCodec {
         val sensitivity = Sensitivity.entries.firstOrNull { it.name == values[SENSITIVITY] } ?: defaults.sensitivity
         val vibrate = values[VIBRATE]?.toBooleanStrictOrNull() ?: defaults.vibrate
         val sphereSize = SphereSize.entries.firstOrNull { it.name == values[SPHERE_SIZE] } ?: defaults.sphereSize
-        return ManitoSettings(hand, armed, autoOff, disabled, sensitivity, vibrate, sphereSize)
+        return ManitoSettings(hand, armed, autoOff, disabled, sensitivity, vibrate, sphereSize, ActionMap.decode(values[ACTIONS]))
     }
 }
 

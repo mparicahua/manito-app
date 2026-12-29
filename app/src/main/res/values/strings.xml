@@ -240,7 +240,7 @@
   <string name="gestures_count">%1$d de %2$d</string>
   <string name="gestures_activation_first">Primero, siempre</string>
   <string name="gestures_recents">Apps recientes</string>
-  <string name="gestures_recents_text">Todavía sin pose</string>
+  <string name="gestures_recents_text">Sin pose propia: ponla en un gesto en Qué hace cada gesto</string>
   <string name="settings_hand_question">¿Con qué mano haces los gestos?</string>
   <string name="settings_auto_off_text">Si no ve tu mano durante ese tiempo, la visión se apaga para cuidar la batería.</string>
   <string name="settings_sphere">Esfera</string>
@@ -333,4 +333,24 @@
   <string name="settings_sphere_large">Grande</string>
   <string name="settings_vibrate">Vibrar al reconocer un gesto</string>
   <string name="settings_vibrate_text">Una vibración corta cada vez que un gesto actúa.</string>
+  <string name="actions_title">Qué hace cada gesto</string>
+  <string name="actions_intro">Toca un gesto para cambiar su acción. El puño siempre pausa, para que siempre puedas parar todo.</string>
+  <string name="actions_fixed">Fijos: puño (pausa), tres dedos (volumen), te quiero (cursor) y dos índices (zoom).</string>
+  <string name="actions_reset">Restablecer las acciones</string>
+  <string name="actions_card_text">Cambia la acción del pulgar, el OK, el índice y la paz.</string>
+  <string name="actions_card_changed">Tienes acciones cambiadas.</string>
+  <string name="actions_gesture_thumb_up">Pulgar arriba</string>
+  <string name="actions_gesture_thumb_down">Pulgar abajo</string>
+  <string name="actions_gesture_ok">OK</string>
+  <string name="actions_gesture_pointing">Índice arriba</string>
+  <string name="actions_gesture_victory">Paz</string>
+  <string name="action_home">Inicio</string>
+  <string name="action_back">Volver</string>
+  <string name="action_recents">Apps recientes</string>
+  <string name="action_screenshot">Captura de pantalla</string>
+  <string name="action_notifications">Notificaciones</string>
+  <string name="action_lock">Bloquear pantalla</string>
+  <string name="action_page_up">Subir la página</string>
+  <string name="action_page_down">Bajar la página</string>
+  <string name="action_none">Nada</string>
 </resources>

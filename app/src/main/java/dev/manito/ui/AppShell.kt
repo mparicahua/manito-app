@@ -49,10 +49,17 @@ enum class Page(
     PRACTICE(R.string.nav_practice, R.drawable.ic_nav_practice),
     SETTINGS(R.string.nav_settings, R.drawable.ic_nav_settings),
     HELP(R.string.help_title, R.drawable.ic_help, inNav = false),
+    ACTIONS(R.string.actions_title, R.drawable.ic_nav_gestures, inNav = false),
     ;
 
-    /** La pestaña que queda marcada: Ayuda cuelga de Inicio. */
-    val tab: Page get() = if (inNav) this else HOME
+    /** La pestaña que queda marcada: Ayuda cuelga de Inicio y "Qué hace cada gesto", de Gestos. */
+    val tab: Page
+        get() =
+            when {
+                inNav -> this
+                this == ACTIONS -> GESTURES
+                else -> HOME
+            }
 
     companion object {
         val tabs: List<Page> = entries.filter { it.inNav }
