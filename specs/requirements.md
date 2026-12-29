@@ -140,7 +140,7 @@ El scroll por movimiento de la mano abierta queda como opción (`ScrollMode.SWIP
 
 ### RF-10 Ajustes — v1
 
-1. El sistema debe permitir configurar: sensibilidad (baja, media, alta), mano para los gestos (RF-17), dirección del scroll, apagado automático (1, 2, 5 minutos o nunca), tamaño de la esfera y vibración al reconocer un gesto. (Fase 6, 2026-12-26: hechos la mano, el apagado automático en 2, 5, 10 min o nunca, y cuánto duran armados en 5, 10, 30 s o siempre. La sensibilidad, la dirección del scroll, el tamaño de la esfera y la vibración quedan para después.)
+1. El sistema debe permitir configurar: sensibilidad (baja, media, alta), mano para los gestos (RF-17), dirección del scroll, apagado automático (1, 2, 5 minutos o nunca), tamaño de la esfera y vibración al reconocer un gesto. (Fase 6, 2026-12-26: hechos la mano, el apagado automático en 2, 5, 10 min o nunca, y cuánto duran armados en 5, 10, 30 s o siempre. 2026-12-28: hechos también la sensibilidad, el tamaño de la esfera y la vibración. La dirección del scroll queda para la elección de acción por gesto.)
 2. Cuando el usuario cambie un ajuste, el sistema debe aplicarlo sin reiniciar la visión.
 3. El sistema debe guardar los ajustes entre reinicios.
 

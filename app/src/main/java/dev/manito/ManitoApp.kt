@@ -3,8 +3,11 @@ package dev.manito
 import android.app.Application
 import android.os.SystemClock
 import android.util.Log
+import dev.manito.actions.Haptics
 import dev.manito.core.ManitoController
 import dev.manito.gestures.EngineConfig
+import dev.manito.gestures.GestureEvent
+import dev.manito.gestures.GestureOutcome
 import dev.manito.overlay.SpherePrefs
 import dev.manito.settings.DeveloperPrefs
 import dev.manito.settings.SettingsRepository
@@ -17,6 +20,8 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.filter
+import kotlinx.coroutines.flow.filterIsInstance
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 
@@ -58,8 +63,19 @@ class AppContainer(
 
     val permissionPrefs = PermissionPrefs(app)
 
+    private val haptics = Haptics(app)
+
     init {
         scope.launch { settings.settings.collect(controller::applySettings) }
+        // Vibra un momento cada vez que un gesto actúa, si el ajuste está encendido.
+        scope.launch {
+            controller.diagnostics
+                .map { it.lastOutcome }
+                .distinctUntilChanged()
+                .filterIsInstance<GestureOutcome.Accepted>()
+                .filter { it.event.vibrates() }
+                .collect { if (settings.settings.value.vibrate) haptics.tick() }
+        }
         // El botón del menú rápido refleja la visión aunque la cambie la esfera, la notificación o el apagado
         // automático (RF-13.4).
         scope.launch {
@@ -73,3 +89,7 @@ class AppContainer(
         }
     }
 }
+
+/** Los movimientos continuos del cursor y lo que se apaga solo no vibran: solo los gestos que hacen algo. */
+private fun GestureEvent.vibrates(): Boolean =
+    this !is GestureEvent.CursorMoved && this !is GestureEvent.CursorHidden && this !is GestureEvent.Disarmed

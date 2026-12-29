@@ -322,6 +322,17 @@
   <string name="recorder_share">Compartir</string>
   <string name="pose_unsure">Entre puño y pulgar</string>
   <string name="sphere_unsure">Manito no está seguro de la pose</string>
+  <string name="settings_sensitivity">Sensibilidad</string>
+  <string name="settings_sensitivity_low">Baja</string>
+  <string name="settings_sensitivity_medium">Media</string>
+  <string name="settings_sensitivity_high">Alta</string>
+  <string name="settings_sensitivity_text">Alta reconoce las poses antes, pero se dispara más fácil sin querer. Baja pide sostenerlas un poco más.</string>
+  <string name="settings_sphere_size">Tamaño de la esfera</string>
+  <string name="settings_sphere_small">Chica</string>
+  <string name="settings_sphere_normal">Normal</string>
+  <string name="settings_sphere_large">Grande</string>
+  <string name="settings_vibrate">Vibrar al reconocer un gesto</string>
+  <string name="settings_vibrate_text">Una vibración corta cada vez que un gesto actúa.</string>
   <string name="actions_title">Qué hace cada gesto</string>
   <string name="actions_intro">Toca un gesto para cambiar su acción. El puño siempre pausa, para que siempre puedas parar todo.</string>
   <string name="actions_fixed">Fijos: puño (pausa), tres dedos (volumen), te quiero (cursor) y dos índices (zoom).</string>
