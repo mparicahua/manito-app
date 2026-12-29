@@ -241,7 +241,11 @@ stateDiagram-v2
 
 **Ajustes (RF-10, 2026-12-26):** `ManitoSettings` y `SettingsCodec` (Kotlin puro, probados) guardan en `SharedPreferences` la mano, cuánto duran armados (5, 10, 30 s o siempre, que apaga la pose de activación), el apagado automático (2, 5, 10 min o nunca) y los gestos desactivados. `ManitoController.applySettings` cambia el motor sin apagar la visión.
 
+**Sensibilidad, vibración y tamaño de la esfera (2026-12-28):** la sensibilidad multiplica todos los tiempos de sostener una pose (`armHoldMs`, `pauseHoldMs`, `navHoldMs`, `okHoldMs`, scroll por pose, volumen y zoom): baja ×1,5, media ×1, alta ×0,7. Así la pausa sigue siendo más larga que Inicio con cualquier sensibilidad (el arreglo 11c). Los umbrales de forma (pulgar, puño) no cambian: esos los afinará la calibración personal. La vibración es un toque de 30 ms cuando un gesto actúa (no con el cursor moviéndose), por eso el manifiesto declara `VIBRATE`. La esfera tiene tres tamaños del círculo: chica 44 dp, normal 56 dp y grande 68 dp, más 12 dp de anillo; al cambiarlo, la ventana se vuelve a crear en el mismo lugar.
+
 ### 5.3 Valores por defecto (`EngineConfig`)
+
+La tabla es el plan original. Lo que se hizo (2026-12-28) es más simple: la sensibilidad solo escala los tiempos de sostener una pose (ver Ajustes, arriba).
 
 | Parámetro | Baja | Media (defecto) | Alta |
 |-----------|------|------|------|

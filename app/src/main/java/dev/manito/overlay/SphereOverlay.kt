@@ -32,6 +32,7 @@ import dev.manito.core.SphereGeometry
 import dev.manito.core.SphereIcon
 import dev.manito.core.SphereLooks
 import dev.manito.core.SphereSide
+import dev.manito.core.SphereSize
 import dev.manito.core.VisionState
 import dev.manito.ui.MainActivity
 import dev.manito.ui.Page
@@ -42,6 +43,9 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlin.math.abs
@@ -60,7 +64,8 @@ class SphereOverlay(
     private val windowManager = service.getSystemService(WindowManager::class.java)
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
     private val density = service.resources.displayMetrics.density
-    private val sizePx = (SphereView.SIZE_DP * density).roundToInt()
+    /** Lado de la ventana de la esfera: el círculo del ajuste "Tamaño de la esfera" más el anillo. */
+    private var sizePx = windowPx(container.settings.settings.value.sphereSize)
     private val marginPx = (4 * density).roundToInt()
 
     private var sphere: SphereView? = null
@@ -72,9 +77,22 @@ class SphereOverlay(
     /** Empieza a seguir el ajuste "esfera visible" del usuario. */
     fun start() {
         scope.launch {
-            container.spherePrefs.visible.collect { visible -> if (visible) show() else hide() }
+            combine(container.spherePrefs.visible, container.settings.settings.map { it.sphereSize }) { visible, size ->
+                visible to size
+            }.distinctUntilChanged()
+                .collect { (visible, size) ->
+                    val newSize = windowPx(size)
+                    if (newSize != sizePx) {
+                        // Cambió el tamaño: se vuelve a crear la ventana con el nuevo lado.
+                        hide()
+                        sizePx = newSize
+                    }
+                    if (visible) show() else hide()
+                }
         }
     }
+
+    private fun windowPx(size: SphereSize) = ((size.dp + SphereView.RING_SPACE_DP) * density).roundToInt()
 
     /** El servicio se apaga: quita la esfera y el menú. */
     fun stop() {

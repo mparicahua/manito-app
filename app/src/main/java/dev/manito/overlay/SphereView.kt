@@ -228,8 +228,8 @@ class SphereView(
     }
 
     companion object {
-        /** Tamaño de la ventana de la esfera: 56 dp de esfera más el anillo. */
-        const val SIZE_DP = 68
+        /** Lo que la ventana suma al círculo de la esfera para el anillo y el latido (56 dp de esfera → 68 dp). */
+        const val RING_SPACE_DP = 12
         private const val RING_DP = 6
         private const val ICON_DP = 24
         private const val PULSE_MS = 1_200L

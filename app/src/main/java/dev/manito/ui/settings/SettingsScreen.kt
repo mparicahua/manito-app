@@ -3,12 +3,15 @@ package dev.manito.ui.settings
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -27,11 +30,14 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import dev.manito.R
 import dev.manito.core.ManitoSettings
+import dev.manito.core.Sensitivity
+import dev.manito.core.SphereSize
 import dev.manito.gestures.HandPreference
 import dev.manito.ui.components.ManitoHeader
 import dev.manito.ui.components.SectionTitle
 import dev.manito.ui.components.SegmentedChoice
 import dev.manito.ui.theme.ManitoPalette
+import dev.manito.ui.theme.ManitoTurquoise
 
 /** La esfera en Ajustes: mostrarla u ocultarla, el mismo ajuste que el botón "Esfera" del menú rápido. */
 data class SphereSetting(
@@ -79,6 +85,22 @@ fun SettingsScreen(
                         onPick = { hand -> onChange { it.copy(hand = hand) } },
                     )
                     Note(stringResource(R.string.settings_hand_text))
+                    Text(stringResource(R.string.settings_sensitivity), style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.SemiBold)
+                    SegmentedChoice(
+                        options = Sensitivity.entries,
+                        selected = settings.sensitivity,
+                        label = {
+                            stringResource(
+                                when (it) {
+                                    Sensitivity.LOW -> R.string.settings_sensitivity_low
+                                    Sensitivity.MEDIUM -> R.string.settings_sensitivity_medium
+                                    Sensitivity.HIGH -> R.string.settings_sensitivity_high
+                                },
+                            )
+                        },
+                        onPick = { value -> onChange { it.copy(sensitivity = value) } },
+                    )
+                    Note(stringResource(R.string.settings_sensitivity_text))
                 }
                 Section(R.string.settings_vision) {
                     Text(stringResource(R.string.settings_auto_off), style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.SemiBold)
@@ -112,6 +134,34 @@ fun SettingsScreen(
                             )
                         }
                         Switch(checked = sphere.visible, onCheckedChange = sphere.onVisible)
+                    }
+                    Text(stringResource(R.string.settings_sphere_size), style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.SemiBold)
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+                        Box(Modifier.size(72.dp), contentAlignment = Alignment.Center) {
+                            Box(Modifier.size(settings.sphereSize.dp.dp).background(ManitoTurquoise, CircleShape))
+                        }
+                        SegmentedChoice(
+                            options = SphereSize.entries,
+                            selected = settings.sphereSize,
+                            label = {
+                                stringResource(
+                                    when (it) {
+                                        SphereSize.SMALL -> R.string.settings_sphere_small
+                                        SphereSize.NORMAL -> R.string.settings_sphere_normal
+                                        SphereSize.LARGE -> R.string.settings_sphere_large
+                                    },
+                                )
+                            },
+                            onPick = { value -> onChange { it.copy(sphereSize = value) } },
+                            modifier = Modifier.weight(1f),
+                        )
+                    }
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                            Text(stringResource(R.string.settings_vibrate), style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Medium)
+                            Note(stringResource(R.string.settings_vibrate_text))
+                        }
+                        Switch(checked = settings.vibrate, onCheckedChange = { on -> onChange { it.copy(vibrate = on) } })
                     }
                 }
                 developer?.let { ui -> Section(R.string.settings_developer) { DeveloperContent(ui) } }
