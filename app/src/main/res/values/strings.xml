@@ -322,6 +322,17 @@
   <string name="recorder_share">Compartir</string>
   <string name="pose_unsure">Entre puño y pulgar</string>
   <string name="sphere_unsure">Manito no está seguro de la pose</string>
+  <string name="settings_sensitivity">Sensibilidad</string>
+  <string name="settings_sensitivity_low">Baja</string>
+  <string name="settings_sensitivity_medium">Media</string>
+  <string name="settings_sensitivity_high">Alta</string>
+  <string name="settings_sensitivity_text">Alta reconoce las poses antes, pero se dispara más fácil sin querer. Baja pide sostenerlas un poco más.</string>
+  <string name="settings_sphere_size">Tamaño de la esfera</string>
+  <string name="settings_sphere_small">Chica</string>
+  <string name="settings_sphere_normal">Normal</string>
+  <string name="settings_sphere_large">Grande</string>
+  <string name="settings_vibrate">Vibrar al reconocer un gesto</string>
+  <string name="settings_vibrate_text">Una vibración corta cada vez que un gesto actúa.</string>
   <string name="settings_your_gestures">Tus gestos</string>
   <string name="settings_calibrate">Calibrar con tu mano</string>
   <string name="settings_calibrate_text">Si un gesto no te sale bien, grábalo con tu mano y Manito se ajusta.</string>

@@ -241,9 +241,12 @@ stateDiagram-v2
 
 **Ajustes (RF-10, 2026-12-26):** `ManitoSettings` y `SettingsCodec` (Kotlin puro, probados) guardan en `SharedPreferences` la mano, cuánto duran armados (5, 10, 30 s o siempre, que apaga la pose de activación), el apagado automático (2, 5, 10 min o nunca) y los gestos desactivados. `ManitoController.applySettings` cambia el motor sin apagar la visión.
 
+**Sensibilidad, vibración y tamaño de la esfera (2026-12-28):** la sensibilidad multiplica todos los tiempos de sostener una pose (`armHoldMs`, `pauseHoldMs`, `navHoldMs`, `okHoldMs`, scroll por pose, volumen y zoom): baja ×1,5, media ×1, alta ×0,7. Así la pausa sigue siendo más larga que Inicio con cualquier sensibilidad (el arreglo 11c). Los umbrales de forma (pulgar, puño) no cambian: esos los afinará la calibración personal. La vibración es un toque de 30 ms cuando un gesto actúa (no con el cursor moviéndose), por eso el manifiesto declara `VIBRATE`. La esfera tiene tres tamaños del círculo: chica 44 dp, normal 56 dp y grande 68 dp, más 12 dp de anillo; al cambiarlo, la ventana se vuelve a crear en el mismo lugar.
 **Calibración personal (diseño 16, 2026-12-28):** `HandShape` resume la forma de la mano en 9 números que no dependen de la posición ni del tamaño: cuánto se estira cada dedo, cuánto asoma el pulgar por arriba y por abajo del resto de la mano, y las aperturas pulgar–índice e índice–medio. `CalibrationRecorder` graba 2 s de la pose; guarda la mediana como centro y un radio de dos veces la distancia del 90 % de las formas (entre 0,12 y 0,3). No guarda si vio la mano menos de 12 veces, si la forma cambió mucho o si choca con otra pose ya calibrada. `Calibration` va en `EngineConfig`: `FeatureExtractor` mira primero si la mano cae dentro del radio de una pose grabada, y con margen claro sobre la segunda; si no, decide la versión de fábrica. Mientras graba, el motor no procesa (un puño grabado no pausa). Se guarda como JSON en `SharedPreferences`; si no se entiende, se lee como sin calibrar.
 
 ### 5.3 Valores por defecto (`EngineConfig`)
+
+La tabla es el plan original. Lo que se hizo (2026-12-28) es más simple: la sensibilidad solo escala los tiempos de sostener una pose (ver Ajustes, arriba).
 
 | Parámetro | Baja | Media (defecto) | Alta |
 |-----------|------|------|------|
@@ -498,9 +501,12 @@ Publicar no es parte de este trabajo, pero la app se construye para que publicar
 | **Declaración de Accesibilidad en Play Console:** motivos de uso, si se recopilan datos por la API y un video que muestre abrir la app, llegar a la divulgación, los caminos de aceptar y de no aceptar (incluido volver a mostrarla) y una función principal. | Motivo: funcionalidad de la app. Datos recopilados: ninguno. Video grabado en la Fase 8. |
 | **Servicio en primer plano de tipo cámara:** declarar `foregroundServiceType="camera"` y `FOREGROUND_SERVICE_CAMERA`, y completar en Play Console la declaración con la función, el impacto si el sistema la pausa o reinicia, el caso de uso ("acceso a la cámara en segundo plano") y un video que muestre al usuario iniciando la cámara. | Ya está en el diseño (§6, §8). La declaración y el video se preparan en la Fase 8. |
 | **Política de privacidad** pública (obligatoria para apps que piden cámara) y formulario de **Seguridad de los datos**. | Política de privacidad en el repositorio y publicada en GitHub Pages: no se recopilan, guardan ni comparten imágenes ni datos; la app no tiene acceso a internet. Formulario: "no recopila datos". |
+| **La ficha de la tienda explica el uso de Accesibilidad.** | Párrafo propio en la descripción completa (`docs/play/ficha.md`). |
 | Nivel de API objetivo reciente | `targetSdk` = API estable más reciente (§1). |
 
-Fuentes: política de uso de la API de Accesibilidad (support.google.com/googleplay/android-developer/answer/10964491) y requisitos de servicios en primer plano (support.google.com/googleplay/android-developer/answer/13392821), consultadas el 2026-12-24. La política cambia; se vuelve a revisar antes de publicar.
+Fuentes: política de uso de la API de Accesibilidad (support.google.com/googleplay/android-developer/answer/10964491) y requisitos de servicios en primer plano (support.google.com/googleplay/android-developer/answer/13392821), consultadas el 2026-12-24 y otra vez el 2026-12-28 (T8.1): sin cambios que afecten a Manito. La única novedad anunciada para servicios en primer plano es que la geovalla deja de ser un caso de uso aprobado el 27 de enero de 2027, y Manito no la usa. La ficha tiene que documentar el uso de Accesibilidad, y eso ya está en el borrador. La política cambia; se vuelve a revisar antes de publicar.
+
+Borradores listos (Fase 8): política de privacidad en español e inglés (`docs/privacidad.md`), textos de la ficha (`docs/play/ficha.md`) y respuestas de las declaraciones de Play Console (`docs/play/declaraciones.md`). La compilación de release usa R8 con reglas para MediaPipe (`app/proguard-rules.pro`); el CI compila el AAB sin firmar y anota su tamaño. La tarea `verificarSinInternet` falla si el manifiesto final pide permisos de red.
 
 ## 15. Referencias consultadas
 

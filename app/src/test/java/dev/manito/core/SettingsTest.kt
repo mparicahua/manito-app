@@ -65,6 +65,9 @@ class SettingsTest {
                 armedSeconds = null,
                 autoOffMinutes = null,
                 disabled = setOf(GestureId.PAUSE, GestureId.SCREENSHOT),
+                sensitivity = Sensitivity.HIGH,
+                vibrate = false,
+                sphereSize = SphereSize.LARGE,
             )
 
         assertThat(SettingsCodec.decode(SettingsCodec.encode(settings))).isEqualTo(settings)
@@ -97,6 +100,50 @@ class SettingsTest {
     fun `las opciones de la pantalla incluyen el valor por defecto`() {
         assertThat(ManitoSettings.ARMED_OPTIONS).containsAll(listOf(10, null))
         assertThat(ManitoSettings.AUTO_OFF_OPTIONS).containsAll(listOf(2, null))
+    }
+
+    @Test
+    fun `la sensibilidad media deja los tiempos como están`() {
+        val base = EngineConfig()
+        val config = ManitoSettings().engineConfig(base)
+
+        assertThat(config.navHoldMs).isEqualTo(base.navHoldMs)
+        assertThat(config.pauseHoldMs).isEqualTo(base.pauseHoldMs)
+        assertThat(config.armHoldMs).isEqualTo(base.armHoldMs)
+    }
+
+    @Test
+    fun `alta sensibilidad acorta lo que hay que sostener y baja lo alarga`() {
+        val base = EngineConfig()
+        val high = ManitoSettings(sensitivity = Sensitivity.HIGH).engineConfig(base)
+        val low = ManitoSettings(sensitivity = Sensitivity.LOW).engineConfig(base)
+
+        listOf(EngineConfig::navHoldMs, EngineConfig::pauseHoldMs, EngineConfig::okHoldMs, EngineConfig::armHoldMs).forEach { hold ->
+            assertThat(hold(high)).isLessThan(hold(base))
+            assertThat(hold(low)).isGreaterThan(hold(base))
+        }
+        // La pausa con baja sensibilidad sigue siendo más larga que Inicio: no se cruzan.
+        assertThat(low.pauseHoldMs).isGreaterThan(low.navHoldMs)
+        assertThat(high.pauseHoldMs).isGreaterThan(high.navHoldMs)
+    }
+
+    @Test
+    fun `por defecto vibra y la esfera es normal`() {
+        assertThat(ManitoSettings().vibrate).isTrue()
+        assertThat(ManitoSettings().sphereSize).isEqualTo(SphereSize.NORMAL)
+        assertThat(ManitoSettings().sensitivity).isEqualTo(Sensitivity.MEDIUM)
+    }
+
+    @Test
+    fun `una sensibilidad o un tamaño desconocidos vuelven al valor por defecto`() {
+        val read =
+            SettingsCodec.decode(
+                mapOf(SettingsCodec.SENSITIVITY to "TURBO", SettingsCodec.SPHERE_SIZE to "XL", SettingsCodec.VIBRATE to "quizas"),
+            )
+
+        assertThat(read.sensitivity).isEqualTo(Sensitivity.MEDIUM)
+        assertThat(read.sphereSize).isEqualTo(SphereSize.NORMAL)
+        assertThat(read.vibrate).isTrue()
     }
 
     @Test

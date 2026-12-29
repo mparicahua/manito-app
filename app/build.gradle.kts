@@ -1,3 +1,4 @@
+import com.android.build.api.artifact.SingleArtifact
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 import java.net.URI
 import java.security.MessageDigest
@@ -36,8 +37,12 @@ android {
         debug {
             signingConfig = signingConfigs.getByName("debug")
         }
+        // Versión para Google Play (T8.6): R8 achica y ofusca el código y quita recursos sin uso. Se firma con la llave
+        // de publicación, que no está en el repositorio; el CI compila el AAB sin firmar solo para medirlo.
         release {
-            isMinifyEnabled = false
+            isMinifyEnabled = true
+            isShrinkResources = true
+            proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
         }
     }
 
@@ -117,3 +122,32 @@ val downloadGestureModel by tasks.registering {
 }
 
 tasks.named("preBuild") { dependsOn(downloadGestureModel) }
+
+/**
+ * Falla si el manifiesto final (con el de cada biblioteca ya mezclado) pide acceso a la red: las imágenes nunca salen
+ * del teléfono (RNF-1, T8.3). Mira el manifiesto final y no el nuestro, porque una dependencia podría añadirlo.
+ */
+abstract class VerificarSinInternet : DefaultTask() {
+    @get:InputFile
+    abstract val manifiesto: RegularFileProperty
+
+    @TaskAction
+    fun verificar() {
+        val texto = manifiesto.get().asFile.readText()
+        val prohibidos = listOf("android.permission.INTERNET", "android.permission.ACCESS_NETWORK_STATE")
+        val encontrados = prohibidos.filter { permiso -> Regex("uses-permission[^>]*\"$permiso\"").containsMatchIn(texto) }
+        check(encontrados.isEmpty()) { "El manifiesto final pide permisos de red: ${encontrados.joinToString()}" }
+    }
+}
+
+androidComponents {
+    onVariants { variant ->
+        val nombre = "verificarSinInternet" + variant.name.replaceFirstChar { it.uppercase() }
+        val tarea =
+            tasks.register<VerificarSinInternet>(nombre) {
+                description = "Comprueba que el manifiesto final de ${variant.name} no pide internet"
+                manifiesto.set(variant.artifacts.get(SingleArtifact.MERGED_MANIFEST))
+            }
+        tasks.matching { it.name == "check" }.configureEach { dependsOn(tarea) }
+    }
+}

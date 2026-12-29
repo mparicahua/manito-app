@@ -14,17 +14,34 @@ data class ManitoSettings(
     val autoOffMinutes: Int? = 2,
     /** Gestos desactivados en la pantalla Gestos (RF-9). */
     val disabled: Set<GestureId> = emptySet(),
+    /** Cuánto hay que sostener cada pose antes de que actúe (RF-10). */
+    val sensitivity: Sensitivity = Sensitivity.MEDIUM,
+    /** Una vibración corta cuando un gesto actúa. */
+    val vibrate: Boolean = true,
+    /** Tamaño de la esfera flotante. */
+    val sphereSize: SphereSize = SphereSize.NORMAL,
     /** Las poses grabadas con la mano del usuario (diseño 16); van encima de las de fábrica. */
     val calibration: Calibration = Calibration.EMPTY,
 ) {
-    fun engineConfig(base: EngineConfig = EngineConfig()): EngineConfig =
-        base.copy(
+    fun engineConfig(base: EngineConfig = EngineConfig()): EngineConfig {
+        val k = sensitivity.holdFactor
+        fun hold(ms: Long) = (ms * k).toLong()
+        return base.copy(
             handPreference = hand,
             requireActivationPose = armedSeconds != null,
             activationWindowMs = (armedSeconds ?: DEFAULT_ARMED_SECONDS) * 1_000L,
             enabledGestures = GestureId.entries.toSet() - disabled,
+            armHoldMs = hold(base.armHoldMs),
+            pauseHoldMs = hold(base.pauseHoldMs),
+            navHoldMs = hold(base.navHoldMs),
+            okHoldMs = hold(base.okHoldMs),
+            poseScrollHoldMs = hold(base.poseScrollHoldMs),
+            poseScrollZoomHoldMs = hold(base.poseScrollZoomHoldMs),
+            volumeHoldMs = hold(base.volumeHoldMs),
+            zoomHoldMs = hold(base.zoomHoldMs),
             calibration = calibration,
         )
+    }
 
     /** Cuántas manos busca la cámara: dos solo con el zoom activo, que gasta algo más de batería. */
     val maxHands: Int get() = if (GestureId.ZOOM in disabled) 1 else 2
@@ -38,14 +55,38 @@ data class ManitoSettings(
     }
 }
 
+/**
+ * Sensibilidad de los gestos: cuánto hay que sostener cada pose. Alta reconoce antes, pero se dispara más fácil sin
+ * querer; baja pide sostener más.
+ */
+enum class Sensitivity(
+    val holdFactor: Float,
+) {
+    LOW(1.5f),
+    MEDIUM(1f),
+    HIGH(0.7f),
+}
+
+/** Tamaños de la esfera, en dp del círculo (diseño "Ajustes": Chica, Normal, Grande). */
+enum class SphereSize(
+    val dp: Int,
+) {
+    SMALL(44),
+    NORMAL(56),
+    LARGE(68),
+}
+
 /** Guarda los ajustes como texto, para `SharedPreferences`. */
 object SettingsCodec {
     const val HAND = "mano"
     const val ARMED = "armado"
     const val AUTO_OFF = "apagado"
     const val DISABLED = "desactivados"
+    const val SENSITIVITY = "sensibilidad"
+    const val VIBRATE = "vibrar"
+    const val SPHERE_SIZE = "tamano_esfera"
     const val CALIBRATION = "calibracion"
-    val KEYS = listOf(HAND, ARMED, AUTO_OFF, DISABLED, CALIBRATION)
+    val KEYS = listOf(HAND, ARMED, AUTO_OFF, DISABLED, SENSITIVITY, VIBRATE, SPHERE_SIZE, CALIBRATION)
 
     private const val ALWAYS = "siempre"
     private const val NEVER = "nunca"
@@ -56,6 +97,9 @@ object SettingsCodec {
             ARMED to (settings.armedSeconds?.toString() ?: ALWAYS),
             AUTO_OFF to (settings.autoOffMinutes?.toString() ?: NEVER),
             DISABLED to settings.disabled.joinToString(",") { it.name },
+            SENSITIVITY to settings.sensitivity.name,
+            VIBRATE to settings.vibrate.toString(),
+            SPHERE_SIZE to settings.sphereSize.name,
             CALIBRATION to settings.calibration.encode(),
         )
 
@@ -83,7 +127,10 @@ object SettingsCodec {
                 .split(",")
                 .mapNotNull { name -> GestureId.entries.firstOrNull { it.name == name.trim() } }
                 .toSet()
-        return ManitoSettings(hand, armed, autoOff, disabled, Calibration.decode(values[CALIBRATION]))
+        val sensitivity = Sensitivity.entries.firstOrNull { it.name == values[SENSITIVITY] } ?: defaults.sensitivity
+        val vibrate = values[VIBRATE]?.toBooleanStrictOrNull() ?: defaults.vibrate
+        val sphereSize = SphereSize.entries.firstOrNull { it.name == values[SPHERE_SIZE] } ?: defaults.sphereSize
+        return ManitoSettings(hand, armed, autoOff, disabled, sensitivity, vibrate, sphereSize, Calibration.decode(values[CALIBRATION]))
     }
 }
 
