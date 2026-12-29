@@ -35,7 +35,7 @@ Cada gesto se puede apagar en la pantalla Gestos, y en Ajustes se elige la mano 
 ## Ideas clave
 
 - **La cámara solo mira cuando tú la enciendes**, para cuidar la batería y evitar gestos accidentales. Se apaga sola si no ve tu mano un rato.
-- **Todo pasa en el teléfono.** Las imágenes no se guardan ni se envían; la app no pide acceso a internet. El motor solo ve los 21 puntos de la mano.
+- **Todo pasa en el teléfono.** Las imágenes no se guardan ni se envían; la app no pide acceso a internet (el CI lo comprueba en cada compilación). El motor solo ve los 21 puntos de la mano. [Política de privacidad](docs/privacidad.md).
 - **Nada se dispara sin querer:** los gestos se arman con la mano abierta, y si Manito duda entre dos poses (por ejemplo puño o pulgar arriba) no hace nada y la esfera se pone ámbar.
 - **Probar antes de usar:** la pantalla Probar gestos muestra qué pose ve, qué haría y cuánto falta, sin tocar otras apps.
 

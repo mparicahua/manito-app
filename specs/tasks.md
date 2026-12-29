@@ -153,12 +153,12 @@ Código:
 
 Publicar queda fuera de este plan; esta fase deja todo listo para hacerlo.
 
-- [ ] **T8.1** Revisar de nuevo la política vigente de Google Play sobre la API de Accesibilidad y servicios en primer plano, y actualizar design §14 si cambió. — **[Claude]**
-- [ ] **T8.2** Escribir la política de privacidad (español e inglés) en `docs/privacidad.md` y publicarla en GitHub Pages. — **[Claude]** redacta, **[Mharco]** la revisa y activa Pages. (RNF-14)
-- [ ] **T8.3** Verificar el manifiesto: sin `INTERNET`, `foregroundServiceType="camera"` con `FOREGROUND_SERVICE_CAMERA`, `isAccessibilityTool="false"`, descripción del servicio de accesibilidad en español. Añadir una prueba que falle si aparece `INTERNET` en el manifiesto final. — **[Claude + CI]** (RNF-1, RNF-14)
-- [ ] **T8.4** Borradores de las declaraciones de Play Console: Accesibilidad (motivo: funcionalidad; datos: ninguno), servicio en primer plano de cámara (función, impacto si se pausa o reinicia, caso de uso) y Seguridad de los datos. — **[Claude]** en `docs/play/`. (RNF-14)
+- [x] **T8.1** (2026-12-28: sin cambios que afecten a Manito; design §14 actualizado) Revisar de nuevo la política vigente de Google Play sobre la API de Accesibilidad y servicios en primer plano, y actualizar design §14 si cambió. — **[Claude]**
+- [ ] **T8.2** (borrador listo el 2026-12-28 en `docs/privacidad.md`; falta el correo de contacto y activar Pages) Escribir la política de privacidad (español e inglés) en `docs/privacidad.md` y publicarla en GitHub Pages. — **[Claude]** redacta, **[Mharco]** la revisa y activa Pages. (RNF-14)
+- [x] **T8.3** (2026-12-28: `verificarSinInternet` en el CI y `tools:node="remove"` para INTERNET y ACCESS_NETWORK_STATE) Verificar el manifiesto: sin `INTERNET`, `foregroundServiceType="camera"` con `FOREGROUND_SERVICE_CAMERA`, `isAccessibilityTool="false"`, descripción del servicio de accesibilidad en español. Añadir una prueba que falle si aparece `INTERNET` en el manifiesto final. — **[Claude + CI]** (RNF-1, RNF-14)
+- [ ] **T8.4** (borradores listos el 2026-12-28 en `docs/play/`; los llena Mharco en Play Console) Borradores de las declaraciones de Play Console: Accesibilidad (motivo: funcionalidad; datos: ninguno), servicio en primer plano de cámara (función, impacto si se pausa o reinicia, caso de uso) y Seguridad de los datos. — **[Claude]** en `docs/play/`. (RNF-14)
 - [ ] **T8.5** Grabar los videos de demostración: (a) abrir la app, llegar al consentimiento, aceptar y no aceptar, volver a verlo, y usar el scroll; (b) el usuario encendiendo la cámara. — **[Mharco]**
-- [ ] **T8.6** Firma de release, `assembleRelease` con minificación (R8) y reglas para MediaPipe; tamaño del APK medido en CI. — **[Claude + CI]**, **[Mharco]** prueba el APK de release.
+- [ ] **T8.6** (2026-12-28: R8 y reglas de MediaPipe listos, el CI compila el AAB sin firmar y mide el tamaño; falta la llave de publicación, que crea Mharco, y probar el APK de release) Firma de release, `assembleRelease` con minificación (R8) y reglas para MediaPipe; tamaño del APK medido en CI. — **[Claude + CI]**, **[Mharco]** prueba el APK de release.
 
 ---
 
