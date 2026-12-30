@@ -278,6 +278,24 @@ El CI corre todo esto en cada push y pull request, y deja el APK de depuración 
 
 En Ajustes, siete toques seguidos en la línea de abajo ("Manito · Kotlin y MediaPipe") activan el modo desarrollador. Aparece un grabador que guarda 5 s de los puntos de la mano (nunca imágenes) en `Descargas/Manito`, para copiarlos a las pruebas del motor y ajustar los umbrales con manos reales.
 
+## Problemas conocidos
+
+### Apps de bancos y billeteras digitales
+
+Algunas apps de bancos y billeteras digitales (por ejemplo, Yape) pueden negarse a abrir o a hacer operaciones mientras Manito está instalada con su servicio de accesibilidad activo, y pedir que se revise la seguridad del equipo.
+
+**Por qué pasa.** Un servicio de accesibilidad puede leer la pantalla y tocar en nombre del usuario, así que estas apps lo tratan como un riesgo, sobre todo si la app que lo usa se instaló desde un archivo APK y no desde Google Play. Manito usa la accesibilidad solo para hacer el gesto que se pide y no lee la pantalla (ver la [política de privacidad](docs/privacidad.md)), pero la app del banco no puede distinguirlo.
+
+**Qué hacer.**
+- Antes de abrir la app del banco, apaga el servicio de accesibilidad de Manito en Ajustes de Android > Accesibilidad > Manito, y vuelve a encenderlo después.
+- Si la app del banco sigue sin abrir, puede hacer falta desinstalar Manito mientras se usa.
+
+Publicar Manito en Google Play puede reducir estos avisos, pero no garantiza que todas las apps de bancos la acepten, porque cada una decide qué servicios de accesibilidad permite.
+
 ## Tecnología
 
 Kotlin · Jetpack Compose · CameraX · MediaPipe Tasks (Gesture Recognizer) · AccessibilityService · Quick Settings tiles · SharedPreferences · JUnit 5 · AssertJ · Kover · ktlint · GitHub Actions
+
+## Licencia
+
+Manito se distribuye con la [licencia MIT](LICENSE): puedes usar, copiar y modificar el código siempre que mantengas el aviso de copyright.
