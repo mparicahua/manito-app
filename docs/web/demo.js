@@ -418,7 +418,9 @@ function dibujar(ui, mano, otras, motor, salida) {
   contexto.lineJoin = "round";
 
   const estilo = getComputedStyle(ui.demo);
-  for (const otra of otras) trazar(contexto, otra, punto, grosor, "#3a5a56", "#6b7d7a");
+  contexto.globalAlpha = 0.6;
+  for (const otra of otras) trazar(contexto, otra, punto, grosor, estilo.getPropertyValue("--turquesa-claro"), estilo.getPropertyValue("--texto-2"));
+  contexto.globalAlpha = 1;
   if (!mano) return;
   const deteniendo = motor.armada && salida.pose === "puno";
   const hueso = deteniendo ? estilo.getPropertyValue("--ambar") : motor.armada ? estilo.getPropertyValue("--turquesa") : "#5a6272";

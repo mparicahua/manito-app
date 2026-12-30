@@ -43,7 +43,7 @@ function prepararDemo() {
   let modulo = null;
   const iniciar = async () => {
     try {
-      modulo ??= await import("./demo.js");
+      modulo ??= await import("./demo.js?v=3");
       modulo.iniciar(demo);
     } catch (error) {
       console.error(error);
