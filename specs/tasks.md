@@ -148,7 +148,7 @@ Código:
 
 - [ ] **T7.1** Protocolo de precisión (RNF-4): 5 minutos moviendo la mano sin intención (contar acciones accidentales) y 20 intentos de cada gesto (contar aciertos). Repetir con poca luz y a 1 m. — **[Mharco]** mide, **[Claude]** ajusta umbrales con nuevas grabaciones.
 - [ ] **T7.2** (README e imagen de los estados de la esfera listos el 2026-12-28; faltan las capturas) README con diagramas (como en Nido), capturas de las pantallas, arquitectura resumida, insignias de CI y cobertura. — **[Claude]** redacta, **[Mharco]** toma las capturas.
-- [ ] **T7.3** Versión 1.0: etiqueta en git y APK en GitHub Releases. — **[Mharco]**
+- [ ] **T7.3** (2026-12-30: el flujo `release.yml` adjunta el APK al publicar una versión; beta v1.0.0-beta como borrador) Versión 1.0: etiqueta en git y APK en GitHub Releases. — **[Mharco]**
 
 > El video demo para el portafolio queda para después (Mharco, 2026-12-27: "el video demo todavía no"). No es parte de esta fase.
 
