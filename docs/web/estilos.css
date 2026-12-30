@@ -122,7 +122,7 @@ ul, ol { margin: 0; padding: 0; list-style: none; }
 .escena__guia:empty { display: none; }
 .escena__armada { position: absolute; left: 14px; top: 14px; font-size: 12px; font-weight: 600; color: var(--turquesa-claro); background: var(--turquesa-fondo); padding: 4px 9px; border-radius: 9px; }
 .escena__armada:empty { display: none; }
-.escena__lectura { position: absolute; right: 16px; top: 50%; transform: translateY(-50%); background: var(--tarjeta); border: 1px solid var(--verde-borde); border-radius: 14px; padding: 8px 12px; display: flex; flex-direction: column; gap: 2px; max-width: 46%; }
+.escena__lectura { position: absolute; right: 14px; top: 14px; background: var(--tarjeta); border: 1px solid var(--verde-borde); border-radius: 14px; padding: 8px 12px; display: flex; flex-direction: column; gap: 2px; max-width: 46%; }
 .escena__lectura:has(.lectura__gesto:empty) { display: none; }
 .lectura__gesto { font-size: 14px; font-weight: 600; }
 .lectura__detalle { font-size: 12px; color: var(--texto-3); }
@@ -230,7 +230,7 @@ ul, ol { margin: 0; padding: 0; list-style: none; }
   .acciones .boton { flex: 1 1 100%; }
   .demo { padding: 14px; border-radius: 26px; }
   .escena { height: 340px; }
-  .escena__lectura { right: 10px; max-width: 52%; }
+  .escena__lectura { right: 10px; top: 10px; max-width: 56%; }
   .paso { padding: 22px; }
   .paso__dibujo { height: 96px; }
   .uso { padding: 26px; grid-template-columns: 1fr auto; }
