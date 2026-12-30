@@ -1,12 +1,25 @@
 # Adjunta el APK a cada versión que se publica en GitHub Releases (T7.3). Solo GitHub: no publica en ninguna tienda.
 name: APK para la versión
 
+# Se dispara de tres formas: al publicar la versión, al subir su etiqueta (cuando GitHub no manda el aviso de la
+# versión, como pasó con v1.0.0-beta) y a mano desde Actions, con la etiqueta como dato.
 on:
   release:
     types: [published]
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+    inputs:
+      etiqueta:
+        description: "Etiqueta de la versión, por ejemplo v1.0.0-beta"
+        required: true
 
 permissions:
   contents: write
+
+concurrency:
+  group: apk-${{ github.event.release.tag_name || github.event.inputs.etiqueta || github.ref_name }}
+  cancel-in-progress: false
 
 jobs:
   apk:
@@ -18,7 +31,7 @@ jobs:
       - name: Descargar el código de la versión
         uses: actions/checkout@v7
         with:
-          ref: ${{ github.event.release.tag_name }}
+          ref: ${{ github.event.release.tag_name || github.event.inputs.etiqueta || github.ref_name }}
 
       - name: Instalar JDK 17
         uses: actions/setup-java@v6
@@ -39,7 +52,13 @@ jobs:
       - name: Adjuntar el APK a la versión
         env:
           GH_TOKEN: ${{ github.token }}
-          TAG: ${{ github.event.release.tag_name }}
+          TAG: ${{ github.event.release.tag_name || github.event.inputs.etiqueta || github.ref_name }}
         run: |
           cp "$(ls app/build/outputs/apk/debug/*.apk | head -n 1)" "manito-$TAG.apk"
+          # Si la etiqueta se subió antes de publicar la versión, espera hasta 10 minutos a que exista.
+          for i in $(seq 1 20); do
+            gh release view "$TAG" --repo "$GITHUB_REPOSITORY" > /dev/null 2>&1 && break
+            echo "La versión $TAG todavía no existe; espero 30 s"
+            sleep 30
+          done
           gh release upload "$TAG" "manito-$TAG.apk" --clobber --repo "$GITHUB_REPOSITORY"
