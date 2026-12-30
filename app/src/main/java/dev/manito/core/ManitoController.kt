@@ -116,6 +116,7 @@ class ManitoController(
             val vision = mutableState.value.vision
             if (vision != VisionState.ACTIVE && vision != VisionState.PAUSED) return
             frameListener?.invoke(frame)
+            rememberFrame(frame)
             val hasHand = frame.hands.isNotEmpty()
             if (hasHand) lastHandAtMs = now()
             var scroll: GestureEvent.Scroll? = null
@@ -307,6 +308,19 @@ class ManitoController(
         return true
     }
 
+    private val recent = ArrayDeque<HandFrame>()
+
+    private fun rememberFrame(frame: HandFrame) {
+        recent.addLast(frame)
+        while (recent.isNotEmpty() && frame.timestampMs - recent.first().timestampMs > RECENT_FRAMES_MS) recent.removeFirst()
+    }
+
+    /**
+     * Los fotogramas del último segundo y medio (con la visión encendida), para guardar los puntos de la mano de un
+     * intento de la prueba de precisión.
+     */
+    fun recentFrames(): List<HandFrame> = synchronized(lock) { recent.toList() }
+
     @Volatile private var practiceMode = false
 
     /** Qué hace cada gesto que el usuario puede cambiar (diseño 17). */
@@ -480,3 +494,6 @@ const val LOG_SIZE = 10
 
 /** Dos deslizamientos de la pose más separados que esto empiezan otra serie en el registro. */
 private const val STEP_RUN_GAP_MS = 1_500L
+
+/** Cuánto se guarda de los últimos fotogramas para los puntos de la mano de la prueba de precisión. */
+const val RECENT_FRAMES_MS = 1_500L

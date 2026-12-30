@@ -363,6 +363,21 @@ class ManitoControllerTest {
         }
 
     @Test
+    fun `guarda solo el último segundo y medio de fotogramas para la prueba de precisión`() =
+        runTest {
+            val c = poseController()
+            assertThat(c.recentFrames()).isEmpty()
+            c.turnOn()
+
+            feed(c, 3_000, y = 0.5f)
+
+            val frames = c.recentFrames()
+            assertThat(frames).isNotEmpty()
+            assertThat(frames.last().timestampMs - frames.first().timestampMs).isLessThanOrEqualTo(RECENT_FRAMES_MS)
+            assertThat(frames.last().timestampMs).isEqualTo(testScheduler.currentTime)
+        }
+
+    @Test
     fun `en práctica el pulgar no sale de la pantalla y lo explica`() =
         runTest {
             val c = poseController()

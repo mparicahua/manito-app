@@ -9,6 +9,7 @@ import dev.manito.gestures.EngineConfig
 import dev.manito.gestures.GestureEvent
 import dev.manito.gestures.GestureOutcome
 import dev.manito.overlay.SpherePrefs
+import dev.manito.report.AccuracyStore
 import dev.manito.settings.DeveloperPrefs
 import dev.manito.settings.SettingsRepository
 import dev.manito.tile.ManitoTileService
@@ -58,6 +59,9 @@ class AppContainer(
         )
 
     val recorder = LandmarkRecorder(app, controller, scope)
+
+    /** La prueba de precisión de Probar gestos (T7.1). */
+    val accuracy = AccuracyStore(app, controller, scope)
 
     val spherePrefs = SpherePrefs(app)
 
