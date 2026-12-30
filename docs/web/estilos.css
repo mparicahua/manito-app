@@ -188,7 +188,7 @@ ul, ol { margin: 0; padding: 0; list-style: none; }
 .enlace { font-size: 15px; font-weight: 600; }
 
 .descarga { position: relative; overflow: hidden; background: var(--verde); border: 1px solid var(--verde-borde); border-radius: 40px; padding: 56px; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 48px; }
-.descarga__fondo { position: absolute; right: 40px; top: -40px; width: 320px; height: 400px; opacity: .18; }
+.descarga__fondo { position: absolute; right: 40px; top: -40px; width: 320px; height: 400px; opacity: .18; --punto: var(--turquesa); }
 .descarga__principal, .descarga__lado { position: relative; display: flex; flex-direction: column; gap: 20px; }
 .descarga__lado { gap: 16px; }
 .descarga__antetitulo { font-size: 14px; font-weight: 600; color: var(--turquesa-claro); }
@@ -238,7 +238,6 @@ ul, ol { margin: 0; padding: 0; list-style: none; }
   .acciones .boton { flex: 1 1 100%; }
   .demo { padding: 14px; border-radius: 26px; }
   .escena { height: 340px; }
-  .leyenda { flex-direction: column; }
   .escena__lectura { right: 10px; max-width: 52%; }
   .paso { padding: 22px; }
   .paso__dibujo { height: 96px; }
