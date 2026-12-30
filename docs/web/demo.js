@@ -8,6 +8,7 @@ const CONFIG = {
   palmFacingMinWidth: 0.5,
   activationWindowMs: 10_000,
   poseScrollHoldMs: 300,
+  poseScrollZoomHoldMs: 500,
   poseScrollRepeatMs: 1000,
   postureGraceMs: 300,
   pauseHoldMs: 1000,
@@ -117,8 +118,8 @@ class Motor {
     this.punoDesde = null;
   }
 
-  procesar(mano, gesto, t) {
-    const salida = { pose: null, avance: 0, mover: null, evento: null };
+  procesar(mano, gesto, t, zoom = { activo: false }) {
+    const salida = { pose: null, avance: 0, mover: null, evento: null, zoom: zoom.activo };
     if (this.armada && t - this.ultimaActividad >= CONFIG.activationWindowMs) {
       this.armada = false;
       salida.evento = "desarmada";
@@ -165,7 +166,7 @@ class Motor {
     }
     this.punoDesde = null;
 
-    const dir = pose === "indice" ? "arriba" : pose === "paz" ? "abajo" : null;
+    const dir = pose === "indice" && !zoom.activo ? "arriba" : pose === "paz" ? "abajo" : null;
     if (!dir) {
       if (this.scroll) {
         this.scroll.perdidaDesde ??= t;
@@ -174,7 +175,8 @@ class Motor {
       return salida;
     }
     if (!this.scroll || this.scroll.dir !== dir) {
-      this.scroll = { dir, siguiente: t + CONFIG.poseScrollHoldMs, perdidaDesde: null, pasos: 0 };
+      const espera = dir === "arriba" ? CONFIG.poseScrollZoomHoldMs : CONFIG.poseScrollHoldMs;
+      this.scroll = { dir, siguiente: t + espera, perdidaDesde: null, pasos: 0 };
       return salida;
     }
     this.scroll.perdidaDesde = null;
@@ -307,7 +309,7 @@ function bucle() {
     const gesto = elegida === null ? null : resultado.gestures?.[elegida]?.[0] ?? null;
     const otras = manos.filter((_, i) => i !== elegida);
     if (mano) sesion.ultimaMano = ahora;
-    const salida = motor.procesar(mano, gesto, ahora);
+    const salida = motor.procesar(mano, gesto, ahora, revisarZoom(resultado, ahora));
     if (salida.mover) moverPagina(salida.mover);
     dibujar(ui, mano, otras, motor, salida);
     pintar(ui, motor, salida, Boolean(mano), ahora);
@@ -334,6 +336,22 @@ function elegirMano(resultado) {
   }
   sesion.lado = lado(0)?.categoryName ?? null;
   return elegida;
+}
+
+function revisarZoom(resultado, t) {
+  const manos = resultado.landmarks ?? [];
+  const indices = manos.filter((m, i) => postura(m, resultado.gestures?.[i]?.[0] ?? null) === "indice").length;
+  if (indices >= 2) {
+    sesion.zoomDesde ??= t;
+    sesion.zoomPerdidoDesde = null;
+  } else if (sesion.zoomDesde !== null && sesion.zoomDesde !== undefined) {
+    sesion.zoomPerdidoDesde ??= t;
+    if (manos.length === 0 || t - sesion.zoomPerdidoDesde > CONFIG.postureGraceMs) {
+      sesion.zoomDesde = null;
+      sesion.zoomPerdidoDesde = null;
+    }
+  }
+  return { activo: sesion.zoomDesde !== null && sesion.zoomDesde !== undefined };
 }
 
 function moverPagina(dir) {
@@ -368,8 +386,8 @@ function pintar(ui, motor, salida, hayMano, t) {
   } else {
     ui.guia.textContent = "Índice arriba para subir, paz para bajar";
   }
-  let lectura = pose ? LECTURAS[pose] : null;
-  if (lectura && !motor.armada && (pose === "indice" || pose === "paz" || pose === "puno")) {
+  let lectura = salida.zoom ? ["Zoom", "Disponible en la app"] : pose ? LECTURAS[pose] : null;
+  if (lectura && !salida.zoom && !motor.armada && (pose === "indice" || pose === "paz" || pose === "puno")) {
     lectura = [lectura[0], "Primero arma con la mano abierta"];
   }
   ui.lecturaGesto.textContent = lectura?.[0] ?? "";
