@@ -1,9 +1,5 @@
-// Manito, landing. Lo que corre siempre: el enlace de descarga y el botón de la demo.
-// La demo con la cámara (demo.js y MediaPipe) se carga solo cuando la persona toca el botón.
-
 const REPO = "mparicahua/manito-app";
 
-/** Apunta los botones de descarga al APK de la versión más nueva, aunque sea una beta (pre-release). */
 async function enlazarDescarga() {
   try {
     const respuesta = await fetch(`https://api.github.com/repos/${REPO}/releases?per_page=10`, {
@@ -26,7 +22,6 @@ async function enlazarDescarga() {
       detalle.append(notas);
     }
   } catch {
-    // Sin conexión a la API: el botón sigue llevando a la lista de versiones en GitHub.
   }
 }
 
