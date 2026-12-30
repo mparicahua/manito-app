@@ -295,3 +295,7 @@ Publicar Manito en Google Play puede reducir estos avisos, pero no garantiza que
 ## Tecnología
 
 Kotlin · Jetpack Compose · CameraX · MediaPipe Tasks (Gesture Recognizer) · AccessibilityService · Quick Settings tiles · SharedPreferences · JUnit 5 · AssertJ · Kover · ktlint · GitHub Actions
+
+## Licencia
+
+Manito se distribuye con la [licencia MIT](LICENSE): puedes usar, copiar y modificar el código siempre que mantengas el aviso de copyright.
