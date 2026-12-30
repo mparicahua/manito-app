@@ -1,0 +1,245 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Manito: controla tu Android con la mano</title>
+<meta name="description" content="Manito es una app para Android que ve tu mano con la cámara y la convierte en gestos: scroll, cursor, volumen, captura y más. Pruébala aquí con tu cámara.">
+<meta name="theme-color" content="#0B0D11">
+<meta property="og:title" content="Manito: mueve tu Android con la mano">
+<meta property="og:description" content="La cámara ve tu mano como 21 puntos y la convierte en gestos. Gratis, código abierto.">
+<meta property="og:type" content="website">
+<link rel="icon" href="web/icono.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="web/estilos.css">
+<script type="module" src="web/principal.js"></script>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+<defs>
+<symbol id="mano-abierta" viewBox="0 0 120 150"><g style="stroke:var(--hueso);stroke-width:var(--grosor,2.6)" stroke-linecap="round" stroke-linejoin="round" fill="none"><path d="M60 135L44 124L34 110L26 98L20 88"/><path d="M46 92L45 70L44 54L44 40"/><path d="M59 90L59 64L59 47L59 32"/><path d="M71 92L73 68L74 53L75 41"/><path d="M82 98L86 80L89 68L91 57"/><path d="M60 135L46 92L59 90L71 92L82 98L60 135"/></g><g style="fill:var(--punto)"><circle cx="60" cy="135" r="3.2"/><circle cx="44" cy="124" r="3.2"/><circle cx="34" cy="110" r="3.2"/><circle cx="26" cy="98" r="3.2"/><circle cx="20" cy="88" r="3.2"/><circle cx="46" cy="92" r="3.2"/><circle cx="45" cy="70" r="3.2"/><circle cx="44" cy="54" r="3.2"/><circle cx="44" cy="40" r="3.2"/><circle cx="59" cy="90" r="3.2"/><circle cx="59" cy="64" r="3.2"/><circle cx="59" cy="47" r="3.2"/><circle cx="59" cy="32" r="3.2"/><circle cx="71" cy="92" r="3.2"/><circle cx="73" cy="68" r="3.2"/><circle cx="74" cy="53" r="3.2"/><circle cx="75" cy="41" r="3.2"/><circle cx="82" cy="98" r="3.2"/><circle cx="86" cy="80" r="3.2"/><circle cx="89" cy="68" r="3.2"/><circle cx="91" cy="57" r="3.2"/></g></symbol>
+<symbol id="mano-paz" viewBox="0 0 120 150"><g style="stroke:var(--hueso);stroke-width:var(--grosor,2.6)" stroke-linecap="round" stroke-linejoin="round" fill="none"><path d="M60 135L44 124L40 110L46 100L52 98"/><path d="M46 92L45 70L44 54L44 40"/><path d="M59 90L59 64L59 47L59 32"/><path d="M71 92L72 80L77 76L77 84"/><path d="M82 98L84 88L88 84L88 90"/><path d="M60 135L46 92L59 90L71 92L82 98L60 135"/></g><g style="fill:var(--punto)"><circle cx="60" cy="135" r="3.2"/><circle cx="44" cy="124" r="3.2"/><circle cx="40" cy="110" r="3.2"/><circle cx="46" cy="100" r="3.2"/><circle cx="52" cy="98" r="3.2"/><circle cx="46" cy="92" r="3.2"/><circle cx="45" cy="70" r="3.2"/><circle cx="44" cy="54" r="3.2"/><circle cx="44" cy="40" r="3.2"/><circle cx="59" cy="90" r="3.2"/><circle cx="59" cy="64" r="3.2"/><circle cx="59" cy="47" r="3.2"/><circle cx="59" cy="32" r="3.2"/><circle cx="71" cy="92" r="3.2"/><circle cx="72" cy="80" r="3.2"/><circle cx="77" cy="76" r="3.2"/><circle cx="77" cy="84" r="3.2"/><circle cx="82" cy="98" r="3.2"/><circle cx="84" cy="88" r="3.2"/><circle cx="88" cy="84" r="3.2"/><circle cx="88" cy="90" r="3.2"/></g></symbol>
+<symbol id="mano-indice" viewBox="0 0 120 150"><g style="stroke:var(--hueso);stroke-width:var(--grosor,2.6)" stroke-linecap="round" stroke-linejoin="round" fill="none"><path d="M60 135L44 124L40 110L46 100L52 98"/><path d="M46 92L45 70L44 54L44 40"/><path d="M59 90L60 78L66 74L66 82"/><path d="M71 92L72 80L77 76L77 84"/><path d="M82 98L84 88L88 84L88 90"/><path d="M60 135L46 92L59 90L71 92L82 98L60 135"/></g><g style="fill:var(--punto)"><circle cx="60" cy="135" r="3.2"/><circle cx="44" cy="124" r="3.2"/><circle cx="40" cy="110" r="3.2"/><circle cx="46" cy="100" r="3.2"/><circle cx="52" cy="98" r="3.2"/><circle cx="46" cy="92" r="3.2"/><circle cx="45" cy="70" r="3.2"/><circle cx="44" cy="54" r="3.2"/><circle cx="44" cy="40" r="3.2"/><circle cx="59" cy="90" r="3.2"/><circle cx="60" cy="78" r="3.2"/><circle cx="66" cy="74" r="3.2"/><circle cx="66" cy="82" r="3.2"/><circle cx="71" cy="92" r="3.2"/><circle cx="72" cy="80" r="3.2"/><circle cx="77" cy="76" r="3.2"/><circle cx="77" cy="84" r="3.2"/><circle cx="82" cy="98" r="3.2"/><circle cx="84" cy="88" r="3.2"/><circle cx="88" cy="84" r="3.2"/><circle cx="88" cy="90" r="3.2"/></g></symbol>
+<symbol id="mano-puno" viewBox="0 0 120 150"><g style="stroke:var(--hueso);stroke-width:var(--grosor,2.6)" stroke-linecap="round" stroke-linejoin="round" fill="none"><path d="M60 135L44 124L40 110L46 100L52 98"/><path d="M46 92L46 80L52 76L53 84"/><path d="M59 90L60 78L66 74L66 82"/><path d="M71 92L72 80L77 76L77 84"/><path d="M82 98L84 88L88 84L88 90"/><path d="M60 135L46 92L59 90L71 92L82 98L60 135"/></g><g style="fill:var(--punto)"><circle cx="60" cy="135" r="3.2"/><circle cx="44" cy="124" r="3.2"/><circle cx="40" cy="110" r="3.2"/><circle cx="46" cy="100" r="3.2"/><circle cx="52" cy="98" r="3.2"/><circle cx="46" cy="92" r="3.2"/><circle cx="46" cy="80" r="3.2"/><circle cx="52" cy="76" r="3.2"/><circle cx="53" cy="84" r="3.2"/><circle cx="59" cy="90" r="3.2"/><circle cx="60" cy="78" r="3.2"/><circle cx="66" cy="74" r="3.2"/><circle cx="66" cy="82" r="3.2"/><circle cx="71" cy="92" r="3.2"/><circle cx="72" cy="80" r="3.2"/><circle cx="77" cy="76" r="3.2"/><circle cx="77" cy="84" r="3.2"/><circle cx="82" cy="98" r="3.2"/><circle cx="84" cy="88" r="3.2"/><circle cx="88" cy="84" r="3.2"/><circle cx="88" cy="90" r="3.2"/></g></symbol>
+<symbol id="mano-tequiero" viewBox="0 0 120 150"><g style="stroke:var(--hueso);stroke-width:var(--grosor,2.6)" stroke-linecap="round" stroke-linejoin="round" fill="none"><path d="M60 135L44 124L34 110L26 98L20 88"/><path d="M46 92L45 70L44 54L44 40"/><path d="M59 90L60 78L66 74L66 82"/><path d="M71 92L72 80L77 76L77 84"/><path d="M82 98L86 80L89 68L91 57"/><path d="M60 135L46 92L59 90L71 92L82 98L60 135"/></g><g style="fill:var(--punto)"><circle cx="60" cy="135" r="3.2"/><circle cx="44" cy="124" r="3.2"/><circle cx="34" cy="110" r="3.2"/><circle cx="26" cy="98" r="3.2"/><circle cx="20" cy="88" r="3.2"/><circle cx="46" cy="92" r="3.2"/><circle cx="45" cy="70" r="3.2"/><circle cx="44" cy="54" r="3.2"/><circle cx="44" cy="40" r="3.2"/><circle cx="59" cy="90" r="3.2"/><circle cx="60" cy="78" r="3.2"/><circle cx="66" cy="74" r="3.2"/><circle cx="66" cy="82" r="3.2"/><circle cx="71" cy="92" r="3.2"/><circle cx="72" cy="80" r="3.2"/><circle cx="77" cy="76" r="3.2"/><circle cx="77" cy="84" r="3.2"/><circle cx="82" cy="98" r="3.2"/><circle cx="86" cy="80" r="3.2"/><circle cx="89" cy="68" r="3.2"/><circle cx="91" cy="57" r="3.2"/></g></symbol>
+<symbol id="mano-pulgar" viewBox="0 0 120 150"><g style="stroke:var(--hueso);stroke-width:var(--grosor,2.6)" stroke-linecap="round" stroke-linejoin="round" fill="none"><path d="M60 135L44 124L36 108L32 92L30 76"/><path d="M46 92L46 80L52 76L53 84"/><path d="M59 90L60 78L66 74L66 82"/><path d="M71 92L72 80L77 76L77 84"/><path d="M82 98L84 88L88 84L88 90"/><path d="M60 135L46 92L59 90L71 92L82 98L60 135"/></g><g style="fill:var(--punto)"><circle cx="60" cy="135" r="3.2"/><circle cx="44" cy="124" r="3.2"/><circle cx="36" cy="108" r="3.2"/><circle cx="32" cy="92" r="3.2"/><circle cx="30" cy="76" r="3.2"/><circle cx="46" cy="92" r="3.2"/><circle cx="46" cy="80" r="3.2"/><circle cx="52" cy="76" r="3.2"/><circle cx="53" cy="84" r="3.2"/><circle cx="59" cy="90" r="3.2"/><circle cx="60" cy="78" r="3.2"/><circle cx="66" cy="74" r="3.2"/><circle cx="66" cy="82" r="3.2"/><circle cx="71" cy="92" r="3.2"/><circle cx="72" cy="80" r="3.2"/><circle cx="77" cy="76" r="3.2"/><circle cx="77" cy="84" r="3.2"/><circle cx="82" cy="98" r="3.2"/><circle cx="84" cy="88" r="3.2"/><circle cx="88" cy="84" r="3.2"/><circle cx="88" cy="90" r="3.2"/></g></symbol>
+<symbol id="mano-tres" viewBox="0 0 120 150"><g style="stroke:var(--hueso);stroke-width:var(--grosor,2.6)" stroke-linecap="round" stroke-linejoin="round" fill="none"><path d="M60 135L44 124L40 110L46 100L52 98"/><path d="M46 92L45 70L44 54L44 40"/><path d="M59 90L59 64L59 47L59 32"/><path d="M71 92L73 68L74 53L75 41"/><path d="M82 98L84 88L88 84L88 90"/><path d="M60 135L46 92L59 90L71 92L82 98L60 135"/></g><g style="fill:var(--punto)"><circle cx="60" cy="135" r="3.2"/><circle cx="44" cy="124" r="3.2"/><circle cx="40" cy="110" r="3.2"/><circle cx="46" cy="100" r="3.2"/><circle cx="52" cy="98" r="3.2"/><circle cx="46" cy="92" r="3.2"/><circle cx="45" cy="70" r="3.2"/><circle cx="44" cy="54" r="3.2"/><circle cx="44" cy="40" r="3.2"/><circle cx="59" cy="90" r="3.2"/><circle cx="59" cy="64" r="3.2"/><circle cx="59" cy="47" r="3.2"/><circle cx="59" cy="32" r="3.2"/><circle cx="71" cy="92" r="3.2"/><circle cx="73" cy="68" r="3.2"/><circle cx="74" cy="53" r="3.2"/><circle cx="75" cy="41" r="3.2"/><circle cx="82" cy="98" r="3.2"/><circle cx="84" cy="88" r="3.2"/><circle cx="88" cy="84" r="3.2"/><circle cx="88" cy="90" r="3.2"/></g></symbol>
+<symbol id="i-logo" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 13V5.5a1.5 1.5 0 0 1 3 0V12"/><path d="M11 11V4a1.5 1.5 0 0 1 3 0v7"/><path d="M14 11V5.5a1.5 1.5 0 0 1 3 0V14a6 6 0 0 1-6 6h-1a6 6 0 0 1-5-2.7l-2.3-3.5a1.5 1.5 0 0 1 2.5-1.7L8 14"/></g></symbol>
+<symbol id="i-descarga" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v11"/><path d="M7 10l5 5 5-5"/><path d="M5 20h14"/></g></symbol>
+<symbol id="i-github" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" d="M9 19c-4 1.5-4-2-6-2.5M15 21v-3.5c0-1 .1-1.4-.5-2 2.8-.3 5.5-1.4 5.5-6a4.7 4.7 0 0 0-1.3-3.2 4.4 4.4 0 0 0-.1-3.2s-1-.3-3.4 1.3a11.6 11.6 0 0 0-6 0C6.8 2.8 5.8 3.1 5.8 3.1a4.4 4.4 0 0 0-.1 3.2A4.7 4.7 0 0 0 4.4 9.5c0 4.6 2.7 5.7 5.5 6-.6.6-.6 1.2-.5 2V21"/></symbol>
+<symbol id="i-camara" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></g></symbol>
+<symbol id="i-sin-camara" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3l18 18"/><path d="M8 5h7l2 3h3v10"/><path d="M17 19H4V8h3"/></g></symbol>
+<symbol id="i-candado" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></g></symbol>
+<symbol id="i-aviso" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l9 16H3z"/><path d="M12 10v4"/><path d="M12 17v.5"/></g></symbol>
+<symbol id="i-abajo" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" d="M12 5v14M6 13l6 6 6-6"/></symbol>
+<symbol id="i-arriba" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" d="M12 19V5M6 11l6-6 6 6"/></symbol>
+<symbol id="i-pausa" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" d="M9 6v12M15 6v12"/></symbol>
+</defs>
+</svg>
+
+<a class="saltar" href="#contenido">Ir al contenido</a>
+
+<header class="cabecera">
+  <div class="marco cabecera__fila">
+    <a class="marca" href="#inicio" aria-label="Manito, inicio">
+      <span class="marca__esfera"><svg class="ico"><use href="#i-logo"/></svg></span>
+      <span class="marca__nombre">Manito</span>
+    </a>
+    <nav class="menu" aria-label="Secciones">
+      <a href="#gestos">Gestos</a>
+      <a href="#como">Cómo funciona</a>
+      <a href="#privacidad">Privacidad</a>
+      <a class="boton boton--chico" href="#descargar">Descargar</a>
+    </nav>
+  </div>
+</header>
+
+<main id="contenido">
+
+<section id="inicio" class="marco inicio">
+  <div class="inicio__texto">
+    <p class="pastilla">App para Android, beta gratis</p>
+    <h1>Mueve esta página con la mano.</h1>
+    <p class="entrada">Así funciona Manito en tu Android: la cámara ve tu mano como 21 puntos y la convierte en gestos. Pruébalo aquí con tu cámara, o descarga la app.</p>
+    <div class="acciones">
+      <a class="boton" data-descarga href="https://github.com/mparicahua/manito-app/releases"><svg class="ico"><use href="#i-descarga"/></svg>Descargar la beta</a>
+      <a class="boton boton--borde" href="https://github.com/mparicahua/manito-app"><svg class="ico"><use href="#i-github"/></svg>Ver el código</a>
+    </div>
+    <p class="nota">Android 9 o más nuevo. Código abierto, licencia MIT.</p>
+  </div>
+
+  <div class="demo" id="demo" data-estado="apagada" aria-labelledby="demo-titulo">
+    <div class="demo__cabeza">
+      <h2 id="demo-titulo" class="demo__titulo">Pruébalo aquí mismo</h2>
+      <span class="chip" id="demo-chip" role="status"><span class="chip__punto"></span><span id="demo-chip-texto">Cámara apagada</span></span>
+    </div>
+
+    <div class="escena" id="escena">
+      <canvas class="escena__lienzo" id="lienzo" aria-hidden="true"></canvas>
+      <video id="video" playsinline muted hidden></video>
+
+      <div class="capa capa--apagada">
+        <svg class="mano mano--fondo" aria-hidden="true"><use href="#mano-abierta"/></svg>
+        <div class="capa__centro">
+          <p class="capa__frase">Usa la cámara de tu equipo para mover esta página.</p>
+          <button class="boton" id="encender" type="button"><svg class="ico"><use href="#i-camara"/></svg>Probar con mi cámara</button>
+          <p class="capa__pie">Solo se enciende si tocas el botón.</p>
+        </div>
+      </div>
+
+      <div class="capa capa--cargando">
+        <div class="giro" aria-hidden="true"></div>
+        <p class="capa__frase">Preparando la vista de la mano…</p>
+      </div>
+
+      <div class="capa capa--esperando">
+        <div class="hueco" aria-hidden="true"><svg class="mano mano--gris"><use href="#mano-abierta"/></svg></div>
+      </div>
+
+      <div class="capa capa--sin">
+        <div class="capa__centro">
+          <span class="circulo-gris"><svg class="ico ico--grande"><use href="#i-sin-camara"/></svg></span>
+          <p class="capa__frase" id="sin-titulo">La demo necesita la cámara</p>
+          <p class="capa__pie" id="sin-texto">Está bien. Abajo ves cada gesto dibujado, y la página se usa igual sin ella.</p>
+          <button class="boton boton--borde boton--chico" id="reintentar" type="button">Intentar otra vez</button>
+        </div>
+      </div>
+
+      <p class="escena__guia" id="guia" aria-live="polite"></p>
+      <span class="escena__armada" id="armada"></span>
+      <div class="escena__lectura" id="lectura" aria-live="polite">
+        <span class="lectura__gesto" id="lectura-gesto"></span>
+        <span class="lectura__detalle" id="lectura-detalle"></span>
+      </div>
+    </div>
+
+    <ul class="leyenda" aria-label="Gestos de la demo">
+      <li aria-label="Índice arriba: subir"><svg class="mano mano--mini" aria-hidden="true"><use href="#mano-indice"/></svg><span aria-hidden="true">Subir</span></li>
+      <li aria-label="Paz: bajar"><svg class="mano mano--mini" aria-hidden="true"><use href="#mano-paz"/></svg><span aria-hidden="true">Bajar</span></li>
+      <li aria-label="Puño 1 segundo: detener"><svg class="mano mano--mini" aria-hidden="true"><use href="#mano-puno"/></svg><span aria-hidden="true">Detener</span></li>
+    </ul>
+
+    <div class="demo__pie">
+      <svg class="ico ico--chico" aria-hidden="true"><use href="#i-candado"/></svg>
+      <span>La imagen se queda en tu navegador. No se envía nada.</span>
+      <button class="boton boton--borde boton--mini" id="apagar" type="button" hidden>Apagar cámara</button>
+    </div>
+    <p class="demo__consejo">Primero muestra la mano abierta y quieta un segundo, como en la app. En el celular apoya el teléfono para tener la mano libre.</p>
+  </div>
+</section>
+
+<section id="gestos" class="marco seccion">
+  <div class="seccion__cabeza">
+    <h2>Así ve Manito tu mano</h2>
+    <p>Cada pose es un dibujo de 21 puntos. En la app tú eliges qué hace cada una.</p>
+  </div>
+  <ul class="poses">
+    <li class="pose"><svg class="mano" role="img" aria-label="Mano abierta"><use href="#mano-abierta"/></svg><span class="pose__nombre">Mano abierta, 1 s</span><span class="etiqueta">Arma los gestos</span></li>
+    <li class="pose"><svg class="mano" role="img" aria-label="Índice arriba"><use href="#mano-indice"/></svg><span class="pose__nombre">Índice arriba</span><span class="etiqueta">Subir</span></li>
+    <li class="pose"><svg class="mano" role="img" aria-label="Paz"><use href="#mano-paz"/></svg><span class="pose__nombre">Paz</span><span class="etiqueta">Bajar</span></li>
+    <li class="pose"><svg class="mano" role="img" aria-label="Te quiero"><use href="#mano-tequiero"/></svg><span class="pose__nombre">Te quiero</span><span class="etiqueta">Cursor</span></li>
+    <li class="pose"><svg class="mano" role="img" aria-label="Pulgar arriba"><use href="#mano-pulgar"/></svg><span class="pose__nombre">Pulgar arriba</span><span class="etiqueta">Inicio</span></li>
+    <li class="pose"><svg class="mano" role="img" aria-label="Tres dedos"><use href="#mano-tres"/></svg><span class="pose__nombre">Tres dedos</span><span class="etiqueta">Volumen</span></li>
+    <li class="pose"><svg class="mano" role="img" aria-label="Puño"><use href="#mano-puno"/></svg><span class="pose__nombre">Puño, 1 s</span><span class="etiqueta">Pausa</span></li>
+    <li class="pose pose--mas"><span class="pose__cifra">+4</span><span>Gatillo para el clic, OK para la captura, pulgar abajo para volver y dos índices para el zoom.</span></li>
+  </ul>
+</section>
+
+<section id="como" class="banda">
+  <div class="marco seccion">
+    <h2>En el celular, en 3 pasos</h2>
+    <ol class="pasos">
+      <li class="paso">
+        <div class="paso__dibujo"><span class="esfera-dibujo"><span></span></span></div>
+        <span class="paso__num">Paso 1</span>
+        <h3>Enciende la visión</h3>
+        <p>Desde la esfera flotante o el botón Manito del menú rápido, junto al Wi-Fi.</p>
+      </li>
+      <li class="paso">
+        <div class="paso__dibujo"><svg class="mano mano--paso" aria-hidden="true"><use href="#mano-abierta"/></svg></div>
+        <span class="paso__num">Paso 2</span>
+        <h3>Arma los gestos</h3>
+        <p>Mano abierta y quieta un segundo. Así ningún movimiento casual dispara nada.</p>
+      </li>
+      <li class="paso">
+        <div class="paso__dibujo"><svg class="mano mano--paso" aria-hidden="true"><use href="#mano-paz"/></svg></div>
+        <span class="paso__num">Paso 3</span>
+        <h3>Haz el gesto</h3>
+        <p>Paz para bajar, índice para subir. La esfera te muestra qué entendió.</p>
+      </li>
+    </ol>
+  </div>
+</section>
+
+<section id="usos" class="marco seccion usos" aria-label="Casos de uso">
+  <article class="uso uso--verde">
+    <div><h3>Manos sucias o mojadas</h3><p>Sigue la receta mientras cocinas o cambia de video mientras lavas los platos.</p></div>
+    <svg class="mano mano--uso" aria-hidden="true"><use href="#mano-paz"/></svg>
+  </article>
+  <article class="uso">
+    <div><h3>La tablet lejos</h3><p>En un soporte, baja la página, sube el volumen o haz zoom desde donde estés.</p></div>
+    <svg class="mano mano--uso" aria-hidden="true"><use href="#mano-tres"/></svg>
+  </article>
+</section>
+
+<section id="privacidad" class="banda">
+  <div class="marco seccion privacidad">
+    <figure class="privacidad__mano">
+      <svg class="mano mano--grande" role="img" aria-label="Mano abierta dibujada con sus 21 puntos: es todo lo que ve Manito"><use href="#mano-abierta"/></svg>
+      <figcaption><span class="privacidad__cifra">21</span><span>puntos por mano.<br>Ni fotos ni video.</span></figcaption>
+    </figure>
+    <div class="privacidad__texto">
+      <h2>Esto es todo lo que ve Manito</h2>
+      <ul class="garantias">
+        <li><strong>Mira solo si tú la enciendes</strong><span>En la app y en esta demo. Y en el celular se apaga sola si no ve tu mano.</span></li>
+        <li><strong>Sin permiso de internet</strong><span>La app no puede enviar nada a ningún lado. Se revisa en cada compilación.</span></li>
+        <li><strong>Siempre sabes que está encendida</strong><span>Android muestra un aviso mientras la cámara mira.</span></li>
+      </ul>
+      <a class="enlace" href="https://github.com/mparicahua/manito-app/blob/main/docs/privacidad.md">Leer la política de privacidad</a>
+    </div>
+  </div>
+</section>
+
+<section id="descargar" class="marco seccion">
+  <div class="descarga">
+    <svg class="mano descarga__fondo" aria-hidden="true"><use href="#mano-abierta"/></svg>
+    <div class="descarga__principal">
+      <p class="descarga__antetitulo">Última versión</p>
+      <h2 id="version-nombre">Manito 1.0 beta</h2>
+      <p>Un APK para Android 9 o más nuevo. Si un gesto falla con tu mano o la luz, calíbralo con tu mano en Ajustes.</p>
+      <a class="boton boton--grande" data-descarga href="https://github.com/mparicahua/manito-app/releases"><svg class="ico"><use href="#i-descarga"/></svg>Descargar desde GitHub</a>
+      <p class="nota nota--clara" id="version-detalle"></p>
+    </div>
+    <div class="descarga__lado">
+      <div class="instalar">
+        <h3>Cómo instalar</h3>
+        <ol>
+          <li>Descarga el APK en tu Android y ábrelo.</li>
+          <li>Si Play Protect avisa, toca Instalar de todas formas.</li>
+          <li>Para la accesibilidad, Android puede pedir permitir ajustes restringidos.</li>
+        </ol>
+      </div>
+      <p class="alerta"><svg class="ico" aria-hidden="true"><use href="#i-aviso"/></svg><span>Algunas apps de bancos y billeteras, como Yape, pueden no abrir con la accesibilidad de Manito activa. Apágala antes de usarlas.</span></p>
+    </div>
+  </div>
+</section>
+
+</main>
+
+<footer class="pie">
+  <div class="marco pie__fila">
+    <span>Manito. Hecho en Kotlin con MediaPipe. Licencia MIT.</span>
+    <a href="https://github.com/mparicahua/manito-app">GitHub</a>
+  </div>
+</footer>
+
+<div class="flotante" id="flotante" hidden>
+  <span class="flotante__cartel" id="flotante-cartel"></span>
+  <span class="flotante__esfera" id="flotante-esfera" data-modo="mirando">
+    <svg class="ico flotante__ico" id="flotante-ico" aria-hidden="true"><use href="#i-logo"/></svg>
+  </span>
+</div>
+</body>
+</html>
