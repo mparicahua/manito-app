@@ -52,6 +52,9 @@ import dev.manito.ui.permissions.PermissionsActions
 import dev.manito.ui.permissions.PermissionsScreen
 import dev.manito.ui.permissions.PermissionsUi
 import dev.manito.ui.practice.PracticeScreen
+import dev.manito.ui.practice.AccuracyUi
+import dev.manito.core.AccuracyLog
+import dev.manito.report.AccuracyStore
 import dev.manito.ui.gestures.ActionsScreen
 import dev.manito.ui.settings.CalibrationScreen
 import dev.manito.gestures.calibration.Calibration
@@ -155,6 +158,8 @@ class MainActivity : ComponentActivity() {
                                 val frame by container.controller.lastFrame.collectAsState()
                                 val log by container.controller.log.collectAsState()
                                 val practice by container.controller.practice.collectAsState()
+                                val attempts by container.accuracy.attempts.collectAsState()
+                                val export by container.accuracy.export.collectAsState()
                                 BackHandler { go(Page.HOME) }
                                 PracticeScreen(
                                     state = state,
@@ -165,6 +170,17 @@ class MainActivity : ComponentActivity() {
                                     onTurnOn = ::turnOn,
                                     onTextArea = container.controller::setPracticeArea,
                                     onTapArea = container.controller::setPracticeTapArea,
+                                    accuracy =
+                                        AccuracyUi(
+                                            attempts = attempts,
+                                            export = export,
+                                            seen = practice.candidates.mapNotNull { AccuracyLog.poseOf(it.posture) },
+                                            onAdd = container.accuracy::add,
+                                            onUndo = container.accuracy::undo,
+                                            onClear = container.accuracy::clear,
+                                            onExport = { container.accuracy.exportReport(deviceLine()) },
+                                            onShare = { (export as? AccuracyStore.Export.Saved)?.let { shareFiles(it.uris) } },
+                                        ),
                                 )
                             }
 
@@ -461,6 +477,23 @@ class MainActivity : ComponentActivity() {
     }
 
     /** Comparte una grabación del modo desarrollador (por ejemplo, a Drive o al correo). */
+    /** Comparte el reporte de la prueba de precisión y sus puntos. */
+    private fun shareFiles(uris: List<Uri>) {
+        if (uris.isEmpty()) return
+        val send =
+            Intent(Intent.ACTION_SEND_MULTIPLE)
+                .setType("text/plain")
+                .putParcelableArrayListExtra(Intent.EXTRA_STREAM, ArrayList(uris))
+                .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+        runCatching { startActivity(Intent.createChooser(send, getString(R.string.recorder_share))) }
+    }
+
+    /** En qué equipo y versión se hizo la prueba, para la cabecera del reporte. */
+    private fun deviceLine(): String {
+        val version = runCatching { packageManager.getPackageInfo(packageName, 0).versionName }.getOrNull().orEmpty()
+        return "Equipo: ${Build.MANUFACTURER} ${Build.MODEL}, Android ${Build.VERSION.RELEASE}. Manito $version."
+    }
+
     private fun shareRecording(uri: Uri) {
         val send =
             Intent(Intent.ACTION_SEND)

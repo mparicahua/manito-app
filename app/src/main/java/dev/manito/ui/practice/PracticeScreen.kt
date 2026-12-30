@@ -96,6 +96,8 @@ fun PracticeScreen(
     onTextArea: (ScreenArea?) -> Unit,
     modifier: Modifier = Modifier,
     onTapArea: (ScreenArea?) -> Unit = {},
+    /** La prueba de precisión (diseño 18); `null` la esconde. */
+    accuracy: AccuracyUi? = null,
 ) {
     val visionOn = state.vision == VisionState.ACTIVE || state.vision == VisionState.PAUSED
     Surface(modifier = modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
@@ -112,6 +114,7 @@ fun PracticeScreen(
                 SeenCard(practice, log)
                 TestZone(diagnostics, onTapArea, onTextArea)
                 TriedRow(practice.tried)
+                accuracy?.let { AccuracyCard(it) }
             }
         }
     }
@@ -583,7 +586,7 @@ internal fun postureName(posture: Posture): Int =
     }
 
 @StringRes
-private fun poseName(pose: PracticePose): Int =
+internal fun poseName(pose: PracticePose): Int =
     when (pose) {
         PracticePose.OPEN_HAND -> R.string.posture_open
         PracticePose.POINTING -> R.string.posture_pointing
