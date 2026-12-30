@@ -1,10 +1,3 @@
-// Manito, demo en vivo de la landing. Se carga solo cuando la persona toca "Probar con mi cámara".
-// Todo corre en el navegador: la imagen de la cámara no sale del equipo. Solo se descarga el modelo de MediaPipe.
-//
-// Los umbrales son los del motor de la app (gesture-engine, EngineConfig): armar con la mano abierta y quieta 1 s,
-// ventana de 10 s que se reinicia con cada paso, primer paso de scroll a los 300 ms y luego uno por segundo, y el
-// puño sostenido 1 s. La postura se decide como en FeatureExtractor: gesto de MediaPipe y, si duda, los dedos.
-
 const VISION = "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@1.5.0";
 const MODELO =
   "https://storage.googleapis.com/mediapipe-models/gesture_recognizer/gesture_recognizer/float16/1/gesture_recognizer.task";
@@ -25,11 +18,10 @@ const CONFIG = {
   thumbMaxAngleDegrees: 40,
   thumbClearance: 0.2,
   thumbFistMax: 0,
-  /** Como el apagado automático de la app: sin ver una mano este tiempo, la cámara se apaga. */
   apagarSinManoMs: 60_000,
 };
+const MIN_LADO = 0.6;
 
-// Puntos de la mano de MediaPipe.
 const P = { MUNECA: 0, PULGAR_MCP: 2, PULGAR_IP: 3, PULGAR: 4, INDICE_MCP: 5, INDICE_PIP: 6, INDICE: 8,
   MEDIO_MCP: 9, MEDIO_PIP: 10, MEDIO: 12, ANULAR_MCP: 13, ANULAR_PIP: 14, ANULAR: 16, MENIQUE_MCP: 17,
   MENIQUE_PIP: 18, MENIQUE: 20 };
@@ -51,7 +43,6 @@ const ENLATADOS = {
 const distancia = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
 const iguales = (a, b) => a.length === b.length && a.every((x) => b.includes(x));
 
-/** La postura de la mano, como FeatureExtractor.posture() de la app (sin la calibración personal). */
 function postura(mano, gesto) {
   const tam = Math.max(distancia(mano[P.MUNECA], mano[P.MEDIO_MCP]), 1e-4);
   const muneca = mano[P.MUNECA];
@@ -98,7 +89,6 @@ function direccionPulgar(mano, tam) {
   return null;
 }
 
-/** Cuánto sobresale la punta del pulgar del resto de la mano (diseño 11c de la app). */
 function alcancePulgar(mano, tam, arriba) {
   const punta = mano[P.PULGAR].y;
   const otros = SIN_PULGAR.map((i) => mano[i].y);
@@ -108,7 +98,6 @@ function alcancePulgar(mano, tam, arriba) {
   return "dentro";
 }
 
-/** Motor reducido para la web: armar, scroll con pose (subir y bajar) y puño para detener. */
 class Motor {
   constructor() {
     this.armada = false;
@@ -117,7 +106,7 @@ class Motor {
     this.centro = null;
     this.tiempo = null;
     this.velocidad = { x: 0, y: 0 };
-    this.scroll = null; // { dir, siguiente, perdidaDesde }
+    this.scroll = null;
     this.punoDesde = null;
   }
 
@@ -128,7 +117,6 @@ class Motor {
     this.punoDesde = null;
   }
 
-  /** Procesa un fotograma. Devuelve qué ver y si hay que mover la página. */
   procesar(mano, gesto, t) {
     const salida = { pose: null, avance: 0, mover: null, evento: null };
     if (this.armada && t - this.ultimaActividad >= CONFIG.activationWindowMs) {
@@ -164,7 +152,6 @@ class Motor {
       return salida;
     }
 
-    // Puño sostenido: detiene (como la pausa de la app).
     if (pose === "puno") {
       this.scroll = null;
       this.punoDesde ??= t;
@@ -178,7 +165,6 @@ class Motor {
     }
     this.punoDesde = null;
 
-    // Scroll con pose quieta (PoseScrollRecognizer).
     const dir = pose === "indice" ? "arriba" : pose === "paz" ? "abajo" : null;
     if (!dir) {
       if (this.scroll) {
@@ -225,7 +211,6 @@ class Motor {
   }
 }
 
-/** Lo que el cartel dice de cada pose. Las que no mueven la página cuentan qué hacen en la app. */
 const LECTURAS = {
   abierta: ["Mano abierta", "Quieta 1 s para armar"],
   indice: ["Scroll arriba", "Índice arriba"],
@@ -249,7 +234,7 @@ async function crearReconocedor() {
   const opciones = (delegate) => ({
     baseOptions: { modelAssetPath: MODELO, delegate },
     runningMode: "VIDEO",
-    numHands: 1,
+    numHands: 2,
   });
   try {
     reconocedor = await vision.GestureRecognizer.createFromOptions(archivos, opciones("GPU"));
@@ -316,12 +301,15 @@ function bucle() {
   if (ui.video.readyState >= 2 && ui.video.currentTime !== sesion.ultimoTiempoVideo) {
     sesion.ultimoTiempoVideo = ui.video.currentTime;
     const resultado = reconocedor.recognizeForVideo(ui.video, ahora);
-    const mano = resultado.landmarks?.[0] ?? null;
-    const gesto = resultado.gestures?.[0]?.[0] ?? null;
+    const manos = resultado.landmarks ?? [];
+    const elegida = elegirMano(resultado);
+    const mano = elegida === null ? null : manos[elegida];
+    const gesto = elegida === null ? null : resultado.gestures?.[elegida]?.[0] ?? null;
+    const otras = manos.filter((_, i) => i !== elegida);
     if (mano) sesion.ultimaMano = ahora;
     const salida = motor.procesar(mano, gesto, ahora);
     if (salida.mover) moverPagina(salida.mover);
-    dibujar(ui, mano, motor, salida);
+    dibujar(ui, mano, otras, motor, salida);
     pintar(ui, motor, salida, Boolean(mano), ahora);
     if (ahora - sesion.ultimaMano > CONFIG.apagarSinManoMs) {
       apagar("Se apagó sola porque no vio tu mano en un minuto.");
@@ -329,6 +317,23 @@ function bucle() {
     }
   }
   sesion.cuadro = requestAnimationFrame(bucle);
+}
+
+function elegirMano(resultado) {
+  const manos = resultado.landmarks ?? [];
+  if (manos.length === 0) {
+    sesion.lado = null;
+    return null;
+  }
+  const lado = (i) => resultado.handedness?.[i]?.[0];
+  let elegida = 0;
+  if (sesion.lado) {
+    const misma = manos.findIndex((_, i) => lado(i)?.categoryName === sesion.lado && lado(i).score >= MIN_LADO);
+    if (misma >= 0) elegida = misma;
+    return elegida;
+  }
+  sesion.lado = lado(0)?.categoryName ?? null;
+  return elegida;
 }
 
 function moverPagina(dir) {
@@ -353,7 +358,6 @@ function pintar(ui, motor, salida, hayMano, t) {
   }
   ui.demo.dataset.mano = hayMano ? "si" : "no";
 
-  // Guía de abajo y cartel de la derecha.
   ui.armada.textContent = motor.armada ? `Armada · ${motor.segundosArmada(t)} s` : "";
   if (!hayMano) {
     ui.guia.textContent = sesion.detenida
@@ -371,7 +375,6 @@ function pintar(ui, motor, salida, hayMano, t) {
   ui.lecturaGesto.textContent = lectura?.[0] ?? "";
   ui.lecturaDetalle.textContent = lectura?.[1] ?? "";
 
-  // Esfera flotante, como la de la app.
   const esfera = ui.esfera;
   esfera.dataset.modo = motor.armada ? "armada" : sesion.detenida ? "detenida" : "mirando";
   let avance = salida.avance;
@@ -387,7 +390,7 @@ function pintar(ui, motor, salida, hayMano, t) {
     : sesion.detenida ? "Detenida" : hayMano ? "" : "Abre la mano 1 s";
 }
 
-function dibujar(ui, mano, motor, salida) {
+function dibujar(ui, mano, otras, motor, salida) {
   const { lienzo, contexto, video } = ui;
   const escala = window.devicePixelRatio || 1;
   const ancho = lienzo.clientWidth;
@@ -398,9 +401,8 @@ function dibujar(ui, mano, motor, salida) {
   }
   contexto.setTransform(escala, 0, 0, escala, 0, 0);
   contexto.clearRect(0, 0, ancho, alto);
-  if (!mano) return;
+  if (!mano && otras.length === 0) return;
 
-  // La imagen se ajusta dentro de la escena (sin recortar) y se ve como espejo.
   const proporcion = (video.videoWidth || 4) / (video.videoHeight || 3);
   let w = ancho;
   let h = ancho / proporcion;
@@ -411,15 +413,20 @@ function dibujar(ui, mano, motor, salida) {
   const x0 = (ancho - w) / 2;
   const y0 = (alto - h) / 2;
   const punto = (p) => [x0 + (1 - p.x) * w, y0 + p.y * h];
+  const grosor = Math.max(2.5, Math.min(w, h) / 120);
+  contexto.lineCap = "round";
+  contexto.lineJoin = "round";
 
   const estilo = getComputedStyle(ui.demo);
+  for (const otra of otras) trazar(contexto, otra, punto, grosor, "#3a5a56", "#6b7d7a");
+  if (!mano) return;
   const deteniendo = motor.armada && salida.pose === "puno";
   const hueso = deteniendo ? estilo.getPropertyValue("--ambar") : motor.armada ? estilo.getPropertyValue("--turquesa") : "#5a6272";
   const relleno = motor.armada ? estilo.getPropertyValue("--texto") : "#9aa3b2";
-  const grosor = Math.max(2.5, Math.min(w, h) / 120);
+  trazar(contexto, mano, punto, grosor, hueso, relleno);
+}
 
-  contexto.lineCap = "round";
-  contexto.lineJoin = "round";
+function trazar(contexto, mano, punto, grosor, hueso, relleno) {
   contexto.strokeStyle = hueso;
   contexto.lineWidth = grosor;
   for (const cadena of HUESOS) {
